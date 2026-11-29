@@ -6545,7 +6545,9 @@ function GrooveWriter() {
         // first; the card scrolls); a first visit only gets the two newest, not the whole history
         var fresh = m.UPDATES.filter((u) => u.id > seen());
         if (seen() === 0) fresh = fresh.slice(0, 2);
-        if (fresh.length)
+        // not inside another page (the Drumhof teacher page, the practice app): there it would cover
+        // the editor. It isn't marked as seen either, so it still shows on drumsheet.app itself.
+        if (fresh.length && window.parent === window)
           setTimeout(function () {
             show(fresh, false);
             markSeen(fresh[0].id); // shown once is enough, even if it is never closed
