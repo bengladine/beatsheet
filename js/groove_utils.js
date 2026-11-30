@@ -61,6 +61,7 @@ import {
   is_touch_device as _is_touch_device,
 } from './browserInfo.js';
 import { createGrooveData } from './grooveData.js';
+import { postToHost } from './hostMessages.js';
 import {
   getQueryVariableFromString as _getQueryVariableFromString,
   getGrooveDataFromUrlString as _urlParse,
@@ -1082,6 +1083,7 @@ function GrooveUtils() {
       root.isMIDIPaused = true;
       root.midiEventCallbacks.pauseEvent(root.midiEventCallbacks.classRoot);
       MIDI.Player.pause();
+      postToHost({ type: 'drumsheet-play', playing: false, paused: true });
       root.midiEventCallbacks.notePlaying(root.midiEventCallbacks.classRoot, 'clear', -1);
       root.clearHighlightNoteInABCSVG();
     }
@@ -1109,6 +1111,8 @@ function GrooveUtils() {
     }
     root.midiEventCallbacks.playEvent(root.midiEventCallbacks.classRoot);
     root.isMIDIPaused = false;
+    // inside another page: tell it the groove plays (hostMessages.js)
+    postToHost({ type: 'drumsheet-play', playing: true });
   };
 
   // stop button or keypress
@@ -1117,6 +1121,7 @@ function GrooveUtils() {
       root.isMIDIPaused = false;
       MIDI.Player.stop();
       root.midiEventCallbacks.stopEvent(root.midiEventCallbacks.classRoot);
+      postToHost({ type: 'drumsheet-play', playing: false });
       root.midiEventCallbacks.notePlaying(root.midiEventCallbacks.classRoot, 'clear', -1);
       root.clearHighlightNoteInABCSVG();
       root.resetMetronomeOptionsOffsetClickStartRotation();
@@ -1292,6 +1297,7 @@ function GrooveUtils() {
         MIDI.Player.stop();
         root.midiEventCallbacks.percentProgress(root.midiEventCallbacks.classRoot, 100);
         root.midiEventCallbacks.stopEvent(root.midiEventCallbacks.classRoot);
+        postToHost({ type: 'drumsheet-play', playing: false });
       }
     }
 

@@ -115,6 +115,8 @@ export default [
       'js/grooves.js',
       'js/groove_display.js',
       'js/main.js',
+      'js/hostMessages.js',
+      'js/hostBridge.js',
     ],
     languageOptions: {
       sourceType: 'module',
