@@ -437,8 +437,15 @@
 				<li class="ben-convert" onclick='myGrooveWriter.noteLabelPopupClick("hh", "convert_ride");'>→ convert to <b>Ride</b></li>
 				<li class="ben-convert" onclick='myGrooveWriter.noteLabelPopupClick("hh", "convert_ride_bell");'>→ convert to <b>Ride bell</b></li>
 				<li class="ben-convert" onclick='myGrooveWriter.noteLabelPopupClick("hh", "convert_crash");'>→ convert to <b>Crash</b></li>
-				<li onclick='myGrooveWriter.noteLabelPopupClick("hh", "downbeats");'>downbeats</li>
-				<li onclick='myGrooveWriter.noteLabelPopupClick("hh", "upbeats");'>upbeats</li>
+				<li class="ben-fill-head">Fill this bar with</li>
+				<li class="ben-fill" onclick='myGrooveWriter.noteLabelPopupClick("hh", "fill_4");'><b>Quarter notes</b> (on the beat)</li>
+				<li class="ben-fill" onclick='myGrooveWriter.noteLabelPopupClick("hh", "fill_8");'><b>8th notes</b></li>
+				<li class="ben-fill" onclick='myGrooveWriter.noteLabelPopupClick("hh", "fill_16");'><b>16th notes</b></li>
+				<li class="ben-fill" onclick='myGrooveWriter.noteLabelPopupClick("hh", "fill_8t");'><b>8th-note triplets</b></li>
+				<li class="ben-fill" onclick='myGrooveWriter.noteLabelPopupClick("hh", "fill_8_off");'><b>Off-beats</b> (only the &amp;s)</li>
+				<li class="ben-fill" onclick='myGrooveWriter.noteLabelPopupClick("hh", "fill_8_acc");'>8ths, <b>accent on the beat</b></li>
+				<li class="ben-fill" onclick='myGrooveWriter.noteLabelPopupClick("hh", "fill_8_open_and");'>8ths, <b>open on the &amp;s</b> (disco)</li>
+				<li class="ben-fill" onclick='myGrooveWriter.noteLabelPopupClick("hh", "fill_8_open_last");'>8ths, <b>open on the last &amp;</b></li>
 				<li id='mute_hh_menu_item' onclick='myGrooveWriter.noteLabelPopupClick("hh", "mute");'>mute HH sound</li>
 				<li onclick='myGrooveWriter.noteLabelPopupClick("hh", "cancel");'>cancel</li>
 			</ul>
@@ -637,6 +644,23 @@
 					});
 				}
 				group('Grid', 'benGridStyle', 'ben-pads', [['off', 'Classic', '', 'classic'], ['on', 'Pads', '', 'pads']]);
+				// where the sheet music goes (remembered in this browser)
+				if (window.myGrooveWriter && myGrooveWriter.setSheetLayout) {
+					var sh = document.createElement('div'); sh.className = 'ben-look-h'; sh.textContent = 'Sheet music'; m.appendChild(sh);
+					var srow = document.createElement('div'); srow.className = 'ben-look-row ben-look-sheet'; m.appendChild(srow);
+					[['top', 'On top'], ['split', 'Left'], ['split-right', 'Right'], ['window', 'Own window']].forEach(function (o) {
+						var b = document.createElement('button');
+						b.textContent = o[1];
+						b.title = { top: 'Sheet above the editor', split: 'Sheet on the left, editor on the right (wide screens)', 'split-right': 'Editor on the left, sheet on the right (wide screens)', window: 'Sheet in a separate window, with play and loop' }[o[0]];
+						b.className = myGrooveWriter.getSheetLayout() === o[0] ? 'on' : '';
+						b.onclick = function () {
+							myGrooveWriter.setSheetLayout(o[0]);
+							srow.querySelectorAll('button').forEach(function (x) { x.className = myGrooveWriter.getSheetLayout() === x._v ? 'on' : ''; });
+						};
+						b._v = o[0];
+						srow.appendChild(b);
+					});
+				}
 				var h = document.createElement('div'); h.className = 'ben-look-h'; h.textContent = 'Colour'; m.appendChild(h);
 				var inp = document.createElement('input'); inp.type = 'color'; inp.value = window.benColour; m.appendChild(inp);
 				var save = function (hex) { window.benSetColour(hex); inp.value = hex; try { localStorage.setItem('benColour', hex); } catch (e) {} };

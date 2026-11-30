@@ -540,7 +540,15 @@ html.ben-popped #benSheetLoop { display: none; }
 .noteContextMenu > ul.list li:not(.ben-convert) + li.ben-convert { border-top: 1px solid var(--ben-line); border-radius: 0 0 8px 8px; margin-top: 4px; padding-top: 9px; }
 .noteContextMenu > ul.list li.ben-convert b { color: var(--ben-ink); font-weight: 600; }
 .noteContextMenu > ul.list li.ben-convert:hover { background: var(--ben-accent-soft); }
-/* snare menu: "Tap adds  Normal | Accent | Ghost" (a setting, not an action) */
+/* hi-hat menu: "Fill this bar with" patterns */
+.noteContextMenu > ul.list li.ben-fill-head {
+  cursor: default; color: var(--ben-muted); font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;
+  border-top: 1px solid var(--ben-line); border-radius: 0; margin-top: 4px; padding: 9px 10px 3px;
+}
+.noteContextMenu > ul.list li.ben-fill-head:hover { background: none; }
+.noteContextMenu > ul.list li.ben-fill { padding-left: 16px; }
+.noteContextMenu > ul.list li.ben-fill + li:not(.ben-fill) { border-top: 1px solid var(--ben-line); border-radius: 0 0 8px 8px; margin-top: 4px; padding-top: 9px; }
+/* snare menu: "Tap adds Normal | Accent | Ghost" (a setting, not an action) */
 .noteContextMenu > ul.list li.ben-tap-row {
   display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: default;
   border-bottom: 1px solid var(--ben-line); border-radius: 8px 8px 0 0; margin-bottom: 4px; padding-bottom: 9px;
@@ -1128,14 +1136,27 @@ html.ben-dark #benSheetResize::after { background: #475569; }
   html.ben-split #benSheetLayout { top: 22px; right: 120px; }
   html.ben-split #benBarsPerLine { top: 22px; right: 16px; }
   html.ben-split #benSheetLoop { top: 22px; left: 26px; }
+  /* mirrored: editor left, sheet right */
+  html.ben-split-right #RightHandContent { grid-template-columns: minmax(0, 1fr) minmax(360px, 44%); }
+  html.ben-split-right #sheetMusicDiv { grid-column: 2; padding: 12px 16px 12px 6px !important; }
+  html.ben-split-right #RightHandContent > .nonPrintable:last-child { grid-column: 1; grid-row: 1; }
+  html.ben-split-right #RightHandContent > .nonPrintable:last-child { padding-left: 16px; }
 }
 /* popped out: the sheet lives in its own window */
 html.ben-popped #sheetMusicDiv .svgTarget { height: 0; min-height: 0; padding: 0; overflow: hidden; box-shadow: none; }
 html.ben-popped #sheetMusicDiv { padding: 8px 16px 8px; }
-html.ben-popped #sheetMusicDiv::before {
-  content: 'The sheet music is open in its own window.'; display: block; padding: 10px 14px; color: var(--ben-muted);
+#benPopNote {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; color: var(--ben-muted);
   font-size: 13px; background: var(--ben-surface); border: 1px dashed var(--ben-line); border-radius: 10px; margin-right: 300px;
 }
+#benPopNote span { margin-right: auto; }
+#benPopNote button {
+  font: inherit; font-size: 12px; padding: 5px 10px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--ben-line); background: transparent; color: var(--ben-ink);
+}
+#benPopNote button[data-act='open'] { background: var(--ben-brand); border-color: var(--ben-brand); color: var(--ben-brand-ink, #fff); }
+#benLookMenu .ben-look-sheet button { font-size: 12px; padding-left: 6px; padding-right: 6px; white-space: nowrap; }
+@media (max-width: 720px) { #benPopNote { margin-right: 0; } }
 html.ben-popped #benSheetPin, html.ben-popped #benSheetResize { display: none !important; }
 html.ben-split #sheetMusicDiv .svgTarget svg, html.ben-popped #sheetMusicDiv .svgTarget svg { height: auto !important; }
 html.ben-split #sheetMusicDiv .svgTarget { padding-top: 44px; }
