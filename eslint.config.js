@@ -117,6 +117,7 @@ export default [
       'js/main.js',
       'js/hostMessages.js',
       'js/hostBridge.js',
+      'js/barSelect.js',
     ],
     languageOptions: {
       sourceType: 'module',
