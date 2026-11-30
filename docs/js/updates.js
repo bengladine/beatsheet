@@ -3,6 +3,22 @@
 // a returning visitor gets every entry newer than the last one they saw, by date.
 export const UPDATES = [
   {
+    id: 7,
+    date: '30 Nov 2026',
+    items: [
+      '<b>Suggestions:</b> got an idea for Drumsheet? Tap <b>Suggestions</b> on the right side of the screen to post it, or vote for the ideas you want most. The most-wanted ones are built first, and you can see what is planned and what is done.',
+    ],
+  },
+  {
+    id: 6,
+    date: '30 Nov 2026',
+    items: [
+      '<b>Hi-hat patterns:</b> tap the <b>Hi-hat</b> row label and fill a bar with quarters, 8ths, 16ths, triplets, off-beats, accents on the beat or open hi-hats.',
+      '<b>Ctrl can wipe too:</b> hold Ctrl and move over the cells. Start on a note and it wipes, start on an empty cell and it adds.',
+      '<b>Sheet on the right</b> or left, on top or in its own window: choose under <b>Sheet music</b> in the brush menu (top bar). It stays that way next time. The own window now has Play, Loop and clickable bars.',
+    ],
+  },
+  {
     id: 5,
     date: '26 Nov 2026',
     items: [
