@@ -6897,8 +6897,8 @@ function GrooveWriter() {
           })
           .join('') +
         '</div>' +
-        '<div class="ben-wn-foot"><a href="https://forms.gle/rgXMxauXFDep4EJq6" target="_blank" rel="noopener">' +
-        '<i class="fa fa-comment-o"></i> Got a request or found a bug?</a>' +
+        '<div class="ben-wn-foot"><a href="javascript:void(0)" onclick="window.benOpenSuggestions && window.benOpenSuggestions()">' +
+        '<i class="fa fa-lightbulb-o"></i> Got an idea? Suggest it</a>' +
         (all ? '' : '<button class="ben-wn-ok">Got it</button>') +
         '</div>';
       document.body.appendChild(card);

@@ -3,6 +3,13 @@
 // a returning visitor gets every entry newer than the last one they saw, by date.
 export const UPDATES = [
   {
+    id: 7,
+    date: '30 Nov 2026',
+    items: [
+      '<b>Suggestions:</b> got an idea for Drumsheet? Tap <b>Suggestions</b> on the right side of the screen to post it, or vote for the ideas you want most. The most-wanted ones are built first, and you can see what is planned and what is done.',
+    ],
+  },
+  {
     id: 6,
     date: '30 Nov 2026',
     items: [

@@ -14,8 +14,18 @@ export function isConfigured() {
   return !!(firebaseConfig && firebaseConfig.apiKey);
 }
 
-async function init() {
-  if (app) return;
+// started once, even when several parts of the page ask at the same time
+let starting = null;
+function init() {
+  if (!starting)
+    starting = start().catch((e) => {
+      starting = null;
+      throw e;
+    });
+  return starting;
+}
+
+async function start() {
   if (!isConfigured()) throw new Error('Accounts are not set up yet.');
   const appMod = await import(BASE + 'firebase-app.js');
   A = await import(BASE + 'firebase-auth.js');
@@ -34,6 +44,8 @@ async function init() {
         /* ignore */
       }
       listeners.forEach((fn) => fn(u));
+      // other parts of the page (the Suggestions badge) listen for this without loading this module
+      window.dispatchEvent(new CustomEvent('benaccount'));
       if (first) {
         first = false;
         resolve();
@@ -201,6 +213,145 @@ export async function savePrefs(prefs) {
   await F.setDoc(prefsDoc(), { snareTap: String(prefs.snareTap), updated: Date.now() });
 }
 
+// --- Suggestions board (js/suggestions.js). Anyone can read approved suggestions; signed-in users
+// post (hidden until approved) and upvote. Admins are listed in admins/{uid}, set by hand in the
+// Firebase console. No names are stored with a suggestion or a vote.
+function sugCol() {
+  return F.collection(db, 'suggestions');
+}
+function sugDoc(id) {
+  return F.doc(db, 'suggestions', id);
+}
+function voteDoc(id) {
+  return F.doc(db, 'suggestions', id, 'votes', currentUser.uid);
+}
+
+// load Firebase without signing in (only when someone opens the suggestions)
+export async function connect() {
+  await init();
+  return currentUser;
+}
+
+let adminCache = { uid: null, yes: false };
+export async function isAdmin() {
+  if (!currentUser) return false;
+  if (adminCache.uid !== currentUser.uid) {
+    let yes = false;
+    try {
+      yes = (await F.getDoc(F.doc(db, 'admins', currentUser.uid))).exists();
+    } catch (e) {
+      yes = false;
+    }
+    adminCache = { uid: currentUser.uid, yes };
+  }
+  return adminCache.yes;
+}
+
+function sugFromSnap(d) {
+  const x = d.data();
+  return {
+    id: d.id,
+    title: x.title,
+    body: x.body || '',
+    status: x.status || 'open',
+    approved: !!x.approved,
+    votes: x.votes || 0,
+    reply: x.reply || '',
+    created: x.created && x.created.toMillis ? x.created.toMillis() : 0,
+    mine: !!currentUser && x.uid === currentUser.uid,
+    voted: false,
+  };
+}
+
+// approved suggestions for everyone, plus your own waiting ones; an admin sees all
+export async function listSuggestions() {
+  const admin = await isAdmin();
+  const queries = admin ? [sugCol()] : [F.query(sugCol(), F.where('approved', '==', true))];
+  if (currentUser && !admin) queries.push(F.query(sugCol(), F.where('uid', '==', currentUser.uid)));
+  const byId = new Map();
+  for (const q of queries) {
+    const snap = await F.getDocs(q);
+    snap.forEach((d) => byId.set(d.id, sugFromSnap(d)));
+  }
+  const out = [...byId.values()];
+  if (currentUser) {
+    await Promise.all(
+      out
+        .filter((s) => s.approved)
+        .map(async (s) => {
+          s.voted = (await F.getDoc(voteDoc(s.id))).exists();
+        })
+    );
+  }
+  return out;
+}
+
+// for the badge on the Suggestions tab: how many wait for approval (admin only) ...
+export async function countWaiting() {
+  const snap = await F.getCountFromServer(F.query(sugCol(), F.where('approved', '==', false)));
+  return snap.data().count;
+}
+
+// ... and when each approved suggestion was posted (to count the ones newer than your last look)
+export async function approvedDates() {
+  const snap = await F.getDocs(F.query(sugCol(), F.where('approved', '==', true)));
+  const out = [];
+  snap.forEach((d) => {
+    const c = d.data().created;
+    out.push(c && c.toMillis ? c.toMillis() : 0);
+  });
+  return out;
+}
+
+export async function addSuggestion(title, body) {
+  const admin = await isAdmin();
+  const ref = await F.addDoc(sugCol(), {
+    title: String(title).trim().slice(0, 120),
+    body: String(body || '')
+      .trim()
+      .slice(0, 1000),
+    uid: currentUser.uid,
+    status: 'open',
+    approved: admin,
+    votes: 0,
+    reply: '',
+    created: F.serverTimestamp(),
+  });
+  return ref.id;
+}
+
+// vote and the counter change together, so the count always matches the votes (the rules check it)
+export async function setVote(id, on) {
+  const b = F.writeBatch(db);
+  if (on) b.set(voteDoc(id), { created: F.serverTimestamp() });
+  else b.delete(voteDoc(id));
+  b.update(sugDoc(id), { votes: F.increment(on ? 1 : -1) });
+  await b.commit();
+}
+
+// admin: change status, approve, reply or edit the text
+export async function updateSuggestion(id, fields) {
+  const ok = {};
+  ['title', 'body', 'status', 'approved', 'reply'].forEach((k) => {
+    if (k in fields) ok[k] = fields[k];
+  });
+  await F.updateDoc(sugDoc(id), ok);
+}
+
+// admin: any suggestion; others: only their own that is not approved yet
+export async function deleteSuggestion(id) {
+  await F.deleteDoc(sugDoc(id));
+}
+
+// on account deletion: take back your votes and remove your suggestions that were never approved
+async function removeSuggestionData() {
+  const all = await listSuggestions();
+  for (const s of all) {
+    if (s.voted) await setVote(s.id, false);
+    if (s.mine && !s.approved) await deleteSuggestion(s.id);
+  }
+}
+
 // delete all grooves and settings, then the account itself (Google asks to confirm if the sign-in is old)
 export async function deleteAccount(askPassword) {
   if (!currentUser) return;
@@ -212,6 +363,11 @@ export async function deleteAccount(askPassword) {
     await F.deleteDoc(prefsDoc());
   } catch (e) {
     // no settings record (or rules without settings yet): nothing to delete
+  }
+  try {
+    await removeSuggestionData();
+  } catch (e) {
+    // suggestions not set up (rules not deployed yet): nothing to remove
   }
   await A.deleteUser(auth.currentUser);
 }

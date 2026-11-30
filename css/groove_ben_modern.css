@@ -1560,3 +1560,79 @@ html.ben-dark #benWhatsNew { background: var(--ben-tint-menu, #1b2536); }
 #benFooter a.ben-teachers u { color: var(--ben-brand); text-decoration: none; font-weight: 600; }
 #benFooter .ben-teachers-icon { font-size: 22px; }
 .ben-paste-note { font-size: 12px; color: #dc2626; margin: 4px 0 0; }
+
+/* ---- Suggestions board (js/suggestions.js): side tab + panel ---- */
+#benSuggestTab { position: fixed; right: 0; top: 55%; z-index: 1500; transform: translateY(-50%); writing-mode: vertical-rl; display: flex; align-items: center; gap: 6px;
+  padding: 12px 7px; border: none; border-radius: 10px 0 0 10px; background: var(--ben-brand); color: var(--ben-brand-ink); font: 600 13px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  letter-spacing: 0.02em; cursor: pointer; box-shadow: -2px 2px 10px rgba(15, 23, 42, 0.18); transition: padding 0.18s var(--ben-ease); }
+#benSuggestTab i { transform: rotate(90deg); font-size: 15px; }
+#benSuggestTab:hover { padding-right: 11px; }
+#benSuggestTab .ben-sg-dot { position: absolute; top: -8px; left: -8px; writing-mode: horizontal-tb; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box;
+  border-radius: 99px; background: #dc2626; color: #fff; font-size: 11px; font-weight: 700; line-height: 20px; text-align: center;
+  box-shadow: 0 0 0 2px var(--ben-bg); animation: ben-sg-pop 0.35s var(--ben-ease); }
+@keyframes ben-sg-pop { from { transform: scale(0); } 70% { transform: scale(1.2); } to { transform: scale(1); } }
+@media (max-width: 720px) { #benSuggestTab { top: auto; bottom: 90px; transform: none; padding: 10px 6px; font-size: 12px; } }
+@media print { #benSuggestTab, #benSuggest { display: none !important; } }
+
+#benSuggest { display: none; position: fixed; inset: 0; z-index: 2100; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: var(--ben-ink); }
+.ben-sg-back { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.35); opacity: 0; transition: opacity 0.25s var(--ben-ease); }
+.ben-sg-panel { position: absolute; top: 0; right: 0; bottom: 0; width: 400px; max-width: 100vw; display: flex; flex-direction: column; background: var(--ben-surface);
+  box-shadow: -10px 0 40px rgba(15, 23, 42, 0.25); transform: translateX(100%); transition: transform 0.25s var(--ben-ease); }
+#benSuggest.open .ben-sg-back { opacity: 1; }
+#benSuggest.open .ben-sg-panel { transform: none; }
+html.ben-dark .ben-sg-panel { background: var(--ben-tint-menu, #1b2536); }
+.ben-sg-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 14px 6px 18px; font-weight: 700; font-size: 16px; }
+.ben-sg-head i { color: var(--ben-brand); margin-right: 4px; }
+.ben-sg-x { border: none; background: none; color: var(--ben-muted); font-size: 24px; cursor: pointer; line-height: 1; padding: 0 4px; }
+.ben-sg-scroll { flex: 1; overflow-y: auto; padding: 0 18px 12px; }
+.ben-sg-intro { font-size: 13px; color: var(--ben-muted); margin: 2px 0 12px; line-height: 1.45; }
+.ben-sg-signin { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid var(--ben-brand); background: var(--ben-brand-soft); color: var(--ben-brand); font: inherit; font-weight: 600; cursor: pointer; transition: box-shadow 0.3s var(--ben-ease); }
+.ben-sg-note { font-size: 12px; color: var(--ben-muted); margin: 6px 2px 0; }
+.ben-sg-form { display: flex; flex-direction: column; gap: 6px; }
+.ben-sg-form input, .ben-sg-form textarea { font: inherit; font-size: 14px; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--ben-line); background: var(--ben-surface); color: var(--ben-ink); resize: vertical; }
+html.ben-dark .ben-sg-form input, html.ben-dark .ben-sg-form textarea { background: #0f172a; }
+.ben-sg-form input:focus, .ben-sg-form textarea:focus { outline: none; border-color: var(--ben-brand); }
+.ben-sg-formfoot { display: flex; align-items: center; gap: 8px; }
+.ben-sg-msg { flex: 1; font-size: 12px; color: var(--ben-muted); }
+.ben-sg-post { padding: 8px 14px; border-radius: 9px; border: none; background: var(--ben-brand); color: var(--ben-brand-ink); font: inherit; font-weight: 600; cursor: pointer; }
+.ben-sg-post:disabled { opacity: 0.6; }
+.ben-sg-simhead { font-size: 12px; color: var(--ben-muted); margin-bottom: 4px; }
+.ben-sg-simitem { display: block; width: 100%; text-align: left; margin: 2px 0; padding: 5px 8px; border-radius: 7px; border: 1px dashed var(--ben-line); background: none; color: var(--ben-ink); font: inherit; font-size: 13px; cursor: pointer; }
+.ben-sg-simitem:hover { border-color: var(--ben-brand); }
+.ben-sg-bar { display: flex; align-items: center; justify-content: space-between; margin: 16px 0 8px; font-size: 12px; color: var(--ben-muted); }
+.ben-sg-sort button { border: none; background: none; color: var(--ben-muted); font: inherit; cursor: pointer; padding: 3px 7px; border-radius: 6px; }
+.ben-sg-sort button.on { background: var(--ben-brand-soft); color: var(--ben-brand); font-weight: 600; }
+.ben-sg-item { display: flex; gap: 10px; padding: 10px; border: 1px solid var(--ben-line); border-radius: 12px; margin-bottom: 8px; transition: box-shadow 0.3s var(--ben-ease); }
+.ben-sg-item.waiting { border-style: dashed; }
+.ben-sg-item.flash, .ben-sg-signin.flash { box-shadow: 0 0 0 3px var(--ben-brand); }
+.ben-sg-vote { flex: none; width: 44px; height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 9px; border: 1px solid var(--ben-line);
+  background: none; color: var(--ben-ink); font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; line-height: 1; }
+.ben-sg-vote i { font-size: 20px; color: var(--ben-muted); }
+.ben-sg-vote:hover:not(:disabled) { border-color: var(--ben-brand); }
+.ben-sg-vote.on { background: var(--ben-brand); border-color: var(--ben-brand); color: var(--ben-brand-ink); }
+.ben-sg-vote.on i { color: var(--ben-brand-ink); }
+.ben-sg-vote:disabled { cursor: default; opacity: 0.55; }
+.ben-sg-main { flex: 1; min-width: 0; }
+.ben-sg-ititle { font-weight: 600; font-size: 14px; overflow-wrap: anywhere; }
+.ben-sg-ibody { font-size: 13px; color: var(--ben-muted); margin-top: 3px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ben-sg-meta { display: flex; gap: 6px; align-items: center; margin-top: 6px; font-size: 11px; }
+.ben-sg-badge { padding: 2px 7px; border-radius: 99px; font-weight: 600; background: var(--ben-line); color: var(--ben-ink); }
+.ben-sg-badge.st-planned { background: #ede9fe; color: #6d28d9; }
+.ben-sg-badge.st-progress { background: #fef3c7; color: #b45309; }
+.ben-sg-badge.st-done { background: #dcfce7; color: #15803d; }
+.ben-sg-badge.st-declined { background: none; color: var(--ben-muted); border: 1px solid var(--ben-line); }
+.ben-sg-badge.wait { background: none; color: var(--ben-muted); border: 1px dashed var(--ben-muted); }
+html.ben-dark .ben-sg-badge.st-planned { background: #2e1065; color: #c4b5fd; }
+html.ben-dark .ben-sg-badge.st-progress { background: #451a03; color: #fcd34d; }
+html.ben-dark .ben-sg-badge.st-done { background: #052e16; color: #86efac; }
+.ben-sg-yours { color: var(--ben-muted); }
+.ben-sg-reply { margin-top: 6px; padding: 6px 8px; border-radius: 8px; background: var(--ben-brand-soft); font-size: 12px; line-height: 1.4; }
+.ben-sg-admin { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.ben-sg-admin button, .ben-sg-admin select { font: inherit; font-size: 12px; padding: 3px 8px; border-radius: 7px; border: 1px solid var(--ben-line); background: var(--ben-surface); color: var(--ben-ink); cursor: pointer; }
+html.ben-dark .ben-sg-admin button, html.ben-dark .ben-sg-admin select { background: #0f172a; }
+.ben-sg-admin .ben-sg-approve { border-color: var(--ben-brand); color: var(--ben-brand); font-weight: 600; }
+.ben-sg-divider { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ben-muted); margin: 16px 0 8px; }
+.ben-sg-empty { font-size: 13px; color: var(--ben-muted); text-align: center; padding: 24px 8px; }
+.ben-sg-foot { padding: 10px 18px 14px; border-top: 1px solid var(--ben-line); font-size: 13px; }
+.ben-sg-foot a { color: var(--ben-muted); text-decoration: none; }
+.ben-sg-foot a:hover { color: var(--ben-ink); text-decoration: underline; }

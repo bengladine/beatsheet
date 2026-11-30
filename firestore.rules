@@ -31,6 +31,68 @@ service cloud.firestore {
         && request.resource.data.note is string && request.resource.data.note.size() <= 1000
         && request.resource.data.created == request.time;
     }
+    // Suggestions board (js/suggestions.js).
+    // Admins: a document admins/{uid} that you create by hand in the Firebase console
+    // (so no email address or uid has to be in this public file). Users can only see whether they are one.
+    function isAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    match /admins/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+    }
+    // Everyone may read approved suggestions; the author and admins also see waiting ones.
+    // Signed-in users with a confirmed email may post; it stays hidden until an admin approves it.
+    // Votes: one per user (votes/{uid}), and the counter may only move by 1 together with that vote.
+    match /suggestions/{sid} {
+      allow read: if resource.data.approved == true
+        || (request.auth != null && resource.data.uid == request.auth.uid)
+        || isAdmin();
+      allow create: if request.auth != null && request.auth.token.email_verified == true
+        && request.resource.data.keys().hasOnly(['title', 'body', 'uid', 'status', 'approved', 'votes', 'reply', 'created'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.title is string
+        && request.resource.data.title.size() >= 3 && request.resource.data.title.size() <= 120
+        && request.resource.data.body is string && request.resource.data.body.size() <= 1000
+        && request.resource.data.status == 'open'
+        && request.resource.data.votes == 0
+        && request.resource.data.reply == ''
+        && request.resource.data.created == request.time
+        && (request.resource.data.approved == false || (request.resource.data.approved == true && isAdmin()));
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'body', 'status', 'approved', 'reply'])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() >= 3 && request.resource.data.title.size() <= 120
+        && request.resource.data.body is string && request.resource.data.body.size() <= 1000
+        && request.resource.data.status in ['open', 'planned', 'progress', 'done', 'declined']
+        && request.resource.data.approved is bool
+        && request.resource.data.reply is string && request.resource.data.reply.size() <= 500;
+      allow update: if request.auth != null && resource.data.approved == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votes'])
+        && (
+          (request.resource.data.votes == resource.data.votes + 1
+            && !exists(/databases/$(database)/documents/suggestions/$(sid)/votes/$(request.auth.uid))
+            && existsAfter(/databases/$(database)/documents/suggestions/$(sid)/votes/$(request.auth.uid)))
+          || (request.resource.data.votes == resource.data.votes - 1
+            && exists(/databases/$(database)/documents/suggestions/$(sid)/votes/$(request.auth.uid))
+            && !existsAfter(/databases/$(database)/documents/suggestions/$(sid)/votes/$(request.auth.uid)))
+        );
+      allow delete: if isAdmin()
+        || (request.auth != null && resource.data.uid == request.auth.uid && resource.data.approved == false);
+
+      match /votes/{uid} {
+        allow read: if request.auth != null && request.auth.uid == uid;
+        allow create: if request.auth != null && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['created'])
+          && request.resource.data.created == request.time
+          && get(/databases/$(database)/documents/suggestions/$(sid)).data.approved == true
+          && getAfter(/databases/$(database)/documents/suggestions/$(sid)).data.votes
+            == get(/databases/$(database)/documents/suggestions/$(sid)).data.votes + 1;
+        allow delete: if request.auth != null && request.auth.uid == uid
+          && getAfter(/databases/$(database)/documents/suggestions/$(sid)).data.votes
+            == get(/databases/$(database)/documents/suggestions/$(sid)).data.votes - 1;
+      }
+    }
     // everything else is closed
     match /{document=**} {
       allow read, write: if false;

@@ -20,6 +20,15 @@ window.grooves = grooves;
 
 const myGrooveWriter = new GrooveWriter();
 window.myGrooveWriter = myGrooveWriter;
+
+// Suggestions board (side tab, footer link): loaded only when someone opens it.
+window.benOpenSuggestions = function () {
+  import('./suggestions.js').then((m) => m.open());
+};
+// red badge on the tab: fired by js/account.js once someone is (or stops being) signed in
+window.addEventListener('benaccount', () => {
+  import('./suggestions.js').then((m) => m.updateBadge());
+});
 const utils = myGrooveWriter.myGrooveUtils;
 
 // Conditional stylesheets (previously injected via document.write in <head>).
