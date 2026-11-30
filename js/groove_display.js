@@ -28,6 +28,7 @@
 // libraries and CSS are still injected at load time (below) so this file remains
 // a drop-in embed: a page only needs <script type="module" src="groove_display.js">.
 import { GrooveUtils } from './groove_utils.js';
+import { setupBarSelect } from './barSelect.js';
 
 // GrooveDisplay class.   The only one in this file.
 // singleton
@@ -272,7 +273,8 @@ if (typeof GrooveDisplay === 'undefined') {
       GrooveDefinition,
       showPlayer,
       linkToEditor,
-      expandPlayer
+      expandPlayer,
+      options
     ) {
       var myGrooveUtils = new GrooveUtils();
       root.GrooveDisplayUniqueCounter++;
@@ -328,6 +330,16 @@ if (typeof GrooveDisplay === 'undefined') {
         myGrooveUtils.setSwing(GrooveData.swingPercent);
         myGrooveUtils.setMetronomeFrequencyDisplay(GrooveData.metronomeFrequency);
         myGrooveUtils.oneTimeInitializeMidi();
+
+        // options.select: bar numbers, tap bars to play only those (barSelect.js)
+        if (options && options.select)
+          setupBarSelect({
+            gu: myGrooveUtils,
+            svgTarget: document.getElementById(svgTargetId),
+            query: GrooveDefinition,
+            fullData: GrooveData,
+            total: GrooveData.numberOfMeasures,
+          });
       }
     };
 
@@ -336,11 +348,13 @@ if (typeof GrooveDisplay === 'undefined') {
     // showPlayer:  true/false   true to add the sound player to the page along with the sheet music
     // linkToEditor: true/false  true to add a link back to Groove Scribe on the sheet music
     // expandPlayer: true/false  true to have the sound player be full width by default.
+    // options: { select: true } for bar numbers and choosing bars to play (see barSelect.js)
     root.AddGrooveDisplayToPage = function (
       URLEncodedGrooveData,
       showPlayer,
       linkToEditor,
-      expandPlayer
+      expandPlayer,
+      options
     ) {
       root.GrooveDisplayUniqueCounter++;
 
@@ -359,7 +373,8 @@ if (typeof GrooveDisplay === 'undefined') {
             URLEncodedGrooveData,
             showPlayer,
             linkToEditor,
-            expandPlayer
+            expandPlayer,
+            options
           );
         },
         false
