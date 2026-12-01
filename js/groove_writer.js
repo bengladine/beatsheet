@@ -6377,11 +6377,36 @@ function GrooveWriter() {
   }
 
   var class_followed_bar = -1;
+  // set when the user scrolls by hand during playback; following stays off until the next play
+  var class_follow_paused = false;
+  function pauseFollowByUser() {
+    if (class_followed_bar !== -1) class_follow_paused = true;
+  }
+  window.addEventListener('wheel', pauseFollowByUser, { passive: true, capture: true });
+  window.addEventListener('touchmove', pauseFollowByUser, { passive: true, capture: true });
+  window.addEventListener('keydown', function (e) {
+    if (/^(ArrowUp|ArrowDown|PageUp|PageDown|Home|End)$/.test(e.key)) pauseFollowByUser();
+  }, true);
+
+  // is the sheet music on screen in this window, scrolling along with the page?
+  // (pinned/side-by-side sheets stay put, popped-out sheets live elsewhere)
+  function sheetReadableInPage() {
+    var sheet = document.getElementById('sheetMusicDiv');
+    if (!sheet || document.documentElement.classList.contains('ben-popped')) return false;
+    if (getComputedStyle(sheet).position === 'sticky' || getComputedStyle(sheet).position === 'fixed') return false;
+    var R = sheet.getBoundingClientRect();
+    return R.height > 0 && R.bottom > headerBottom() && R.top < window.innerHeight;
+  }
+
   function followPlayingBar(bar) {
     if (bar === class_followed_bar) return;
+    var starting = class_followed_bar === -1;
     class_followed_bar = bar;
+    if (starting) class_follow_paused = false;
+    if (class_follow_paused) return;
     var card = document.getElementById('staff-container' + (bar + 1));
-    if (card) {
+    // only move the page to the editor when that doesn't push the sheet you're reading off screen
+    if (card && !sheetReadableInPage()) {
       var C = card.getBoundingClientRect();
       var top = headerBottom() + (class_sheet_pinned ? document.getElementById('sheetMusicDiv').offsetHeight : 0);
       if (C.top < top || C.bottom > window.innerHeight) card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });

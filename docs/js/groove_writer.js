@@ -24,8 +24,8 @@
 // GrooveUtils and the drum-notation / MIDI constants come from groove_utils.js.
 // Vendored libraries (Midi, MIDI, Pablo, ShareButton) remain window globals
 // provided by the classic <script> tags loaded before this module.
-import { addInlineMeter, barFraction, chooseBaseMeter } from './meters.js?v=1796069189';
-import { GrooveUtils } from './groove_utils.js?v=1796069189';
+import { addInlineMeter, barFraction, chooseBaseMeter } from './meters.js?v=1796126750';
+import { GrooveUtils } from './groove_utils.js?v=1796126750';
 import {
   constant_ABC_HH_Accent,
   constant_ABC_HH_Close,
@@ -87,10 +87,10 @@ import {
   constant_sticking_left_on_color_rgb,
   constant_sticking_both_on_color_rgb,
   constant_sticking_count_on_color_rgb,
-} from './constants.js?v=1796069189';
-import * as _perm from './permutations.js?v=1796069189';
-import * as _view from './viewHtml.js?v=1796069189';
-import * as _grid from './gridState.js?v=1796069189';
+} from './constants.js?v=1796126750';
+import * as _perm from './permutations.js?v=1796126750';
+import * as _view from './viewHtml.js?v=1796126750';
+import * as _grid from './gridState.js?v=1796126750';
 
 // GrooveWriter class.   The only one in this file.
 
@@ -6377,11 +6377,36 @@ function GrooveWriter() {
   }
 
   var class_followed_bar = -1;
+  // set when the user scrolls by hand during playback; following stays off until the next play
+  var class_follow_paused = false;
+  function pauseFollowByUser() {
+    if (class_followed_bar !== -1) class_follow_paused = true;
+  }
+  window.addEventListener('wheel', pauseFollowByUser, { passive: true, capture: true });
+  window.addEventListener('touchmove', pauseFollowByUser, { passive: true, capture: true });
+  window.addEventListener('keydown', function (e) {
+    if (/^(ArrowUp|ArrowDown|PageUp|PageDown|Home|End)$/.test(e.key)) pauseFollowByUser();
+  }, true);
+
+  // is the sheet music on screen in this window, scrolling along with the page?
+  // (pinned/side-by-side sheets stay put, popped-out sheets live elsewhere)
+  function sheetReadableInPage() {
+    var sheet = document.getElementById('sheetMusicDiv');
+    if (!sheet || document.documentElement.classList.contains('ben-popped')) return false;
+    if (getComputedStyle(sheet).position === 'sticky' || getComputedStyle(sheet).position === 'fixed') return false;
+    var R = sheet.getBoundingClientRect();
+    return R.height > 0 && R.bottom > headerBottom() && R.top < window.innerHeight;
+  }
+
   function followPlayingBar(bar) {
     if (bar === class_followed_bar) return;
+    var starting = class_followed_bar === -1;
     class_followed_bar = bar;
+    if (starting) class_follow_paused = false;
+    if (class_follow_paused) return;
     var card = document.getElementById('staff-container' + (bar + 1));
-    if (card) {
+    // only move the page to the editor when that doesn't push the sheet you're reading off screen
+    if (card && !sheetReadableInPage()) {
       var C = card.getBoundingClientRect();
       var top = headerBottom() + (class_sheet_pinned ? document.getElementById('sheetMusicDiv').offsetHeight : 0);
       if (C.top < top || C.bottom > window.innerHeight) card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -6408,7 +6433,7 @@ function GrooveWriter() {
   var MY_KEY = 'benMyGrooves';
   var acct = null; // the account module, loaded only when needed
   function loadAccount() {
-    if (!acct) acct = import('./account.js?v=1796069189');
+    if (!acct) acct = import('./account.js?v=1796126750');
     return acct;
   }
   function localLoad() {
@@ -6911,7 +6936,7 @@ function GrooveWriter() {
       var ok = card.querySelector('.ben-wn-ok');
       if (ok) ok.onclick = close;
     }
-    import('./updates.js?v=1796069189')
+    import('./updates.js?v=1796126750')
       .then(function (m) {
         root.showWhatsNew = function () {
           show(m.UPDATES, true);

@@ -6,7 +6,7 @@
 //   a groove with just those bars
 // The host page hears every change ({type: 'drumsheet-bars', from, to}, null = all bars) and can set it
 // with &Play=2-4 in the address or a {type: 'drumsheet-play', from, to} message.
-import { HOSTS, postToHost } from './hostMessages.js?v=1796069189';
+import { HOSTS, postToHost } from './hostMessages.js?v=1796126750';
 
 const STAFF_H = 24; // abc2svg: 5 staff lines, 6 apart
 const SVG_NS = 'http://www.w3.org/2000/svg';
