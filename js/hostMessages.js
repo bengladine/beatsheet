@@ -5,6 +5,7 @@
 export const HOSTS = [
   'https://drumhof.com',
   'https://bengladine.github.io',
+  'https://practime.app',
   'http://localhost:8778',
 ];
 
