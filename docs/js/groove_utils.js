@@ -55,28 +55,28 @@ import {
   constant_OUR_MIDI_TOM2_NORMAL,
   constant_OUR_MIDI_TOM3_NORMAL,
   constant_OUR_MIDI_TOM4_NORMAL,
-} from './constants.js?v=1796586433';
+} from './constants.js?v=1796586625';
 import {
   getBrowserInfo as _getBrowserInfo,
   is_touch_device as _is_touch_device,
-} from './browserInfo.js?v=1796586433';
-import { createGrooveData } from './grooveData.js?v=1796586433';
-import { postToHost } from './hostMessages.js?v=1796586433';
+} from './browserInfo.js?v=1796586625';
+import { createGrooveData } from './grooveData.js?v=1796586625';
+import { postToHost } from './hostMessages.js?v=1796586625';
 import {
   getQueryVariableFromString as _getQueryVariableFromString,
   getGrooveDataFromUrlString as _urlParse,
   getUrlStringFromGrooveData as _urlBuild,
-} from './urlSerialization.js?v=1796586433';
+} from './urlSerialization.js?v=1796586625';
 import {
   MIDI_build_midi_url_count_in_track as _MIDI_build_midi_url_count_in_track,
   MIDI_from_HH_Snare_Kick_Arrays as _MIDI_from_HH_Snare_Kick_Arrays,
   create_MIDIURLFromGrooveData as _create_MIDIURLFromGrooveData,
-} from './midiFile.js?v=1796586433';
+} from './midiFile.js?v=1796586625';
 import {
   get_top_ABC_BoilerPlate as _get_top_ABC_BoilerPlate,
   create_ABC_from_snare_HH_kick_arrays as _create_ABC_from_snare_HH_kick_arrays,
   createABCFromGrooveData as _createABCFromGrooveData,
-} from './abcNotation.js?v=1796586433';
+} from './abcNotation.js?v=1796586625';
 import {
   parseTimeSigString as _parseTimeSigString,
   calc_notes_per_measure as _calc_notes_per_measure,
@@ -86,7 +86,7 @@ import {
   notesPerMeasureInFullSizeArray as _notesPerMeasureInFullSizeArray,
   getNoteScaler as _getNoteScaler,
   scaleNoteArrayToFullSize as _scaleNoteArrayToFullSize,
-} from './musicMath.js?v=1796586433';
+} from './musicMath.js?v=1796586625';
 import {
   noteArraysFromURLData as _noteArraysFromURLData,
   tabLineFromAbcNoteArray as _tabLineFromAbcNoteArray,
@@ -102,7 +102,7 @@ import {
   create_note_mapping_array_for_highlighting as _create_note_mapping_array_for_highlighting,
   figure_out_sticking_count_for_index as _figure_out_sticking_count_for_index,
   convert_sticking_counts_to_actual_counts as _convert_sticking_counts_to_actual_counts,
-} from './noteArrays.js?v=1796586433';
+} from './noteArrays.js?v=1796586625';
 
 var global_num_GrooveUtilsCreated = 0;
 // This module's own URL, used by getGrooveUtilsBaseLocation() to locate sibling
@@ -119,6 +119,20 @@ var global_last_midi_update_time = 0;
 var global_total_midi_play_time_msecs = 0;
 var global_total_midi_notes = 0;
 var global_total_midi_repeats = 0;
+// the GrooveUtils whose groove is playing (several can live on one page)
+var global_playing_grooveUtils = null;
+
+// Page goes to the background (other tab, other app, minimized): pause playback.
+// unmute.js suspends the audio context there, but MIDI.Player's timers keep running and queue
+// every repeat onto the frozen audio clock; coming back then played all of them at once, and
+// pause could only stop the last one. Pausing here keeps one clean playback to resume.
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden || !global_playing_grooveUtils) return;
+    if (typeof MIDI !== 'undefined' && MIDI.Player && MIDI.Player.playing)
+      global_playing_grooveUtils.pauseMIDI_playback();
+  });
+}
 
 // GrooveUtils class.   The only one in this file.
 // Consumed cross-file as a global by groove_display.js and groove_writer.js
@@ -1111,6 +1125,7 @@ function GrooveUtils() {
     }
     root.midiEventCallbacks.playEvent(root.midiEventCallbacks.classRoot);
     root.isMIDIPaused = false;
+    global_playing_grooveUtils = root;
     // inside another page: tell it the groove plays (hostMessages.js)
     postToHost({ type: 'drumsheet-play', playing: true });
   };
