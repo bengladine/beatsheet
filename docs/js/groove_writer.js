@@ -24,8 +24,8 @@
 // GrooveUtils and the drum-notation / MIDI constants come from groove_utils.js.
 // Vendored libraries (Midi, MIDI, Pablo, ShareButton) remain window globals
 // provided by the classic <script> tags loaded before this module.
-import { addInlineMeter, barFraction, chooseBaseMeter } from './meters.js?v=1796126750';
-import { GrooveUtils } from './groove_utils.js?v=1796126750';
+import { addInlineMeter, barFraction, chooseBaseMeter } from './meters.js?v=1796586433';
+import { GrooveUtils } from './groove_utils.js?v=1796586433';
 import {
   constant_ABC_HH_Accent,
   constant_ABC_HH_Close,
@@ -87,10 +87,10 @@ import {
   constant_sticking_left_on_color_rgb,
   constant_sticking_both_on_color_rgb,
   constant_sticking_count_on_color_rgb,
-} from './constants.js?v=1796126750';
-import * as _perm from './permutations.js?v=1796126750';
-import * as _view from './viewHtml.js?v=1796126750';
-import * as _grid from './gridState.js?v=1796126750';
+} from './constants.js?v=1796586433';
+import * as _perm from './permutations.js?v=1796586433';
+import * as _view from './viewHtml.js?v=1796586433';
+import * as _grid from './gridState.js?v=1796586433';
 
 // GrooveWriter class.   The only one in this file.
 
@@ -2696,11 +2696,33 @@ function GrooveWriter() {
 
     diverr.innerHTML = svg_return.error_html;
     svgTarget.innerHTML = svg_return.svg;
+    centerShortSheet(svgTarget);
     root.myGrooveUtils.abcNoteNumCurrentlyHighlighted = -1; // the new sheet has no highlight yet
     renderSheetOverlay();
     renderRideRows();
     mirrorSheetToPopup();
   };
+
+  // A groove shorter than a line (one bar on a wide screen) is drawn at the left of its line.
+  // Shift the view so it sits in the middle, at the same size.
+  function centerShortSheet(svgTarget) {
+    var svgs = svgTarget.querySelectorAll(':scope > svg');
+    if (svgs.length !== 1) return; // several lines: the last one stays left, like printed music
+    var svg = svgs[0];
+    var vb = (svg.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+    if (vb.length !== 4 || vb.some(isNaN)) return;
+    var bb;
+    try {
+      bb = svg.getBBox();
+    } catch (e) {
+      return; // not laid out (hidden): leave it
+    }
+    if (!bb || !bb.width) return;
+    var shift = vb[2] / 2 - (bb.x + bb.width / 2);
+    if (shift < 4) return;
+    svg.setAttribute('viewBox', [vb[0] - shift, vb[1], vb[2], vb[3]].join(' '));
+    svg._benContentX = bb.x; // where the music starts, for the clickable bar areas
+  }
 
   // Render an SVG that is good for download.
   // Constant size at 2000x200
@@ -5345,6 +5367,13 @@ function GrooveWriter() {
       var r = mk.getBoundingClientRect();
       var x = r.left + r.width / 2 - T.left;
       var left = svg === prevRow ? prevX : S.left - T.left + 8;
+      // a centred short sheet: its first bar starts where the music starts, not at the SVG's edge
+      if (svg !== prevRow && svg._benContentX != null && svg.getScreenCTM && svg.getScreenCTM()) {
+        var pt = svg.createSVGPoint();
+        pt.x = svg._benContentX;
+        pt.y = 0;
+        left = pt.matrixTransform(svg.getScreenCTM()).x - T.left;
+      }
       var st = svgTarget.scrollTop;
       rects.push({ left: left, right: x, top: S.top - T.top + st, bottom: S.bottom - T.top + st, svg: svg, first: svg !== prevRow });
       prevRow = svg;
@@ -5452,7 +5481,7 @@ function GrooveWriter() {
     }
     var c = class_play_from !== null ? rects[class_play_from] : null;
     if (c)
-      html += '<div class="ben-sheet-cursor" title="Playback starts here (click it again to start from the beginning)" style="left:' +
+      html += '<div class="ben-sheet-cursor" title="Playback starts here (click bar 1 to start from the beginning)" style="left:' +
         c.left + 'px;top:' + c.top + 'px;height:' + (c.bottom - c.top) + 'px"></div>';
     layer.innerHTML = html;
     var off = layer.querySelector('.ben-sheet-loop-off');
@@ -5695,15 +5724,14 @@ function GrooveWriter() {
       restartPlaybackIfPlaying(false);
       return;
     }
-    // click: move the play cursor to this bar (click it again to go back to the start);
-    // a loop stops, so playback just runs on from here
-    if (range) {
-      setLoopRange(null);
-      class_play_from = m;
-    } else class_play_from = class_play_from === m ? null : m;
+    // click: move the play cursor to this bar (clicking it again plays from this bar again;
+    // click bar 1 to go back to the start); a loop stops, so playback just runs on from here
+    if (range) setLoopRange(null);
+    class_play_from = m === 0 ? null : m;
     var card = document.getElementById('staff-container' + (m + 1));
     if (card) {
-      card.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      // you're reading the sheet: don't scroll it away to the editor
+      if (!sheetReadableInPage()) card.scrollIntoView({ block: 'start', behavior: 'smooth' });
       card.classList.remove('ben-flash');
       void card.offsetWidth; // restart the animation
       card.classList.add('ben-flash');
@@ -6433,7 +6461,7 @@ function GrooveWriter() {
   var MY_KEY = 'benMyGrooves';
   var acct = null; // the account module, loaded only when needed
   function loadAccount() {
-    if (!acct) acct = import('./account.js?v=1796126750');
+    if (!acct) acct = import('./account.js?v=1796586433');
     return acct;
   }
   function localLoad() {
@@ -6936,7 +6964,7 @@ function GrooveWriter() {
       var ok = card.querySelector('.ben-wn-ok');
       if (ok) ok.onclick = close;
     }
-    import('./updates.js?v=1796126750')
+    import('./updates.js?v=1796586433')
       .then(function (m) {
         root.showWhatsNew = function () {
           show(m.UPDATES, true);
@@ -7637,7 +7665,18 @@ function GrooveWriter() {
   function closeAddBarMenu() {
     var menu = document.getElementById('benAddBarMenu');
     if (menu) menu.remove();
+    document.removeEventListener('pointerdown', addBarMenuOutside, true);
+    document.removeEventListener('keydown', addBarMenuKey, true);
   }
+  // a click/tap outside the menu, or Escape, closes it
+  function addBarMenuOutside(e) {
+    var menu = document.getElementById('benAddBarMenu');
+    if (menu && !menu.contains(e.target)) closeAddBarMenu();
+  }
+  function addBarMenuKey(e) {
+    if (e.key === 'Escape') closeAddBarMenu();
+  }
+  root.closeAddBarMenu = closeAddBarMenu;
 
   root.addMeasureButtonClick = function (event) {
     closeAddBarMenu();
@@ -7647,7 +7686,7 @@ function GrooveWriter() {
     menu.innerHTML =
       '<button onclick="myGrooveWriter.addBar(\'copy\')"><i class="fa fa-clone"></i> Copy of last bar</button>' +
       '<button onclick="myGrooveWriter.addBar(\'empty\')"><i class="fa fa-square-o"></i> Empty bar</button>' +
-      '<button onclick="document.getElementById(\'benAddBarMenu\').remove()">Cancel</button>';
+      '<button onclick="myGrooveWriter.closeAddBarMenu()">Cancel</button>';
     var x = event && event.clientX ? event.clientX : window.innerWidth / 2;
     var y = event && event.clientY ? event.clientY : window.innerHeight / 2;
     document.body.appendChild(menu);
@@ -7656,6 +7695,11 @@ function GrooveWriter() {
     var top = y + 12;
     if (top + mr.height > window.innerHeight - 8) top = Math.max(8, y - mr.height - 12); // open upwards
     menu.style.top = top + 'px';
+    // added after this click has finished, so the click that opened it doesn't close it
+    setTimeout(function () {
+      document.addEventListener('pointerdown', addBarMenuOutside, true);
+      document.addEventListener('keydown', addBarMenuKey, true);
+    }, 0);
   };
 
   root.closeMeasureButtonClick = function (measureNum) {
