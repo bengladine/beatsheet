@@ -119,6 +119,20 @@ var global_last_midi_update_time = 0;
 var global_total_midi_play_time_msecs = 0;
 var global_total_midi_notes = 0;
 var global_total_midi_repeats = 0;
+// the GrooveUtils whose groove is playing (several can live on one page)
+var global_playing_grooveUtils = null;
+
+// Page goes to the background (other tab, other app, minimized): pause playback.
+// unmute.js suspends the audio context there, but MIDI.Player's timers keep running and queue
+// every repeat onto the frozen audio clock; coming back then played all of them at once, and
+// pause could only stop the last one. Pausing here keeps one clean playback to resume.
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden || !global_playing_grooveUtils) return;
+    if (typeof MIDI !== 'undefined' && MIDI.Player && MIDI.Player.playing)
+      global_playing_grooveUtils.pauseMIDI_playback();
+  });
+}
 
 // GrooveUtils class.   The only one in this file.
 // Consumed cross-file as a global by groove_display.js and groove_writer.js
@@ -1111,6 +1125,7 @@ function GrooveUtils() {
     }
     root.midiEventCallbacks.playEvent(root.midiEventCallbacks.classRoot);
     root.isMIDIPaused = false;
+    global_playing_grooveUtils = root;
     // inside another page: tell it the groove plays (hostMessages.js)
     postToHost({ type: 'drumsheet-play', playing: true });
   };
