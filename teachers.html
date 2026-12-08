@@ -1,6 +1,6 @@
 <meta charset="utf-8">
 <link rel="canonical" href="https://drumsheet.app/teachers.html">
-<meta name="description" content="Drumsheet for drum teachers: write a groove, send it as homework. Your student opens one link and practises with playback, tempo steps and one clear goal.">
+<meta name="description" content="Drumsheet for drum teachers: write the groove in Drumsheet, give it as homework in Practime. Your student plays along, ticks off tempo steps, and you see what they practised.">
 <link rel="icon" type="image/png" href="images/favicon-32.png">
 <script>
   (function () {
@@ -91,110 +91,58 @@
   #zoom { position: fixed; inset: 0; background: rgba(0,0,0,.8); display: none; align-items: flex-start; justify-content: center; overflow: auto; z-index: 10; padding: 24px; cursor: zoom-out; }
   #zoom img { max-width: min(460px, 100%); border-radius: 18px; }
 </style>
-<title>Drumsheet for teachers — send grooves as homework</title>
+<title>Drumsheet for teachers: send grooves as homework with Practime</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta property="og:title" content="Drumsheet for teachers — send grooves as homework">
-<meta property="og:description" content="Write a groove, send it as homework. Your student opens one link and practises with playback, tempo steps and one clear goal.">
-<meta property="og:image" content="https://drumsheet.app/images/teachers/student-week.webp">
+<meta property="og:title" content="Drumsheet for teachers: send grooves as homework with Practime">
+<meta property="og:description" content="Write the groove in Drumsheet, give it as homework in Practime. Your student plays along, ticks off tempo steps, and you see what they practised before they walk in.">
+<meta property="og:image" content="https://drumsheet.app/images/teachers/practime-exercise.webp">
+<style>
+  .ready { display: inline-block; background: color-mix(in srgb, var(--brand) 12%, transparent); color: var(--ink); border-radius: 999px; padding: 4px 14px; font-weight: 600; font-size: 15px !important; }
+  .cta { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 4px; }
+  .btn { display: inline-block; font-weight: 700; text-decoration: none; border-radius: 10px; padding: 11px 18px; border: 1px solid var(--line); color: var(--ink); background: var(--card); }
+  .btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+  html.dark .btn.primary { color: #111; }
+</style>
 <a class="back" href="./">← Back to the editor</a>
 <div class="hero">
 <h1><img src="images/beatsheet-icon-96.png" alt=""><span>Drumsheet <b>for teachers</b></span></h1>
-<p>Write a groove, send it as homework. Your student opens <b>one link</b> (no app, no login) and practises with the groove to play along with, <b>tempo steps</b> to tick off and <b>one clear goal</b> per exercise.</p>
+<p class="ready">It's ready. The homework tool from this page is now <b>Practime</b>.</p>
+<p>Write the groove in Drumsheet like you already do, and give it as homework in <a href="https://practime.app/">Practime</a>. Your student plays along with the groove right in the app, ticks off <b>tempo steps</b> and works towards <b>one clear goal</b> per exercise. You see which days they practised and what they ticked off, before they walk in.</p>
+<div class="cta"><a class="btn primary" href="https://practime.app/leraren/#en" onclick="window.benCount && window.benCount('teachers-to-practime')">Practime for teachers →</a>
+<a class="btn" href="https://practime.app/" onclick="window.benCount && window.benCount('teachers-try-practime')">Try the app (no account)</a></div>
 </div>
 
 <div class="shots">
-  <div class="shot"><figure><div class="frame"><img src="images/teachers/student-week.webp" width="780" height="1560" alt="Student page: streak, 'I practised today' button, this week's exercises"></div>
-    <figcaption><b>What your student sees</b>This week's exercises, a practice streak and an "I practised today" button.</figcaption></figure></div>
-  <div class="shot"><figure><div class="frame"><img src="images/teachers/student-exercise.webp" width="780" height="1658" alt="One exercise: goal, focus points, groove player and tempo steps"></div>
-    <figcaption><b>One exercise</b>One goal, what to focus on, the groove to play along with, and tempo steps they tick off.</figcaption></figure></div>
-  <div class="shot"><figure><div class="frame"><img src="images/teachers/teacher-add-en.webp" width="820" height="2300" alt="Teacher page: add homework with a Drumsheet link"></div>
-    <figcaption><b>What you do after the lesson</b>Paste the Drumsheet link, add a few notes. The tempo steps come from the link.</figcaption></figure></div>
+  <div class="shot"><figure><div class="frame"><img src="images/teachers/practime-student-home.webp" width="780" height="1688" alt="Student's app: streak, this week, and the homework from their teacher on top"></div>
+    <figcaption><b>What your student sees</b>Your homework at the top of their app, with your notes, a practice streak and their progress per exercise.</figcaption></figure></div>
+  <div class="shot"><figure><div class="frame"><img src="images/teachers/practime-exercise.webp" width="780" height="1688" alt="One exercise: goal, the Drumsheet groove to play along with, and tempo steps"></div>
+    <figcaption><b>One exercise</b>The goal, your Drumsheet groove to play along with, and the tempo steps they tick off.</figcaption></figure></div>
+  <div class="shot"><figure><div class="frame"><img src="images/teachers/practime-teacher.webp" width="780" height="1688" alt="Teacher page: a student's streak, lessons and payments, and their homework"></div>
+    <figcaption><b>What you see</b>Practice days, what they ticked off, and if you want: your lessons and payments.</figcaption></figure></div>
 </div>
-<p class="small">Screenshots of the working version with demo students. I use it in Dutch with my own students; this is the English version teachers will get.</p>
 
 <h2>How it works</h2>
 <ol class="steps">
   <li>Write the groove, fill or rudiment in Drumsheet, like you already do.</li>
-  <li>On your teacher page, press <b>+ Homework</b>, paste the link and add a goal or a few notes. About two minutes per student.</li>
-  <li>Your student opens their own page on their phone. It's live straight away and can be added to the home screen like an app.</li>
+  <li>In Practime, add a student and press <b>+ Homework</b>: paste the Drumsheet link, add a goal, tempos and a few notes. About two minutes per student.</li>
+  <li>Your student opens their link once and signs in. From then on your homework is at the top of their app, on phone, tablet or computer. Questions and short recordings come back to you.</li>
 </ol>
 
-<h2 id="price">Price (planned)</h2>
-<div class="plans">
-  <div class="plan"><div class="pname">Free</div><div class="pprice"><span class="money" data-usd="$0">€0</span></div><p>Up to 3 students. All homework features.</p></div>
-  <div class="plan main"><div class="pname">Teacher</div><div class="pprice"><span class="money" data-usd="$6">€6</span> <span>/ month</span></div><p>Unlimited students. Or <span class="money" data-usd="$60">€60</span> a year.</p><p><b>Optional:</b> keep track of lessons and payments: who paid, who's ahead, who owes you.</p></div>
-</div>
-<p class="small">The Drumsheet editor stays free for everyone. People on the waitlist get their first 3 months of Teacher free.</p>
+<h2>More than drums</h2>
+<p>Practime also has rudiments, independence, polyrhythms and reading exercises, and works for guitar, bass, ukulele, piano, organ, cello and voice too, in English, Dutch, French, Spanish and German.</p>
 
-<div class="box" id="waitlist">
-  <h2>Join the waitlist</h2>
-  <p>I'm a drum teacher in Ghent and use this with my own students every week. Now I'm deciding whether to open it up to other teachers. Leave your email and I'll write to you when it's ready. No newsletter, no spam.</p>
-  <form id="wlForm" novalidate>
-    <label for="wlEmail">Email</label>
-    <input id="wlEmail" type="email" autocomplete="email" required maxlength="200" placeholder="you@example.com">
-    <label for="wlStudents">How many students do you teach?</label>
-    <select id="wlStudents">
-      <option value="">Choose…</option>
-      <option>1–5</option><option>6–15</option><option>16–30</option><option>30+</option><option>A music school</option>
-    </select>
-    <label for="wlPrice">Would you pay <span class="money" data-usd="$6">€6</span> a month for this?</label>
-    <select id="wlPrice">
-      <option value="">Choose…</option>
-      <option value="yes">Yes</option>
-      <option value="maybe">Maybe, if it had what I need</option>
-      <option value="cheaper">Only if it were cheaper</option>
-      <option value="free">No, I'd only use the free version</option>
-    </select>
-    <label class="check"><input type="checkbox" id="wlLedger"> I'd also use the lesson &amp; payment tracking</label>
-    <label for="wlNote">What would you need from it? <span>(optional)</span></label>
-    <textarea id="wlNote" maxlength="1000" placeholder="e.g. see whether students practised, other instruments, your language…"></textarea>
-    <button class="join" type="submit">Join the waitlist</button>
-    <div class="msg" id="wlMsg" role="status"></div>
-    <p class="small">Your email is only used to tell you when Drumsheet for teachers is ready, and is deleted after that if you don't sign up. See <a href="privacy.html#waitlist">privacy</a>.</p>
-  </form>
+<div class="box">
+  <h2>Pilot: free for teachers</h2>
+  <p>I'm a drum teacher in Ghent and use Practime with my own students every week. Right now a small group of teachers is trying it: <b>free during the pilot</b>, and pilot teachers get <b>6 months free</b> after launch. Students never pay. The Drumsheet editor stays free for everyone.</p>
+  <p>Were you on the waitlist? You're first in line: mail me and I'll send you a teacher link.</p>
+  <div class="cta"><a class="btn primary" href="mailto:drumhof.gent@gmail.com?subject=Practime%20pilot" onclick="window.benCount && window.benCount('teachers-pilot-mail')">I'd like to try it</a></div>
 </div>
 
 <p class="sub" style="margin-top:32px">Questions? Mail <a href="mailto:drumhof.gent@gmail.com">drumhof.gent@gmail.com</a>. Drumsheet is made by <a href="https://drumhof.com">Drumhof</a> (Ghent, Belgium).</p>
 
 <div id="zoom" onclick="this.style.display='none'"><img alt=""></div>
 <script>
-  // Prices in dollars outside Europe (guessed from the browser's time zone; no location lookup)
-  (function () {
-    var tz = '';
-    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
-    if (tz && !/^(Europe|Africa|Atlantic\/(Azores|Canary|Madeira|Reykjavik|Faroe))/.test(tz)) {
-      document.querySelectorAll('.money').forEach(function (s) { s.textContent = s.dataset.usd; });
-    }
-  })();
   document.querySelectorAll('.shot img').forEach(function (img) {
     img.addEventListener('click', function () { var z = document.getElementById('zoom'); z.querySelector('img').src = img.src; z.style.display = 'flex'; z.scrollTop = 0; });
-  });
-</script>
-<script type="module">
-  import { firebaseConfig } from './js/firebase-config.js';
-  const BASE = 'https://www.gstatic.com/firebasejs/11.0.2/';
-  const form = document.getElementById('wlForm'), msg = document.getElementById('wlMsg');
-  const email = document.getElementById('wlEmail'), students = document.getElementById('wlStudents'), price = document.getElementById('wlPrice'), ledger = document.getElementById('wlLedger'), note = document.getElementById('wlNote');
-  form.addEventListener('submit', async function (e) {
-    e.preventDefault();
-    msg.className = 'msg'; msg.textContent = '';
-    const v = email.value.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { msg.className = 'msg err'; msg.textContent = 'Please fill in a valid email address.'; email.focus(); return; }
-    if (!price.value) { msg.className = 'msg err'; msg.textContent = 'Please answer the price question. An honest "no" helps too.'; price.focus(); return; }
-    const btn = form.querySelector('button'); btn.disabled = true; btn.textContent = 'Sending…';
-    try {
-      // Firebase only loads when someone actually joins, so visitors make no requests to Google.
-      const { initializeApp } = await import(BASE + 'firebase-app.js');
-      const L = await import(BASE + 'firebase-firestore-lite.js');
-      const db = L.getFirestore(initializeApp(firebaseConfig));
-      await L.addDoc(L.collection(db, 'waitlist'), { email: v.slice(0, 200), students: students.value, price: price.value, ledger: ledger.checked, note: note.value.trim().slice(0, 1000), created: L.serverTimestamp() });
-      if (window.benCount) window.benCount('teachers-waitlist-joined');
-      form.innerHTML = '<p class="done">✓ You\'re on the list. Thanks! I\'ll mail you when it\'s ready.</p>';
-    } catch (err) {
-      console.warn('waitlist', err);
-      btn.disabled = false; btn.textContent = 'Join the waitlist';
-      msg.className = 'msg err';
-      msg.innerHTML = 'That didn\'t work. Please mail <a href="mailto:drumhof.gent@gmail.com?subject=Drumsheet%20for%20teachers%20waitlist">drumhof.gent@gmail.com</a> instead.';
-    }
   });
 </script>
