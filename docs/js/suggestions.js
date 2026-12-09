@@ -24,7 +24,7 @@ let busy = false;
 let hooked = false;
 
 async function loadApi() {
-  if (!api) api = await import('./account.js?v=1796842449');
+  if (!api) api = await import('./account.js?v=1796842751');
   return api;
 }
 

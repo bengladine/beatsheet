@@ -27,7 +27,7 @@ const OWNER = 'drumhof.gent@gmail.com'; // may see the library before it opens f
 const HIDE_AT = 3;
 const PROVEN_AT = 5;
 const FIT_MIN = 5;
-const MAX_BARS = 8;
+const MAX_BARS = 32;
 const LEVELS = ['easy', 'medium', 'hard'];
 const LEVEL_NAMES = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
 
