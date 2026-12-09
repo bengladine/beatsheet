@@ -1647,12 +1647,22 @@ html.ben-dark .ben-sg-admin button, html.ben-dark .ben-sg-admin select { backgro
 .ben-lib-body { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; }
 .ben-lib-intro { font-size: 13px; color: var(--ben-muted); line-height: 1.45; margin-top: 4px; }
 .ben-lib-intro a { color: var(--ben-brand); }
+.ben-lib-find { display: flex; gap: 8px; }
+.ben-lib-find .ben-lib-q { flex: 1; min-width: 0; }
+.ben-lib-find .ben-lib-level { flex: none; width: auto; }
 .ben-lib-bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
 .ben-lib-seg { display: inline-flex; border: 1px solid var(--ben-line); border-radius: 9px; overflow: hidden; }
 .ben-lib-seg button { font: inherit; font-size: 13px; border: none; background: transparent; color: var(--ben-ink); padding: 6px 11px; cursor: pointer; }
 .ben-lib-seg button + button { border-left: 1px solid var(--ben-line); }
 .ben-lib-seg button.on { background: var(--ben-brand); color: var(--ben-brand-ink); font-weight: 600; }
 .ben-lib-list { margin-top: 0; max-height: 46vh; }
+.ben-lib-play { flex: none; width: 40px; padding: 0 !important; color: var(--ben-brand) !important; font-size: 14px !important; border-right: 1px solid var(--ben-line) !important; }
+.ben-lib-play:hover { background: color-mix(in srgb, var(--ben-brand) 12%, transparent) !important; }
+.ben-lib-play.on { background: var(--ben-brand) !important; color: #fff !important; }
+.ben-lib-prev { display: block; width: fit-content; max-width: 100%; height: 60px; padding: 0 4px; margin-top: 4px; overflow: hidden; border-radius: 6px; background: #fff; }
+.ben-lib-prev svg { display: block; height: 100%; width: auto; max-width: 100%; }
+html.ben-dark .ben-lib-prev { background: #151e2e; }
+html.ben-dark .ben-lib-prev svg { filter: invert(0.9) hue-rotate(180deg); }
 .ben-lib-thumb, .ben-lib-flag { padding: 0 8px; color: var(--ben-muted) !important; white-space: nowrap; font-size: 13px !important; }
 .ben-lib-thumb { filter: grayscale(1); opacity: 0.75; }
 .ben-lib-thumb:hover, .ben-lib-thumb.on { filter: none; opacity: 1; color: var(--ben-ink) !important; }

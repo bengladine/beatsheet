@@ -11,6 +11,10 @@
 //   title, desc, level, tags (first 'groove' or 'fill'), author (a first name or empty), uid, shelf, helped,
 //   fit: { easy, right, hard }, reports, created, updated } — the shape Practime's rules accept.
 
+import { hiddenPlayer, previewQuery, previewSvg as drawPreview } from './groovePreview.js?v=1796860454';
+
+export { previewQuery };
+
 const V = '11.0.2';
 const BASE = 'https://www.gstatic.com/firebasejs/' + V + '/';
 // Practime's Firebase web config: public by design, like every Firebase web app's (the rules decide what's allowed)
@@ -228,7 +232,7 @@ let dlg = null;
 let items = null; // null = loading
 let openNow = null; // is the library open for everyone yet
 let loadError = '';
-const view = { sort: 'best', what: 'all', q: '', sharing: false };
+const view = { sort: 'best', what: 'all', level: '', q: '', sharing: false };
 const voted = {}; // id -> your vote ('up' | 'down' | null), once known
 const form = { title: '', fill: false, level: 'medium', desc: '', tags: '', author: '' };
 
@@ -281,6 +285,7 @@ function build() {
 }
 function close() {
   dlg.style.display = 'none';
+  stopPlaying();
 }
 
 export async function open_() {
@@ -330,6 +335,7 @@ function render() {
   const words = view.q.trim().toLowerCase();
   const match = (x) =>
     (view.what === 'all' || (view.what === 'fill') === isFill(x)) &&
+    (!view.level || levelOf(x) === view.level) &&
     (!words ||
       (x.title + ' ' + (x.tags || []).join(' ') + ' ' + (x.desc || '') + ' ' + (x.author || ''))
         .toLowerCase()
@@ -372,9 +378,24 @@ function render() {
       view.what
     ) +
     '</div>' +
+    '<div class="ben-lib-find"><select class="ben-my-name ben-lib-level" aria-label="Level">' +
+    [['', 'Any level']]
+      .concat(LEVELS.map((k) => [k, LEVEL_NAMES[k]]))
+      .map(
+        ([k, t]) =>
+          '<option value="' +
+          k +
+          '"' +
+          (view.level === k ? ' selected' : '') +
+          '>' +
+          t +
+          '</option>'
+      )
+      .join('') +
+    '</select>' +
     '<input type="search" class="ben-my-name ben-lib-q" placeholder="Search: rock, shuffle, 16ths…" value="' +
     esc(view.q) +
-    '">' +
+    '"></div>' +
     '<div class="ben-my-list ben-lib-list">' +
     (shown.length
       ? shown.map(row).join('')
@@ -391,6 +412,10 @@ function render() {
       render();
     };
   });
+  body.querySelector('.ben-lib-level').onchange = (e) => {
+    view.level = e.target.value;
+    render();
+  };
   const q = body.querySelector('.ben-lib-q');
   q.oninput = () => {
     view.q = q.value;
@@ -400,9 +425,11 @@ function render() {
     q2.focus();
     q2.setSelectionRange(pos, pos);
   };
+  watchPreviews(body.querySelector('.ben-lib-list'));
   body.querySelectorAll('.ben-my-item').forEach((r) => {
     const x = items.find((y) => y.id === r.dataset.id);
     r.querySelector('.ben-my-load').onclick = () => load(x);
+    r.querySelector('.ben-lib-play').onclick = () => togglePlay(x);
     r.querySelectorAll('.ben-lib-thumb').forEach((b) => (b.onclick = () => thumb(x, b.dataset.v)));
     const d = r.querySelector('.ben-my-del');
     if (d) d.onclick = () => removeItem(x);
@@ -438,6 +465,15 @@ function row(x) {
     '<div class="ben-my-item" data-id="' +
     esc(x.id) +
     '">' +
+    '<button class="ben-lib-play' +
+    (playingId === x.id ? ' on' : '') +
+    '" title="' +
+    (playingId === x.id ? 'Stop' : 'Listen') +
+    '" aria-label="' +
+    (playingId === x.id ? 'Stop' : 'Listen') +
+    '"><i class="fa fa-' +
+    (playingId === x.id ? 'stop' : 'play') +
+    '"></i></button>' +
     '<button class="ben-my-load" title="' +
     esc(x.desc || 'Load this groove') +
     '">' +
@@ -445,7 +481,12 @@ function row(x) {
     esc(x.title) +
     '<small>' +
     esc(meta.join(' · ')) +
-    '</small></button>' +
+    '</small>' +
+    '<span class="ben-lib-prev" data-id="' +
+    esc(x.id) +
+    '">' +
+    (previews.get(x.id) || '') +
+    '</span></button>' +
     (mine
       ? '<span class="ben-lib-count" title="What others thought of it">👍 ' +
         (x.helped || 0) +
@@ -460,9 +501,70 @@ function row(x) {
   );
 }
 
+// ---------------- a small strip of sheet music per row, and ▶ to hear it ----------------
+// Drawn with the editor's own notation code (a separate GrooveUtils, so the editor's sheet is untouched), only once a
+// row scrolls into view, and kept per item so votes and filters don't draw it again. About 1 ms and 5 KB each.
+const previews = new Map(); // id -> svg
+let watcher = null;
+function previewSvg(x) {
+  if (!previews.has(x.id))
+    previews.set(x.id, window.GrooveUtils ? drawPreview(window.GrooveUtils, x.item.groove) : '');
+  return previews.get(x.id);
+}
+function watchPreviews(list) {
+  if (watcher) watcher.disconnect();
+  if (!list) return;
+  const draw = (el) => {
+    const x = items && items.find((y) => y.id === el.dataset.id);
+    if (x && !el.innerHTML) el.innerHTML = previewSvg(x);
+  };
+  if (!('IntersectionObserver' in window))
+    return list.querySelectorAll('.ben-lib-prev').forEach(draw);
+  watcher = new IntersectionObserver(
+    (seen) =>
+      seen.forEach((e) => {
+        if (!e.isIntersecting) return;
+        draw(e.target);
+        watcher.unobserve(e.target);
+      }),
+    { root: list, rootMargin: '200px 0px' }
+  );
+  list.querySelectorAll('.ben-lib-prev').forEach((el) => {
+    if (!el.innerHTML) watcher.observe(el);
+  });
+}
+
+// ▶ plays a groove without loading it: its own hidden player (a second GrooveUtils), one at a time. The editor's
+// playback is stopped first (they share one MIDI player), and closing the Library or loading a groove stops it.
+let player = null;
+let playingId = null;
+function stopPlaying() {
+  if (player) player.stop();
+  if (playingId === null) return;
+  playingId = null;
+  render();
+}
+function togglePlay(x) {
+  if (playingId === x.id) return stopPlaying();
+  if (!window.GrooveUtils) return;
+  try {
+    const editor = window.myGrooveWriter && window.myGrooveWriter.myGrooveUtils;
+    if (editor) editor.stopMIDI_playback(); // also when paused: else its resume would play this groove
+    player = player || hiddenPlayer(window.GrooveUtils);
+    player.play(x.item.groove);
+    playingId = x.id;
+    window.benCount && window.benCount('library-listen');
+  } catch (e) {
+    playingId = null;
+    note('Could not play it: ' + e.message, true);
+  }
+  render();
+}
+
 function load(x) {
   const q = String(x.item.groove).replace(/^\?/, '');
   if (!isGrooveQuery(q) || !window.myGrooveWriter) return;
+  stopPlaying();
   window.myGrooveWriter.loadNewGroove('?' + q);
   window.benCount && window.benCount('library-load');
   close();

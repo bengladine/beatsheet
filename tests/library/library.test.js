@@ -10,6 +10,7 @@ import {
   isProven,
   inEnglish,
   levelOf,
+  previewQuery,
   recordFor,
   scoreOf,
   tagsFrom,
@@ -34,6 +35,13 @@ describe('Library: shared items', () => {
     expect(isProven({ shelf: 'new', helped: 7, down: 3 })).toBe(false);
     expect(scoreOf({ helped: 7, down: 3 })).toBe(4);
     expect(scoreOf({ helped: 2 })).toBe(2);
+  });
+  it('the preview shows at most the first 2 bars', () => {
+    const q4 =
+      'TimeSig=4/4&Div=8&Measures=4&H=|xxxxxxxx|xxxxxxxx|xxxxxxxx|xxxxxxxx|&S=|--o---o-|--o---o-|--o---o-|--oooooo|';
+    expect(barsOf(previewQuery(q4))).toBe(2);
+    expect(previewQuery(q4)).toContain('S=|--o---o-|--o---o-|');
+    expect(previewQuery('?' + Q)).toBe(Q.replace(/^\?/, ''));
   });
   it('shows the English title and text when there are some', () => {
     const x = {
