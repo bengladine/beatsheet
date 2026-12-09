@@ -27,8 +27,8 @@
 // GrooveUtils comes from its ES module. The MIDI.js / abc2svg / jsmidgen
 // libraries and CSS are still injected at load time (below) so this file remains
 // a drop-in embed: a page only needs <script type="module" src="groove_display.js">.
-import { GrooveUtils } from './groove_utils.js?v=1796586625';
-import { setupBarSelect } from './barSelect.js?v=1796586625';
+import { GrooveUtils } from './groove_utils.js?v=1796838204';
+import { hiddenBars, pickBars, setupBarSelect } from './barSelect.js?v=1796838204';
 
 // GrooveDisplay class.   The only one in this file.
 // singleton
@@ -293,6 +293,18 @@ if (typeof GrooveDisplay === 'undefined') {
 
       // load the groove from the URL data if it was passed in.
       var GrooveData = myGrooveUtils.getGrooveDataFromUrlString(GrooveDefinition);
+      // options.select with &Hide=2,3: those bars are left out; the others keep their numbers (barSelect.js)
+      var allTotal = GrooveData.numberOfMeasures;
+      var labels = null;
+      if (options && options.select) {
+        var hide = hiddenBars(GrooveDefinition, allTotal);
+        if (hide.length) {
+          labels = [];
+          for (var k = 1; k <= allTotal; k++) if (hide.indexOf(k) < 0) labels.push(k);
+          GrooveDefinition = pickBars(GrooveDefinition, labels);
+          GrooveData = myGrooveUtils.getGrooveDataFromUrlString(GrooveDefinition);
+        }
+      }
       // console.log(GrooveData);
 
       var layoutFunction = function () {
@@ -339,6 +351,8 @@ if (typeof GrooveDisplay === 'undefined') {
             query: GrooveDefinition,
             fullData: GrooveData,
             total: GrooveData.numberOfMeasures,
+            labels: labels,
+            allTotal: allTotal,
           });
       }
     };
