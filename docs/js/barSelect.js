@@ -8,9 +8,10 @@
 // with &Play=2-4 in the address or a {type: 'drumsheet-play', from, to} message.
 // Hiding bars: next to every bar number a faint eye (hide this bar) and a target (solo: only this bar; on the
 // solo bar again: all bars back). &Hide=2,3 leaves those bars out of the sheet and the player; the bars that are
-// left keep their own numbers, and Play / drumsheet-bars / drumsheet-play use those numbers too. A change reloads
+// left keep their own numbers, and Play / drumsheet-bars / drumsheet-play use those numbers too. Hidden bars stay
+// as a small collapsed stub (number + open eye) where they were; tapping it brings them back. A change reloads
 // the player with the new &Hide and tells the host {type: 'drumsheet-hide', hide: [2, 3]} (to keep it).
-import { HOSTS, postToHost } from './hostMessages.js?v=1796839925';
+import { HOSTS, postToHost } from './hostMessages.js?v=1796840273';
 
 const STAFF_H = 24; // abc2svg: 5 staff lines, 6 apart
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -145,6 +146,19 @@ function barButton(x, y, kind, title, on, onClick) {
   return g;
 }
 
+// a stub of hidden bars: tap (or Enter / Space) brings them back, and doesn't also play a bar
+function stubEvents(node, show) {
+  const go = (e) => {
+    e.stopPropagation();
+    e.preventDefault();
+    show();
+  };
+  node.addEventListener('click', go);
+  node.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') go(e);
+  });
+}
+
 // labels: the real number of every bar on the sheet (when bars are hidden), allTotal: bars in the whole groove
 export function setupBarSelect({ gu, svgTarget, query, fullData, total, labels, allTotal }) {
   const bars = barLayout(svgTarget);
@@ -207,6 +221,95 @@ export function setupBarSelect({ gu, svgTarget, query, fullData, total, labels, 
       )
     );
   });
+  // hidden bars stay visible as a collapsed stub where they were: their number(s) and an open eye; tap it to
+  // bring them back. At a line break (or before the first / after the last bar) it is a thin dashed row between
+  // the lines; between two bars on one line a small marker under that bar line.
+  const runs = [];
+  hidden.forEach((k) => {
+    const r = runs[runs.length - 1];
+    if (r && k === r[1] + 1) r[1] = k;
+    else runs.push([k, k]);
+  });
+  runs.forEach(([a, z]) => {
+    const name = a === z ? String(a) : a + '–' + z;
+    const show = () => setHidden(hidden.filter((k) => k < a || k > z));
+    const title = (a === z ? 'Show bar ' : 'Show bars ') + name;
+    const next = labels.findIndex((k) => k > z); // the first bar on the sheet after the run (-1: none)
+    if (next > 0 && !bars[next].lineStart) {
+      const b = bars[next];
+      const g = document.createElementNS(SVG_NS, 'g');
+      g.setAttribute('class', 'bar-stub');
+      g.setAttribute('role', 'button');
+      g.setAttribute('tabindex', '0');
+      g.setAttribute('aria-label', title);
+      g.setAttribute('style', 'cursor: pointer');
+      const t = document.createElementNS(SVG_NS, 'title');
+      t.textContent = title;
+      const tick = document.createElementNS(SVG_NS, 'path');
+      tick.setAttribute('d', 'M' + b.start + ' ' + (b.top - 2) + 'v' + (STAFF_H + 6));
+      tick.setAttribute(
+        'style',
+        'stroke: #e0632a; stroke-width: 1; stroke-dasharray: 2 2; pointer-events: none'
+      );
+      const hit = document.createElementNS(SVG_NS, 'rect');
+      hit.setAttribute('x', b.start - 22 - name.length * 3);
+      hit.setAttribute('y', b.bottom + 4);
+      hit.setAttribute('width', 44 + name.length * 3);
+      hit.setAttribute('height', 21);
+      hit.setAttribute('rx', 10.5);
+      hit.setAttribute('style', 'fill: #fff; stroke: #e0632a; stroke-width: 0.8');
+      const label = document.createElementNS(SVG_NS, 'text');
+      label.setAttribute('x', b.start - 3);
+      label.setAttribute('y', b.bottom + 19);
+      label.setAttribute('text-anchor', 'end');
+      label.setAttribute('style', 'font: 13px sans-serif; fill: #e0632a');
+      label.textContent = name;
+      const eye = document.createElementNS(SVG_NS, 'path');
+      eye.setAttribute('d', 'M0 0 Q6 -5.5 12 0 Q6 5.5 0 0 Z M6 -1.8 a1.8 1.8 0 1 0 0.01 0');
+      eye.setAttribute(
+        'transform',
+        'translate(' + (b.start + 1) + ' ' + (b.bottom + 14.5) + ') scale(1.3)'
+      );
+      eye.setAttribute('style', 'fill: none; stroke: #e0632a; stroke-width: 1.2');
+      g.append(t, tick, hit, label, eye);
+      stubEvents(g, show);
+      b.g.append(g);
+      // the line's drawing ends just under the staff: let the marker show, with room under it
+      b.svg.style.overflow = 'visible';
+      b.svg.style.marginBottom = '8px';
+      return;
+    }
+    const row = document.createElement('div');
+    row.className = 'bar-stub';
+    row.setAttribute('role', 'button');
+    row.setAttribute('tabindex', '0');
+    row.setAttribute('aria-label', title);
+    row.title = title;
+    row.style.cssText =
+      'display: flex; align-items: center; gap: 6px; margin: 2px 4px; cursor: pointer; ' +
+      'font: 12px sans-serif; color: #e0632a; line-height: 18px';
+    const dash = (w) => {
+      const d = document.createElement('span');
+      d.style.cssText = 'flex: ' + w + '; border-top: 1px dashed #e0632a; opacity: 0.6';
+      return d;
+    };
+    const pill = document.createElement('span');
+    pill.style.cssText =
+      'display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; border: 1px solid #e0632a; ' +
+      'border-radius: 9px; background: #fff; white-space: nowrap';
+    pill.innerHTML =
+      '<span></span><svg width="16" height="10" viewBox="-1 -6 14 12" aria-hidden="true"><path d="M0 0 Q6 -5.5 12 0 ' +
+      'Q6 5.5 0 0 Z M6 -1.8 a1.8 1.8 0 1 0 0.01 0" style="fill: none; stroke: #e0632a; stroke-width: 1.2"/></svg>';
+    pill.firstChild.textContent = name;
+    row.append(dash('0 0 24px'), pill, dash('1'));
+    stubEvents(row, show);
+    // before the bar after the run, or after the last bar
+    const at = next >= 0 ? bars[next].svg : null;
+    const last = bars[bars.length - 1].svg;
+    if (at) at.parentNode.insertBefore(row, at);
+    else last.parentNode.insertBefore(row, last.nextSibling);
+  });
+
   // the background that shows the chosen bars (behind the notes)
   bars.forEach((b) => {
     const r = document.createElementNS(SVG_NS, 'rect');
