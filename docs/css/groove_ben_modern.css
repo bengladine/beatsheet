@@ -1494,7 +1494,7 @@ html.ben-pads .hi-hat .hh_crash2 sup { font-size: 8px; top: -3px; }
 .ben-my-list { margin-top: 12px; overflow-y: auto; min-height: 60px; max-height: 50vh; display: flex; flex-direction: column; gap: 6px; }
 .ben-my-empty { font-size: 13px; color: var(--ben-muted); padding: 14px 4px; text-align: center; }
 .ben-my-msg { font-size: 13px; color: var(--ben-brand); padding: 2px 4px 6px; }
-.ben-my-item { display: flex; align-items: stretch; border: 1px solid var(--ben-line); border-radius: 10px; overflow: hidden; transition: border-color 0.15s ease; }
+.ben-my-item { display: flex; flex-shrink: 0; align-items: stretch; border: 1px solid var(--ben-line); border-radius: 10px; overflow: hidden; transition: border-color 0.15s ease; }
 .ben-my-item:hover, .ben-my-item.ben-my-open { border-color: var(--ben-brand); }
 .ben-my-item button { font: inherit; border: none; background: transparent; color: var(--ben-ink); cursor: pointer; }
 .ben-my-load { flex: 1; min-width: 0; text-align: left; padding: 9px 12px; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
