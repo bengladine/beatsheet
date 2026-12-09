@@ -8,6 +8,7 @@ import {
   isFill,
   isHidden,
   isProven,
+  inEnglish,
   levelOf,
   recordFor,
   scoreOf,
@@ -33,6 +34,18 @@ describe('Library: shared items', () => {
     expect(isProven({ shelf: 'new', helped: 7, down: 3 })).toBe(false);
     expect(scoreOf({ helped: 7, down: 3 })).toBe(4);
     expect(scoreOf({ helped: 2 })).toBe(2);
+  });
+  it('shows the English title and text when there are some', () => {
+    const x = {
+      title: 'Basdrum op de en',
+      desc: 'Traag tellen',
+      i18n: { en: { title: 'Kick on the and', desc: 'Count slowly' } },
+    };
+    expect(inEnglish(x)).toMatchObject({ title: 'Kick on the and', desc: 'Count slowly' });
+    expect(inEnglish({ title: 'Rock', desc: '' })).toEqual({ title: 'Rock', desc: '' });
+    expect(inEnglish({ title: 'Rock', desc: 'x', i18n: { fr: { title: 'Roc' } } }).title).toBe(
+      'Rock'
+    );
   });
   it('the list: Proven first, then the best score, then the newest', () => {
     const items = [

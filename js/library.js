@@ -46,6 +46,16 @@ export const voteDelta = (prev, v) => ({
   helped: (v === 'up') - (prev === 'up'),
   down: (v === 'down') - (prev === 'down'),
 });
+// Items can carry translations: i18n: { en: { title, desc }, fr: … } (as in Practime's core/library.js).
+// Drumsheet is in English, so the English words when there are some, else the words as written.
+export function inEnglish(x) {
+  const t = x && x.i18n && x.i18n.en;
+  if (!t) return x;
+  return Object.assign({}, x, {
+    title: t.title || x.title,
+    desc: t.desc != null ? t.desc : x.desc,
+  });
+}
 export const isHidden = (x) => !!x.hidden || (x.reports || 0) >= HIDE_AT;
 export function levelOf(x) {
   let i = Math.max(0, LEVELS.indexOf(x.level));
@@ -202,7 +212,7 @@ async function loadAll() {
   const byId = {};
   for (const q of qs)
     (await F.getDocs(q)).forEach((d) => (byId[d.id] = Object.assign({ id: d.id }, d.data())));
-  return Object.values(byId).filter(isDrumGroove);
+  return Object.values(byId).filter(isDrumGroove).map(inEnglish);
 }
 async function isOpen() {
   try {
