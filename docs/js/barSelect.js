@@ -6,16 +6,26 @@
 //   a groove with just those bars
 // The host page hears every change ({type: 'drumsheet-bars', from, to}, null = all bars) and can set it
 // with &Play=2-4 in the address or a {type: 'drumsheet-play', from, to} message.
-import { HOSTS, postToHost } from './hostMessages.js?v=1796586625';
+// Hiding bars: next to every bar number a faint eye (hide this bar) and a target (solo: only this bar; on the
+// solo bar again: all bars back). &Hide=2,3 leaves those bars out of the sheet and the player; the bars that are
+// left keep their own numbers, and Play / drumsheet-bars / drumsheet-play use those numbers too. A change reloads
+// the player with the new &Hide and tells the host {type: 'drumsheet-hide', hide: [2, 3]} (to keep it).
+import { HOSTS, postToHost } from './hostMessages.js?v=1796839389';
 
 const STAFF_H = 24; // abc2svg: 5 staff lines, 6 apart
 const SVG_NS = 'http://www.w3.org/2000/svg';
+const TOOL = 1.5; // size of the hide / solo buttons (the sheet shrinks on a phone, so they are drawn bigger)
 
 // One stretch of bars of a groove link (the query after '?') as its own query.
-// Notes per instrument are "|bar1|bar2|…|", per-bar meters in Meters, per-bar grid in Grid.
 export function pickMeasures(query, from, to) {
   const ks = [];
   for (let k = from; k <= to; k++) ks.push(k);
+  return pickBars(query, ks);
+}
+
+// Only bars ks (1-based, in order) of a groove link as its own query.
+// Notes per instrument are "|bar1|bar2|…|", per-bar meters in Meters, per-bar grid in Grid.
+export function pickBars(query, ks) {
   const parts = query
     .replace(/^\?/, '')
     .split('&')
@@ -39,7 +49,7 @@ export function pickMeasures(query, from, to) {
     } else if (/^(H|S|K|T[1-4]|Stickings)$/.test(key)) {
       const bars = decodeURIComponent(val).split('|');
       out.push([key, '|' + ks.map((k) => bars[k] || '').join('|') + '|']);
-    } else if (key !== 'Play' && key !== 'Select') {
+    } else if (key !== 'Play' && key !== 'Select' && key !== 'Hide') {
       out.push([key, val]);
     }
   }
@@ -66,31 +76,136 @@ function barLayout(svgTarget) {
     const ends = xs.filter((x, i) => !i || x - xs[i - 1] > 6); // a double/final bar line counts once
     let start = staff.x;
     for (const end of ends) {
-      bars.push({ svg, g, start, end, top: staff.bottom - STAFF_H, bottom: staff.bottom, lineStart: start === staff.x });
+      bars.push({
+        svg,
+        g,
+        start,
+        end,
+        top: staff.bottom - STAFF_H,
+        bottom: staff.bottom,
+        lineStart: start === staff.x,
+      });
       start = end;
     }
   }
   return bars;
 }
 
-export function setupBarSelect({ gu, svgTarget, query, fullData, total }) {
+// &Hide=2,3 in an address: the bar numbers to leave out (valid ones, never all of them)
+export function hiddenBars(search, total) {
+  const m = /[?&]Hide=([\d,%C]*)/i.exec(search || '');
+  if (!m) return [];
+  const ks = [...new Set(decodeURIComponent(m[1]).split(',').map(Number))]
+    .filter((k) => Number.isInteger(k) && k >= 1 && k <= total)
+    .sort((a, b) => a - b);
+  return ks.length < total ? ks : [];
+}
+
+// the little buttons next to a bar number: an eye with a stroke through it (hide) and a target (solo)
+function barButton(x, y, kind, title, on, onClick) {
+  const g = document.createElementNS(SVG_NS, 'g');
+  g.setAttribute('transform', 'translate(' + x + ' ' + y + ') scale(' + TOOL + ')');
+  g.setAttribute('class', 'bar-tool bar-' + kind + (on ? ' on' : ''));
+  g.setAttribute('role', 'button');
+  g.setAttribute('tabindex', '0');
+  g.setAttribute('aria-label', title);
+  const color = on ? '#e0632a' : '#555';
+  g.setAttribute('style', 'cursor: pointer; opacity: ' + (on ? '1' : '0.4'));
+  const t = document.createElementNS(SVG_NS, 'title');
+  t.textContent = title;
+  const hit = document.createElementNS(SVG_NS, 'rect'); // a bigger area to tap than the drawing
+  hit.setAttribute('x', -1.5);
+  hit.setAttribute('y', -11);
+  hit.setAttribute('width', 15);
+  hit.setAttribute('height', 17);
+  hit.setAttribute('style', 'fill: transparent');
+  const draw = document.createElementNS(SVG_NS, 'path');
+  draw.setAttribute(
+    'd',
+    kind === 'hide'
+      ? 'M0 0 Q6 -5.5 12 0 Q6 5.5 0 0 Z M6 -1.8 a1.8 1.8 0 1 0 0.01 0 M1.5 4.5 L10.5 -4.5'
+      : 'M6 -5 a5 5 0 1 0 0.01 0 M6 -1.8 a1.8 1.8 0 1 0 0.01 0'
+  );
+  draw.setAttribute(
+    'style',
+    'fill: none; stroke: ' + color + '; stroke-width: 1.3; stroke-linecap: round'
+  );
+  g.append(t, hit, draw);
+  const go = (e) => {
+    e.stopPropagation(); // not also "play this bar"
+    e.preventDefault();
+    onClick();
+  };
+  g.addEventListener('click', go);
+  g.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') go(e);
+  });
+  g.addEventListener('mouseenter', () => (g.style.opacity = '1'));
+  g.addEventListener('mouseleave', () => (g.style.opacity = on ? '1' : '0.4'));
+  return g;
+}
+
+// labels: the real number of every bar on the sheet (when bars are hidden), allTotal: bars in the whole groove
+export function setupBarSelect({ gu, svgTarget, query, fullData, total, labels, allTotal }) {
   const bars = barLayout(svgTarget);
   if (bars.length !== total || total < 1) return; // layout not understood: leave the sheet as it is
+  labels = labels && labels.length === total ? labels : bars.map((b, i) => i + 1);
+  allTotal = allTotal || total;
+  const hidden = [];
+  for (let k = 1; k <= allTotal; k++) if (!labels.includes(k)) hidden.push(k);
 
-  let sel = null; // { from, to } or null = all
+  let sel = null; // { from, to } or null = all (positions on the sheet, 1-based)
   const marks = [];
 
-  // bar numbers
+  // a new set of hidden bars: tell the host, and draw the player again with it
+  function setHidden(next) {
+    next = [...new Set(next)].sort((a, b) => a - b);
+    if (next.length >= allTotal) return;
+    postToHost({ type: 'drumsheet-hide', hide: next });
+    const params = location.search
+      .replace(/^\?/, '')
+      .split('&')
+      .filter((p) => p && !/^(Hide|Play)=/.test(p));
+    if (next.length) params.push('Hide=' + next.join(','));
+    location.replace(location.pathname + '?' + params.join('&'));
+  }
+  const allBut = (k) => {
+    const r = [];
+    for (let j = 1; j <= allTotal; j++) if (j !== k) r.push(j);
+    return r;
+  };
+
+  // bar numbers, with hide and solo next to them (when there is more than one bar)
   bars.forEach((b, i) => {
     const t = document.createElementNS(SVG_NS, 'text');
-    t.setAttribute('x', b.lineStart ? b.start + 2 : b.start);
+    const x = b.lineStart ? b.start + 2 : b.start;
+    t.setAttribute('x', x);
     t.setAttribute('y', b.top - 5);
     t.setAttribute('text-anchor', b.lineStart ? 'start' : 'middle');
     t.setAttribute('style', 'font: 11px sans-serif; fill: #8a8a8a; pointer-events: none');
-    t.textContent = String(i + 1);
+    t.textContent = String(labels[i]);
     b.g.append(t);
+    if (allTotal < 2) return;
+    const k = labels[i];
+    const solo = total === 1; // the only bar left: its target brings all bars back
+    // above the number: on a line start over the clef (free space), between bars centred on the bar line
+    const bx = b.lineStart ? x - 4 : x - 21;
+    const by = b.lineStart ? b.top - 22 : b.top - 27;
+    if (!solo)
+      b.g.append(
+        barButton(bx, by, 'hide', 'Hide bar ' + k, false, () => setHidden(hidden.concat(k)))
+      );
+    b.g.append(
+      barButton(
+        bx + (solo ? 0 : 15 * TOOL),
+        by,
+        'solo',
+        solo ? 'Show all bars again' : 'Only bar ' + k + ' (solo)',
+        solo,
+        () => setHidden(solo ? [] : allBut(k))
+      )
+    );
   });
-
   // the background that shows the chosen bars (behind the notes)
   bars.forEach((b) => {
     const r = document.createElementNS(SVG_NS, 'rect');
@@ -112,6 +227,12 @@ export function setupBarSelect({ gu, svgTarget, query, fullData, total }) {
     return highlight.call(this, pct);
   };
 
+  // real bar numbers from–to → the positions on the sheet of the bars in between that are shown (null: none)
+  function onSheet(from, to) {
+    const ps = labels.map((k, i) => (k >= from && k <= to ? i + 1 : 0)).filter(Boolean);
+    return ps.length ? { from: ps[0], to: ps[ps.length - 1] } : null;
+  }
+
   function apply(next, tell) {
     if (next && (next.from < 1 || next.to > total || next.from > next.to)) next = null;
     if (next && next.from === 1 && next.to === total) next = null;
@@ -119,9 +240,16 @@ export function setupBarSelect({ gu, svgTarget, query, fullData, total }) {
     marks.forEach((r, i) => {
       r.style.opacity = sel && i + 1 >= sel.from && i + 1 <= sel.to ? '0.35' : '0';
     });
-    gu.setGrooveData(sel ? gu.getGrooveDataFromUrlString(pickMeasures(query, sel.from, sel.to)) : fullData);
+    gu.setGrooveData(
+      sel ? gu.getGrooveDataFromUrlString(pickMeasures(query, sel.from, sel.to)) : fullData
+    );
     gu.midiNoteHasChanged(); // the player picks up the new bars (at the next repeat when it is playing)
-    if (tell) postToHost({ type: 'drumsheet-bars', from: sel ? sel.from : null, to: sel ? sel.to : null });
+    if (tell)
+      postToHost({
+        type: 'drumsheet-bars',
+        from: sel ? labels[sel.from - 1] : null,
+        to: sel ? labels[sel.to - 1] : null,
+      });
   }
 
   svgTarget.style.cursor = 'pointer';
@@ -137,15 +265,16 @@ export function setupBarSelect({ gu, svgTarget, query, fullData, total }) {
     const k = bars.indexOf(hit) + 1;
     if (!sel) apply({ from: k, to: k }, true);
     else if (sel.from === sel.to && sel.from === k) apply(null, true);
-    else if (sel.from === sel.to) apply({ from: Math.min(sel.from, k), to: Math.max(sel.from, k) }, true);
+    else if (sel.from === sel.to)
+      apply({ from: Math.min(sel.from, k), to: Math.max(sel.from, k) }, true);
     else apply({ from: k, to: k }, true);
   });
 
   window.addEventListener('message', (e) => {
     if (!HOSTS.includes(e.origin) || !e.data || e.data.type !== 'drumsheet-play') return;
-    apply(e.data.from ? { from: +e.data.from, to: +(e.data.to || e.data.from) } : null, false);
+    apply(e.data.from ? onSheet(+e.data.from, +(e.data.to || e.data.from)) : null, false);
   });
 
   const m = /[?&]Play=(\d+)(?:-(\d+))?/.exec(location.search);
-  if (m) apply({ from: +m[1], to: +(m[2] || m[1]) }, false);
+  if (m) apply(onSheet(+m[1], +(m[2] || m[1])), false);
 }
