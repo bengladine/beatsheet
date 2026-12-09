@@ -14,6 +14,7 @@ import { HOSTS, postToHost } from './hostMessages.js';
 
 const STAFF_H = 24; // abc2svg: 5 staff lines, 6 apart
 const SVG_NS = 'http://www.w3.org/2000/svg';
+const TOOL = 1.5; // size of the hide / solo buttons (the sheet shrinks on a phone, so they are drawn bigger)
 
 // One stretch of bars of a groove link (the query after '?') as its own query.
 export function pickMeasures(query, from, to) {
@@ -103,7 +104,7 @@ export function hiddenBars(search, total) {
 // the little buttons next to a bar number: an eye with a stroke through it (hide) and a target (solo)
 function barButton(x, y, kind, title, on, onClick) {
   const g = document.createElementNS(SVG_NS, 'g');
-  g.setAttribute('transform', 'translate(' + x + ' ' + y + ')');
+  g.setAttribute('transform', 'translate(' + x + ' ' + y + ') scale(' + TOOL + ')');
   g.setAttribute('class', 'bar-tool bar-' + kind + (on ? ' on' : ''));
   g.setAttribute('role', 'button');
   g.setAttribute('tabindex', '0');
@@ -113,10 +114,10 @@ function barButton(x, y, kind, title, on, onClick) {
   const t = document.createElementNS(SVG_NS, 'title');
   t.textContent = title;
   const hit = document.createElementNS(SVG_NS, 'rect'); // a bigger area to tap than the drawing
-  hit.setAttribute('x', -2);
-  hit.setAttribute('y', -8);
-  hit.setAttribute('width', 16);
-  hit.setAttribute('height', 16);
+  hit.setAttribute('x', -1.5);
+  hit.setAttribute('y', -11);
+  hit.setAttribute('width', 15);
+  hit.setAttribute('height', 17);
   hit.setAttribute('style', 'fill: transparent');
   const draw = document.createElementNS(SVG_NS, 'path');
   draw.setAttribute(
@@ -187,17 +188,16 @@ export function setupBarSelect({ gu, svgTarget, query, fullData, total, labels, 
     if (allTotal < 2) return;
     const k = labels[i];
     const solo = total === 1; // the only bar left: its target brings all bars back
-    // on a line start the clef leaves room next to the number; between bars they go above it
-    const digits = String(k).length * 6.5;
-    const bx = b.lineStart ? x + digits + 4 : x - 14;
-    const by = b.lineStart ? b.top - 9 : b.top - 22;
+    // above the number: on a line start over the clef (free space), between bars centred on the bar line
+    const bx = b.lineStart ? x - 4 : x - 21;
+    const by = b.lineStart ? b.top - 22 : b.top - 27;
     if (!solo)
       b.g.append(
         barButton(bx, by, 'hide', 'Hide bar ' + k, false, () => setHidden(hidden.concat(k)))
       );
     b.g.append(
       barButton(
-        bx + (solo ? 0 : 15),
+        bx + (solo ? 0 : 15 * TOOL),
         by,
         'solo',
         solo ? 'Show all bars again' : 'Only bar ' + k + ' (solo)',
