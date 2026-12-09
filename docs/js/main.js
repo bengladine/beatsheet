@@ -7,10 +7,10 @@
 // re-exposes the public API on window for the inline HTML onclick handlers, and
 // builds the same dynamic DOM into placeholder containers after parse.
 
-import { GrooveWriter } from './groove_writer.js?v=1796839389';
-import { GrooveUtils } from './groove_utils.js?v=1796839389';
-import { grooves } from './grooves.js?v=1796839389';
-import './hostBridge.js?v=1796839389';
+import { GrooveWriter } from './groove_writer.js?v=1796839925';
+import { GrooveUtils } from './groove_utils.js?v=1796839925';
+import { grooves } from './grooves.js?v=1796839925';
+import './hostBridge.js?v=1796839925';
 
 // Inline HTML handlers (onclick="myGrooveWriter.…") and other consumers still
 // reference these as globals, so expose them on window.
@@ -23,11 +23,11 @@ window.myGrooveWriter = myGrooveWriter;
 
 // Suggestions board (side tab, footer link): loaded only when someone opens it.
 window.benOpenSuggestions = function () {
-  import('./suggestions.js?v=1796839389').then((m) => m.open());
+  import('./suggestions.js?v=1796839925').then((m) => m.open());
 };
 // red badge on the tab: fired by js/account.js once someone is (or stops being) signed in
 window.addEventListener('benaccount', () => {
-  import('./suggestions.js?v=1796839389').then((m) => m.updateBadge());
+  import('./suggestions.js?v=1796839925').then((m) => m.updateBadge());
 });
 const utils = myGrooveWriter.myGrooveUtils;
 
