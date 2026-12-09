@@ -10,11 +10,11 @@
 // solo bar again: all bars back). &Hide=2,3 leaves those bars out of the sheet and the player; the bars that are
 // left keep their own numbers, and Play / drumsheet-bars / drumsheet-play use those numbers too. A change reloads
 // the player with the new &Hide and tells the host {type: 'drumsheet-hide', hide: [2, 3]} (to keep it).
-import { HOSTS, postToHost } from './hostMessages.js?v=1796839389';
+import { HOSTS, postToHost } from './hostMessages.js?v=1796839925';
 
 const STAFF_H = 24; // abc2svg: 5 staff lines, 6 apart
 const SVG_NS = 'http://www.w3.org/2000/svg';
-const TOOL = 1.5; // size of the hide / solo buttons (the sheet shrinks on a phone, so they are drawn bigger)
+const TOOL = 1.3; // size of the hide / solo buttons (the sheet shrinks on a phone, so they are drawn bigger)
 
 // One stretch of bars of a groove link (the query after '?') as its own query.
 export function pickMeasures(query, from, to) {
@@ -188,8 +188,9 @@ export function setupBarSelect({ gu, svgTarget, query, fullData, total, labels, 
     if (allTotal < 2) return;
     const k = labels[i];
     const solo = total === 1; // the only bar left: its target brings all bars back
-    // above the number: on a line start over the clef (free space), between bars centred on the bar line
-    const bx = b.lineStart ? x - 4 : x - 21;
+    // above the number: on a line start over the clef (free space, never left of the staff: that edge is
+    // the edge of the sheet), between bars centred on the bar line
+    const bx = b.lineStart ? b.start + 1.5 : x - 18;
     const by = b.lineStart ? b.top - 22 : b.top - 27;
     if (!solo)
       b.g.append(
@@ -197,7 +198,7 @@ export function setupBarSelect({ gu, svgTarget, query, fullData, total, labels, 
       );
     b.g.append(
       barButton(
-        bx + (solo ? 0 : 15 * TOOL),
+        bx + (solo ? 0 : 13.5 * TOOL),
         by,
         'solo',
         solo ? 'Show all bars again' : 'Only bar ' + k + ' (solo)',
