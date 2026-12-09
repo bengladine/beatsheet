@@ -84,7 +84,8 @@ export async function signIn() {
   const provider = new A.GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
   try {
-    await A.signInWithPopup(auth, provider);
+    const result = await A.signInWithPopup(auth, provider);
+    passOnToLibrary(result);
   } catch (e) {
     if (e && e.code === 'auth/popup-blocked') {
       await A.signInWithRedirect(auth, provider);
@@ -172,6 +173,23 @@ export function message(e) {
 export async function signOut() {
   if (!auth) return;
   await A.signOut(auth);
+  import('./library.js')
+    .then((m) => m.signOut())
+    .catch(() => {});
+}
+
+// the Library (js/library.js) lives in Practime's Firebase project: the same Google sign-in, passed on, signs you
+// in there too, so sharing a groove needs no second sign-in (fails quietly if that project doesn't accept it)
+function passOnToLibrary(result) {
+  try {
+    const c = A.GoogleAuthProvider.credentialFromResult(result);
+    if (c && (c.idToken || c.accessToken))
+      import('./library.js')
+        .then((m) => m.linkGoogle(c.idToken, c.accessToken))
+        .catch(() => {});
+  } catch (e) {
+    /* not fatal: the Library asks for its own sign-in */
+  }
 }
 
 function grooveCol() {

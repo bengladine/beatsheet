@@ -6508,6 +6508,7 @@ function GrooveWriter() {
     var i = url.indexOf('?');
     return i >= 0 ? url.slice(i) : '';
   }
+  root.currentGrooveQuery = currentGrooveQuery; // the Library (js/library.js) shares the groove that is open
   function escapeHtml(t) {
     return String(t).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];

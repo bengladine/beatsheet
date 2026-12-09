@@ -1484,8 +1484,8 @@ html.ben-pads .hi-hat .hh_crash2 sup { font-size: 8px; top: -3px; }
 }
 @media (max-width: 480px) { #midiPlayer .tempoAndProgress { width: auto !important; flex: 1 1 auto; min-width: 0; } }
 /* My grooves */
-#benMyGroovesDialog { display: none; position: fixed; inset: 0; z-index: 2000; background: rgba(15, 23, 42, 0.45); align-items: center; justify-content: center; padding: 16px; }
-#benMyGroovesDialog[style*="flex"] .ben-dlg-card { animation: ben-menu-in 0.22s var(--ben-ease); }
+#benMyGroovesDialog, #benLibraryDialog { display: none; position: fixed; inset: 0; z-index: 2000; background: rgba(15, 23, 42, 0.45); align-items: center; justify-content: center; padding: 16px; }
+#benMyGroovesDialog[style*="flex"] .ben-dlg-card, #benLibraryDialog[style*="flex"] .ben-dlg-card { animation: ben-menu-in 0.22s var(--ben-ease); }
 .ben-my-card { max-width: 480px !important; max-height: calc(100vh - 32px); display: flex; flex-direction: column; color: var(--ben-ink); }
 .ben-my-save { display: flex; gap: 8px; }
 .ben-my-name { flex: 1; min-width: 0; font: inherit; font-size: 14px; padding: 9px 11px; border-radius: 9px; border: 1px solid var(--ben-line); background: transparent; color: var(--ben-ink); }
@@ -1504,7 +1504,7 @@ html.ben-pads .hi-hat .hh_crash2 sup { font-size: 8px; top: -3px; }
 .ben-my-del:hover { color: #dc2626 !important; }
 .ben-my-foot { margin-top: 14px; }
 html.ben-dark .ben-my-card { background: var(--ben-tint-menu, #1b2536); }
-@media (max-width: 720px) { #benMyGroovesBtn { font-size: 0; } #benMyGroovesBtn i { font-size: 16px; } }
+@media (max-width: 1280px) { #benMyGroovesBtn, #benLibraryBtn { font-size: 0; } #benMyGroovesBtn i, #benLibraryBtn i { font-size: 16px; } }
 /* My grooves: account bar */
 .ben-my-account { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0 12px; font-size: 13px; color: var(--ben-muted); }
 .ben-my-account button { font: inherit; font-size: 13px; border-radius: 8px; padding: 6px 10px; cursor: pointer; border: 1px solid var(--ben-line); background: transparent; color: var(--ben-ink); }
@@ -1642,3 +1642,29 @@ html.ben-dark .ben-sg-admin button, html.ben-dark .ben-sg-admin select { backgro
   html:not(.ben-split) #musicalInput { margin-left: auto; margin-right: auto; }
   html:not(.ben-split) #measureContainer { justify-content: center; }
 }
+/* Library (js/library.js): uses the My grooves dialog's look */
+.ben-lib-card { max-width: 520px !important; }
+.ben-lib-body { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; }
+.ben-lib-intro { font-size: 13px; color: var(--ben-muted); line-height: 1.45; margin-top: 4px; }
+.ben-lib-intro a { color: var(--ben-brand); }
+.ben-lib-bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
+.ben-lib-seg { display: inline-flex; border: 1px solid var(--ben-line); border-radius: 9px; overflow: hidden; }
+.ben-lib-seg button { font: inherit; font-size: 13px; border: none; background: transparent; color: var(--ben-ink); padding: 6px 11px; cursor: pointer; }
+.ben-lib-seg button + button { border-left: 1px solid var(--ben-line); }
+.ben-lib-seg button.on { background: var(--ben-brand); color: var(--ben-brand-ink); font-weight: 600; }
+.ben-lib-list { margin-top: 0; max-height: 46vh; }
+.ben-lib-thumb, .ben-lib-flag { padding: 0 8px; color: var(--ben-muted) !important; white-space: nowrap; font-size: 13px !important; }
+.ben-lib-thumb { filter: grayscale(1); opacity: 0.75; }
+.ben-lib-thumb:hover, .ben-lib-thumb.on { filter: none; opacity: 1; color: var(--ben-ink) !important; }
+.ben-lib-thumb.on { background: color-mix(in srgb, var(--ben-brand) 18%, transparent) !important; font-weight: 700; }
+.ben-lib-proven { display: inline-block; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; padding: 1px 6px; margin-right: 6px; border-radius: 999px; vertical-align: 2px; background: #dcefe3; color: #1f6e40; }
+.ben-lib-flag:hover { color: #dc2626 !important; }
+.ben-lib-count { display: flex; align-items: center; padding: 0 10px; color: var(--ben-muted); font-size: 13px; white-space: nowrap; }
+.ben-lib-acct { margin: 4px 0 0; }
+.ben-lib-form { display: flex; flex-direction: column; gap: 10px; }
+.ben-lib-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: var(--ben-ink); }
+.ben-lib-form small { font-weight: 400; color: var(--ben-muted); }
+.ben-lib-form textarea { resize: vertical; }
+.ben-lib-row { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; }
+.ben-lib-row > span:first-child { min-width: 80px; }
+.ben-lib-sharebtn { font-weight: 600; }

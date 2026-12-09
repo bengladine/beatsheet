@@ -1,7 +1,7 @@
 // Drumsheet: optional accounts (Google sign-in) with grooves saved online (Firebase Firestore, EU).
 // This module is only loaded when someone signs in, or was signed in before, so visitors
 // without an account make no requests to Google at all.
-import { firebaseConfig } from './firebase-config.js';
+import { firebaseConfig } from './firebase-config.js?v=1796842449';
 
 const V = '11.0.2';
 const BASE = 'https://www.gstatic.com/firebasejs/' + V + '/';
@@ -84,7 +84,8 @@ export async function signIn() {
   const provider = new A.GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
   try {
-    await A.signInWithPopup(auth, provider);
+    const result = await A.signInWithPopup(auth, provider);
+    passOnToLibrary(result);
   } catch (e) {
     if (e && e.code === 'auth/popup-blocked') {
       await A.signInWithRedirect(auth, provider);
@@ -172,6 +173,23 @@ export function message(e) {
 export async function signOut() {
   if (!auth) return;
   await A.signOut(auth);
+  import('./library.js?v=1796842449')
+    .then((m) => m.signOut())
+    .catch(() => {});
+}
+
+// the Library (js/library.js) lives in Practime's Firebase project: the same Google sign-in, passed on, signs you
+// in there too, so sharing a groove needs no second sign-in (fails quietly if that project doesn't accept it)
+function passOnToLibrary(result) {
+  try {
+    const c = A.GoogleAuthProvider.credentialFromResult(result);
+    if (c && (c.idToken || c.accessToken))
+      import('./library.js?v=1796842449')
+        .then((m) => m.linkGoogle(c.idToken, c.accessToken))
+        .catch(() => {});
+  } catch (e) {
+    /* not fatal: the Library asks for its own sign-in */
+  }
 }
 
 function grooveCol() {

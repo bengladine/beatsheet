@@ -98,6 +98,7 @@ export default [
       'js/account.js',
       'js/updates.js',
       'js/suggestions.js',
+      'js/library.js',
       'js/firebase-config.js',
       'js/constants.js',
       'js/musicMath.js',
