@@ -11,7 +11,7 @@
 //   title, desc, level, tags (first 'groove' or 'fill'), author (a first name or empty), uid, shelf, helped,
 //   fit: { easy, right, hard }, reports, created, updated } — the shape Practime's rules accept.
 
-import { hiddenPlayer, previewQuery, previewSvg as drawPreview } from './groovePreview.js?v=1796860454';
+import { hiddenPlayer, previewQuery, previewSvg as drawPreview } from './groovePreview.js?v=1796898782';
 
 export { previewQuery };
 
@@ -232,7 +232,8 @@ let dlg = null;
 let items = null; // null = loading
 let openNow = null; // is the library open for everyone yet
 let loadError = '';
-const view = { sort: 'best', what: 'all', level: '', q: '', sharing: false };
+const view = { sort: 'best', what: 'all', level: '', q: '', sharing: false, limit: 0 };
+const PAGE = 60; // rows drawn at a time: "Show more" adds the next ones
 const voted = {}; // id -> your vote ('up' | 'down' | null), once known
 const form = { title: '', fill: false, level: 'medium', desc: '', tags: '', author: '' };
 
@@ -286,6 +287,7 @@ function build() {
 function close() {
   dlg.style.display = 'none';
   stopPlaying();
+  toCache(); // with your votes, shares and removals since loading
 }
 
 export async function open_() {
@@ -302,11 +304,48 @@ export async function open_() {
 }
 export { open_ as open };
 
-async function refresh() {
-  loadError = '';
+// The list is kept on this device (localStorage) for FRESH_MS: opening the Library again shows it at once and
+// reads Firestore only when it is older than that, or after you sign in or out (your own items are part of it).
+const CACHE_KEY = 'benLibraryCache';
+const FRESH_MS = 5 * 60 * 1000;
+let loadedAt = 0;
+let loadedFor = null; // the uid the list was loaded for ('' signed out)
+function fromCache() {
   try {
-    if (openNow === null) openNow = await isOpen();
+    const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+    if (c && Array.isArray(c.items) && c.uid === (me() ? me().uid : '')) {
+      items = c.items;
+      loadedAt = c.at || 0;
+      loadedFor = c.uid;
+      openNow = c.open;
+    }
+  } catch (e) {
+    // no cache (private mode, damaged): load as usual
+  }
+}
+function toCache() {
+  try {
+    if (items && loadedFor !== null)
+      localStorage.setItem(
+        CACHE_KEY,
+        JSON.stringify({ at: loadedAt, uid: loadedFor, open: openNow, items })
+      );
+  } catch (e) {
+    // too big or not allowed: it just loads again next time
+  }
+}
+async function refresh() {
+  const uid = me() ? me().uid : '';
+  if (!items) fromCache();
+  if (items && loadedFor === uid && Date.now() - loadedAt < FRESH_MS) return render();
+  loadError = '';
+  render();
+  try {
+    openNow = await isOpen();
     items = await loadAll();
+    loadedAt = Date.now();
+    loadedFor = uid;
+    toCache();
   } catch (e) {
     items = items || [];
     loadError = 'Could not load the library: ' + (e.code || e.message);
@@ -343,6 +382,9 @@ function render() {
   const shown = items
     .filter(match)
     .sort(view.sort === 'new' ? (a, b) => (b.created || 0) - (a.created || 0) : byBest);
+  const limit = view.limit || PAGE;
+  const oldList = body.querySelector('.ben-lib-list');
+  const scrolled = oldList ? oldList.scrollTop : 0; // kept: a vote or ▶ redraws the list
   const seg = (name, opts, cur) =>
     '<span class="ben-lib-seg" data-seg="' +
     name +
@@ -398,7 +440,10 @@ function render() {
     '"></div>' +
     '<div class="ben-my-list ben-lib-list">' +
     (shown.length
-      ? shown.map(row).join('')
+      ? shown.slice(0, limit).map(row).join('') +
+        (shown.length > limit
+          ? '<button class="ben-lib-more">Show more (' + (shown.length - limit) + ')</button>'
+          : '')
       : '<div class="ben-my-empty">Nothing here yet. Share yours!</div>') +
     '</div>' +
     (shown.length
@@ -406,19 +451,35 @@ function render() {
         PROVEN_AT +
         ' more 👍 than 👎.</div>'
       : '');
+  const list = body.querySelector('.ben-lib-list');
+  list.scrollTop = scrolled;
+  // another sort, filter or search: back to the top and the first PAGE rows
+  const newView = () => {
+    view.limit = 0;
+    list.scrollTop = 0;
+  };
+  const more = body.querySelector('.ben-lib-more');
+  if (more)
+    more.onclick = () => {
+      view.limit = limit + PAGE;
+      render();
+    };
   body.querySelectorAll('.ben-lib-seg button').forEach((b) => {
     b.onclick = () => {
       view[b.parentNode.dataset.seg] = b.dataset.v;
+      newView();
       render();
     };
   });
   body.querySelector('.ben-lib-level').onchange = (e) => {
     view.level = e.target.value;
+    newView();
     render();
   };
   const q = body.querySelector('.ben-lib-q');
   q.oninput = () => {
     view.q = q.value;
+    newView();
     const pos = q.selectionStart;
     render();
     const q2 = dlg.querySelector('.ben-lib-q');
@@ -580,34 +641,50 @@ function signInThen(fn) {
 }
 // 👍 / 👎: tap again to take it back, the other one to switch (as in Practime's core/library.js: the vote and both
 // counters in one transaction; the vote that makes the score PROVEN_AT also puts it on Proven)
+const busy = new Set(); // ids with a vote on its way: a second tap waits for it
 async function thumb(x, k) {
   if (signInThen(() => thumb(x, k))) return;
+  if (busy.has(x.id)) return;
+  busy.add(x.id);
   try {
     if (!(x.id in voted)) {
       const d = await F.getDoc(ref(x.id, 'votes', me().uid));
       voted[x.id] = d.exists() ? d.data().v || 'up' : null;
     }
-    const prev = voted[x.id];
-    const next = prev === k ? null : k;
-    const d = voteDelta(prev, next);
+    // the vote you want: tapping your own vote again takes it back
+    const next = voted[x.id] === k ? null : k;
+    // your vote before is read in the transaction itself, not taken from this page (another device or tab may have
+    // changed it); nothing is written when it already is what you want
     const now = await F.runTransaction(db, async (t) => {
-      const cur = (await t.get(ref(x.id))).data();
-      const n = { helped: (cur.helped || 0) + d.helped, down: (cur.down || 0) + d.down };
+      const mineRef = ref(x.id, 'votes', me().uid);
+      const [item, mineNow] = await Promise.all([t.get(ref(x.id)), t.get(mineRef)]);
+      const cur = item.data();
+      const prev = mineNow.exists() ? mineNow.data().v || 'up' : null;
+      const out = { helped: cur.helped || 0, down: cur.down || 0, shelf: cur.shelf, vote: prev };
+      if (prev === next) return out;
+      const d = voteDelta(prev, next);
       const patch = {};
-      if (d.helped) patch.helped = n.helped;
-      if (d.down) patch.down = n.down;
-      if (n.helped - n.down >= PROVEN_AT && cur.shelf !== 'proven') patch.shelf = 'proven';
-      if (next) t.set(ref(x.id, 'votes', me().uid), { created: Date.now(), v: next });
-      else t.delete(ref(x.id, 'votes', me().uid));
+      out.helped += d.helped;
+      out.down += d.down;
+      out.vote = next;
+      if (d.helped) patch.helped = out.helped;
+      if (d.down) patch.down = out.down;
+      if (out.helped - out.down >= PROVEN_AT && cur.shelf !== 'proven')
+        patch.shelf = out.shelf = 'proven';
+      if (next) t.set(mineRef, { created: Date.now(), v: next });
+      else t.delete(mineRef);
       t.update(ref(x.id), patch);
-      return Object.assign(n, { shelf: patch.shelf || cur.shelf });
+      return out;
     });
-    voted[x.id] = next;
+    voted[x.id] = now.vote;
+    delete now.vote;
     Object.assign(x, now);
     note(next ? 'Thanks! That helps others find the good ones.' : 'Vote taken back');
     render();
   } catch (e) {
     note('Could not save: ' + (e.code || e.message), true);
+  } finally {
+    busy.delete(x.id);
   }
 }
 async function reportItem(x) {
@@ -654,6 +731,8 @@ async function removeItem(x) {
 }
 
 // ---------------- sharing ----------------
+const SHARES_A_DAY = 10; // as in Practime's firestore.rules (libraryQuota)
+let sharedToday = 0;
 function startShare() {
   const t = ((document.getElementById('tuneTitle') || {}).value || '').trim();
   if (!form.title) form.title = t;
@@ -769,7 +848,26 @@ function renderShare(body) {
         created: Date.now(),
         updated: Date.now(),
       });
-      await F.setDoc(r, rec);
+      // counted in libraryQuota/<you> in the same write: Practime's rules allow SHARES_A_DAY a day
+      const quota = F.doc(db, 'libraryQuota', me().uid);
+      const day = Math.floor(Date.now() / 86400000);
+      try {
+        await F.runTransaction(db, async (t) => {
+          const was = await t.get(quota);
+          sharedToday = (was.exists() && was.data().day === day ? was.data().n : 0) + 1;
+          t.set(r, rec);
+          t.set(quota, { day, n: sharedToday });
+        });
+      } catch (err) {
+        if (err.code === 'permission-denied' && sharedToday > SHARES_A_DAY) {
+          btn.disabled = false;
+          return note(
+            'You already shared ' + SHARES_A_DAY + ' grooves today. You can share again tomorrow.',
+            true
+          );
+        }
+        throw err;
+      }
       items = (items || []).concat([Object.assign({ id: r.id }, rec)]);
       Object.assign(form, { title: '', desc: '', tags: '' });
       view.sharing = false;
