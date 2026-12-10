@@ -11,7 +11,7 @@
 //   title, desc, level, tags (first 'groove' or 'fill'), author (a first name or empty), uid, shelf, helped,
 //   fit: { easy, right, hard }, reports, created, updated } — the shape Practime's rules accept.
 
-import { hiddenPlayer, previewQuery, previewSvg as drawPreview } from './groovePreview.js?v=1796898782';
+import { hiddenPlayer, previewQuery, previewSvg as drawPreview } from './groovePreview.js?v=1796899923';
 
 export { previewQuery };
 
@@ -361,7 +361,9 @@ function render() {
   shareBtn.style.display = visible ? '' : 'none';
   shareBtn.innerHTML = view.sharing
     ? '<i class="fa fa-list"></i> Back to the list'
-    : '<i class="fa fa-share"></i> Share this groove';
+    : editing
+      ? '<i class="fa fa-pencil"></i> Save your changes'
+      : '<i class="fa fa-share"></i> Share this groove';
   if (view.sharing && visible) return renderShare(body);
   if (loadError)
     return (body.innerHTML = '<div class="ben-my-empty ben-my-err">' + esc(loadError) + '</div>');
@@ -489,9 +491,14 @@ function render() {
   watchPreviews(body.querySelector('.ben-lib-list'));
   body.querySelectorAll('.ben-my-item').forEach((r) => {
     const x = items.find((y) => y.id === r.dataset.id);
-    r.querySelector('.ben-my-load').onclick = () => load(x);
+    r.querySelector('.ben-my-load').onclick = () => {
+      if (editing) stopEditing(); // another groove in the editor: no longer changing that one
+      load(x);
+    };
     r.querySelector('.ben-lib-play').onclick = () => togglePlay(x);
     r.querySelectorAll('.ben-lib-thumb').forEach((b) => (b.onclick = () => thumb(x, b.dataset.v)));
+    const ed = r.querySelector('.ben-lib-edit');
+    if (ed) ed.onclick = () => editItem(x);
     const d = r.querySelector('.ben-my-del');
     if (d) d.onclick = () => removeItem(x);
     const f = r.querySelector('.ben-lib-flag');
@@ -554,6 +561,7 @@ function row(x) {
         ' · 👎 ' +
         (x.down || 0) +
         '</span>' +
+        '<button class="ben-lib-edit" title="Change it: open it in the editor, then save it here again"><i class="fa fa-pencil"></i></button>' +
         '<button class="ben-my-del" title="Take out of the library"><i class="fa fa-trash"></i></button>'
       : thumbBtn('up', '👍', 'Good', x.helped || 0) +
         thumbBtn('down', '👎', 'Not good', x.down || 0) +
@@ -730,6 +738,86 @@ async function removeItem(x) {
   }
 }
 
+// ---------------- changing your own ----------------
+// ✏️ on your own groove: it opens in the editor and a bar at the top says you're changing it. "Save in the library"
+// opens the Share form filled in with it; saving overwrites the same item (its id, 👍/👎 and links stay).
+// Most grooves in the library have translations (i18n, set by the owner in Practime); here you see and change the
+// English one, the original words stay. The other languages: 🌐 Vertalingen in Practime.
+let editing = null; // { id }: the library groove open in the editor to change
+function editItem(x) {
+  if (signInThen(() => editItem(x))) return;
+  editing = { id: x.id };
+  Object.assign(form, {
+    title: x.title,
+    desc: x.desc || '',
+    tags: (x.tags || []).filter((t) => t !== 'groove' && t !== 'fill').join(', '),
+    level: LEVELS.includes(x.level) ? x.level : 'medium',
+    fill: isFill(x),
+    author: x.author || '',
+  });
+  load(x); // into the editor, closes the Library
+  editBar(x.title);
+}
+function editBar(title) {
+  let bar = document.getElementById('benLibEditBar');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'benLibEditBar';
+    document.body.appendChild(bar);
+  }
+  bar.innerHTML =
+    '<i class="fa fa-pencil"></i><span>Changing <b>' +
+    esc(title) +
+    '</b> from the library</span>' +
+    '<button class="ben-lib-editsave">Save in the library</button>' +
+    '<button class="ben-lib-editstop" title="Stop: the library keeps it as it was" aria-label="Stop changing">✕</button>';
+  bar.querySelector('.ben-lib-editsave').onclick = () => {
+    view.sharing = true;
+    open_();
+  };
+  bar.querySelector('.ben-lib-editstop').onclick = stopEditing;
+}
+function stopEditing() {
+  editing = null;
+  Object.assign(form, { title: '', desc: '', tags: '' });
+  const bar = document.getElementById('benLibEditBar');
+  if (bar) bar.remove();
+  if (dlg && dlg.style.display === 'flex') render();
+}
+async function saveEdit(q, btn) {
+  const x = (items || []).find((y) => y.id === editing.id);
+  if (!x) return note('It is no longer in the library.', true);
+  const rec = recordFor(q, form);
+  const patch = {
+    level: rec.level,
+    tags: rec.tags,
+    author: rec.author,
+    item: Object.assign({}, x.item, { groove: rec.item.groove, bpm: rec.item.bpm }),
+    updated: Date.now(),
+  };
+  const en = x.i18n && x.i18n.en;
+  // translated: the English words change, the original ones stay (only the owner may change translations)
+  const i18n =
+    en && isOwner()
+      ? Object.assign({}, x.i18n, { en: { title: rec.title, desc: rec.desc } })
+      : null;
+  if (!i18n) Object.assign(patch, { title: rec.title, desc: rec.desc });
+  await F.updateDoc(ref(x.id), patch);
+  if (i18n) await F.updateDoc(ref(x.id), { i18n });
+  Object.assign(x, patch, { title: rec.title, desc: rec.desc }, i18n ? { i18n } : {});
+  const others = Object.keys(x.i18n || {}).filter((l) => l !== 'en').length;
+  stopEditing();
+  view.sharing = false;
+  btn.disabled = false;
+  render();
+  note(
+    'Saved.' +
+      (i18n && others
+        ? ' Other languages may need the same change: 🌐 Vertalingen in Practime.'
+        : '')
+  );
+}
+
 // ---------------- sharing ----------------
 const SHARES_A_DAY = 10; // as in Practime's firestore.rules (libraryQuota)
 let sharedToday = 0;
@@ -759,8 +847,11 @@ function renderShare(body) {
       .join('') +
     '</span>';
   body.innerHTML =
-    '<div class="ben-lib-intro">Share the groove that is open now. Everyone can find it, load it and change their own copy. ' +
-    'Only share what you wrote yourself.</div>' +
+    (editing
+      ? '<div class="ben-lib-intro">Save the groove that is open now over the one in the library. ' +
+        'Its 👍 and 👎 and links stay. <button type="button" class="ben-lib-editcancel">Stop changing it</button></div>'
+      : '<div class="ben-lib-intro">Share the groove that is open now. Everyone can find it, load it and change their own copy. ' +
+        'Only share what you wrote yourself.</div>') +
     (bars > MAX_BARS
       ? '<div class="ben-my-empty ben-my-err">The library takes grooves of at most ' +
         MAX_BARS +
@@ -810,7 +901,9 @@ function renderShare(body) {
     '<label><span>Your first name <small>(optional, shown with it)</small></span><input class="ben-my-name" name="author" maxlength="40" value="' +
     esc(form.author || (u && u.displayName ? u.displayName.split(' ')[0] : '')) +
     '"></label>' +
-    '<button type="submit" class="ben-my-savebtn">Share in the library</button>' +
+    '<button type="submit" class="ben-my-savebtn">' +
+    (editing ? 'Save changes' : 'Share in the library') +
+    '</button>' +
     '</form>';
   const f = body.querySelector('.ben-lib-form');
   const field = (k) => f.elements.namedItem(k); // not f.title: that is the form's own title attribute
@@ -825,6 +918,12 @@ function renderShare(body) {
       render();
     };
   });
+  const ec = body.querySelector('.ben-lib-editcancel');
+  if (ec)
+    ec.onclick = () => {
+      view.sharing = false;
+      stopEditing();
+    };
   const si = body.querySelector('.ben-lib-signin');
   if (si) si.onclick = signInHere;
   const so = body.querySelector('.ben-lib-signout');
@@ -836,6 +935,11 @@ function renderShare(body) {
     if (!isGrooveQuery(q) || bars > MAX_BARS) return note('This groove cannot be shared.', true);
     const btn = f.querySelector('button[type=submit]');
     btn.disabled = true;
+    if (editing)
+      return saveEdit(q, btn).catch((err) => {
+        btn.disabled = false;
+        note('Could not save: ' + (err.code || err.message), true);
+      });
     try {
       const r = F.doc(col());
       const rec = recordFor(q, form);

@@ -1499,8 +1499,16 @@ html.ben-pads .hi-hat .hh_crash2 sup { font-size: 8px; top: -3px; }
 .ben-my-item button { font: inherit; border: none; background: transparent; color: var(--ben-ink); cursor: pointer; }
 .ben-my-load { flex: 1; min-width: 0; text-align: left; padding: 9px 12px; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ben-my-load small { display: block; font-weight: 400; font-size: 12px; color: var(--ben-muted); margin-top: 1px; }
-.ben-my-ren, .ben-my-del { width: 40px; color: var(--ben-muted) !important; }
-.ben-my-ren:hover { color: var(--ben-brand) !important; }
+.ben-my-ren, .ben-my-del, .ben-lib-edit { width: 40px; color: var(--ben-muted) !important; }
+.ben-my-ren:hover, .ben-lib-edit:hover { color: var(--ben-brand) !important; }
+/* Library: the bar while you change one of your library grooves in the editor */
+#benLibEditBar { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 1900; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 20px); padding: 8px 8px 8px 14px; border-radius: 12px; background: var(--ben-surface); color: var(--ben-ink); border: 1px solid var(--ben-brand); box-shadow: 0 6px 24px rgba(15, 23, 42, 0.18); font-size: 14px; }
+#benLibEditBar > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#benLibEditBar > i { color: var(--ben-brand); }
+#benLibEditBar button { font: inherit; border: none; border-radius: 8px; cursor: pointer; padding: 6px 12px; white-space: nowrap; }
+#benLibEditBar .ben-lib-editsave { background: var(--ben-brand); color: #fff; font-weight: 600; }
+#benLibEditBar .ben-lib-editstop { background: transparent; color: var(--ben-muted); padding: 6px 8px; }
+.ben-lib-editcancel { font: inherit; border: none; background: none; padding: 0; color: var(--ben-brand); text-decoration: underline; cursor: pointer; }
 .ben-my-del:hover { color: #dc2626 !important; }
 .ben-my-foot { margin-top: 14px; }
 html.ben-dark .ben-my-card { background: var(--ben-tint-menu, #1b2536); }
