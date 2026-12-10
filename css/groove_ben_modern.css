@@ -1707,7 +1707,7 @@ html.ben-dark .ben-lib-prev svg { filter: invert(0.9) hue-rotate(180deg); }
    sheet at the bottom of the screen, so they always fit.
    ===================================================================== */
 #benMenuBtn { display: none; }
-@media (max-width: 720px) {
+@media (max-width: 720px), (max-height: 520px) {
   #benMenuBtn { display: inline-flex; align-items: center; justify-content: center; margin-left: auto; width: 40px; height: 36px; padding: 0 !important; font-size: 18px; }
   #TopNav { display: flex; align-items: center; }
   #metronomeContainer, #benGridAll, #benLookToggle, #benThemeToggle, #upperRight { display: none !important; }
@@ -1742,7 +1742,7 @@ html.ben-dark .ben-lib-prev svg { filter: invert(0.9) hue-rotate(180deg); }
     color: var(--ben-ink); padding: 5px 10px; min-height: 32px; }
   .ben-bar-controls .ben-grid-toggle.on { border-color: var(--ben-brand); color: var(--ben-brand); }
 }
-@media (min-width: 721px) { .ben-bar-controls .ben-grid-toggle { display: none; } }
+@media (min-width: 721px) and (min-height: 521px) { .ben-bar-controls .ben-grid-toggle { display: none; } }
 
 /* one delete per bar: the trash button in the bar's toolbar (the old ⊗ in the corner is gone) */
 .staff-container .closeMeasureButton { display: none !important; }
@@ -1844,3 +1844,41 @@ html.ben-popped #benSheetFollow { display: none; }
   .staff-container .hi-hat, .staff-container .snare, .staff-container .kick,
   .staff-container .tom, .staff-container .sticking { margin: 0 1px; }
 }
+
+/* phones (also held sideways): the bottom toolbar sits at the end of the page instead of floating over
+   the notes; Share, Download and Print are in the ☰ menu as well */
+@media (max-width: 720px), (max-height: 520px) {
+  #bottomButtonRow { position: static !important; box-shadow: none !important; margin: 12px auto 8px !important; }
+}
+@media (max-height: 520px) and (min-width: 721px) {
+  /* phone held sideways: icons only for Undo/Redo, and room above the sheet for its Loop/Follow row */
+  #benUndoRedo { border: none; padding-right: 0; }
+  #benUndoRedo .rightButtons { font-size: 0; }
+  #benUndoRedo .rightButtons i { font-size: 16px; }
+  html:not(.ben-split):not(.ben-split-right) #sheetMusicDiv .svgTarget { padding-top: 42px; }
+}
+
+/* Ben: phones edit one bar at a time (‹ Bar 3 of 8 ›, parts by beats) */
+.ben-bar-nav { display: none; }
+@media (max-width: 720px), (max-height: 520px) {
+  .ben-bar-nav {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    margin: 8px 8px 6px; padding: 6px; border-radius: 10px;
+    background: var(--ben-bg, #f4f6f8); box-shadow: var(--ben-shadow, 0 1px 3px rgba(0,0,0,.12));
+  }
+  .ben-bar-nav button, .ben-bar-nav select {
+    height: 40px; min-width: 40px; border-radius: 8px; border: 1px solid var(--ben-line, #c9d1d9);
+    background: var(--ben-surface, #fff); font-size: 15px; padding: 0 10px; color: inherit;
+  }
+  .ben-bar-nav button:disabled { opacity: .35; }
+  .ben-bar-nav .ben-nav-bar { flex: 1 1 auto; min-width: 0; font-weight: 600; }
+  .ben-bar-nav .ben-nav-title { flex: 1 1 auto; font-weight: 600; padding-left: 4px; }
+  .ben-bar-nav .ben-nav-parts { display: inline-flex; }
+  .ben-bar-nav .ben-nav-parts button { border-radius: 0; margin-left: -1px; padding: 0 8px; }
+  .ben-bar-nav .ben-nav-parts button:first-child { border-radius: 8px 0 0 8px; margin-left: 0; }
+  .ben-bar-nav .ben-nav-parts button:last-child { border-radius: 0 8px 8px 0; }
+  .ben-bar-nav button.on { background: #2f6fde; border-color: #2f6fde; color: #fff; }
+  html.ben-onebar #measureContainer .ben-bar-hidden,
+  html.ben-onebar #measureContainer #addMeasureButton.ben-bar-hidden { display: none !important; }
+}
+.ben-part-off { display: none !important; }

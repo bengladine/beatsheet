@@ -2693,6 +2693,10 @@ function GrooveWriter() {
       var fit = fillBarsPerLine(W, H, class_number_of_measures, class_notes_per_measure >= 32 ? 560 : 330);
       if (fit) return fit;
     }
+    // a phone held sideways: little height, so more bars per line (notes about their normal size)
+    var shortScreen = window.matchMedia && window.matchMedia('(max-height: 520px)');
+    if (shortScreen && shortScreen.matches)
+      return Math.max(1, Math.round(sheetW / ((class_notes_per_measure >= 32 ? 560 : 330) * 0.75 * 1.1)));
     return Math.max(1, Math.round(sheetW / (class_notes_per_measure >= 32 ? 1100 : 760)));
   }
   // height of one line of the sheet in SVG units (measured after every redraw: toms, stickings… make it taller)
@@ -2976,6 +2980,8 @@ function GrooveWriter() {
       uiTom3
     );
 
+    class_phone_bar = class_number_of_measures - 1; // phones: show the new bar
+    class_phone_part = 0;
     // reference the button and scroll it into view
     var add_measure_button = document.getElementById('addMeasureButton');
     if (add_measure_button)
@@ -4729,6 +4735,8 @@ function GrooveWriter() {
   // Ben: on phones, shrink the note grid of each bar so a whole bar fits the screen width
   function fitBarsToScreen() {
     var phone = window.innerWidth <= 720;
+    applyOneBar();
+    for (var mm = 0; mm < class_number_of_measures; mm++) applyBarPart(mm, 1, 0);
     // keep the "+" button after the last bar (it is rendered inside the last bar)
     var plus = document.getElementById('addMeasureButton');
     var mc = document.getElementById('measureContainer');
@@ -4796,6 +4804,36 @@ function GrooveWriter() {
       it.card.style.setProperty('--ben-z', z);
       it.card.classList.add('ben-fits');
     });
+    // one bar on a phone: too many cells for full-size taps → cut the bar into parts (by beats)
+    if (oneBarMode()) {
+      var cur = items[class_phone_bar];
+      var parts = 1;
+      if (cur && phone && cur.cells) {
+        var other = cur.natural - cur.cells * 36;
+        var groups = Math.ceil(usedCells(class_phone_bar) / phoneGroupSize());
+        // cells of at least 30px wide; at most one group per part
+        while (parts < groups && other + (cur.cells / parts) * 30 > cur.avail) parts *= 2;
+        parts = Math.min(parts, groups);
+      }
+      class_phone_parts = parts;
+      if (class_phone_part >= parts) class_phone_part = parts - 1;
+      if (parts > 1 && cur) {
+        applyBarPart(class_phone_bar, parts, class_phone_part);
+        cur.card.style.setProperty('--ben-cell-w', '36px');
+        cur.grid.style.zoom = '';
+        var stk = cur.card.querySelector('.stickings-row-container');
+        if (stk) stk.style.zoom = '';
+        cur.card.style.setProperty('--ben-z', 1);
+        var rowEl2 = cur.grid.querySelector('.background-highlight-container') || cur.grid.querySelector('.hi-hat-container');
+        var nat2 = (rowEl2 ? rowEl2.scrollWidth : cur.grid.scrollWidth) + 6;
+        var cells2 = cur.grid.querySelectorAll('.hi-hat-container:not(.ben-ride-container) .hi-hat:not([style*="none"]):not(.ben-part-off)').length;
+        if (nat2 > cur.avail && cells2) {
+          var cw2 = Math.max(14, Math.floor((cur.avail - (nat2 - cells2 * 36)) / cells2));
+          cur.card.style.setProperty('--ben-cell-w', cw2 + 'px');
+        }
+      }
+    } else class_phone_parts = 1;
+    renderBarNav();
     // phones: whatever still sticks out (a wide label, padding) shrinks the bar a little more
     if (phone)
       items.forEach(function (it) {
@@ -4816,6 +4854,163 @@ function GrooveWriter() {
     clearTimeout(fitBarsToScreen._t);
     fitBarsToScreen._t = setTimeout(fitBarsToScreen, 150);
   });
+
+  // ----- phones: edit one bar at a time -----
+  // The list of bar cards never fits a phone, so a phone shows one bar with ‹ › to move on.
+  // When a bar has too many cells for the width, it is cut into parts (beats 1–2 / 3–4) with full-size cells.
+  var class_phone_bar = 0; // the bar shown on a phone
+  var class_phone_part = 0; // which part of that bar
+  var class_phone_parts = 1; // how many parts the shown bar has
+  var class_phone_all = false; // "All bars": the normal list of cards
+  var PHONE_QUERY = '(max-width: 720px), (max-height: 520px)';
+
+  function onPhone() {
+    var mq = window.matchMedia && window.matchMedia(PHONE_QUERY);
+    return !!(mq && mq.matches);
+  }
+  function oneBarMode() {
+    return onPhone() && !class_phone_all;
+  }
+
+  // cells per part divider: the note groups (one beat, or a dotted quarter in 6/8)
+  function phoneGroupSize() {
+    return root.myGrooveUtils.noteGroupingSize(class_notes_per_measure, class_num_beats_per_measure, class_note_value_per_measure);
+  }
+
+  function barNav() {
+    var nav = document.getElementById('benBarNav');
+    var mc = document.getElementById('measureContainer');
+    if (!nav && mc) {
+      nav = document.createElement('div');
+      nav.id = 'benBarNav';
+      nav.className = 'ben-bar-nav';
+      mc.parentNode.insertBefore(nav, mc);
+      // swipe left/right over the bar: next/previous
+      var sx = null, sy = 0;
+      mc.addEventListener('touchstart', function (e) {
+        if (!oneBarMode() || e.touches.length !== 1 || e.target.closest('select, .ben-bar-controls')) return (sx = null);
+        sx = e.touches[0].clientX;
+        sy = e.touches[0].clientY;
+      }, { passive: true });
+      mc.addEventListener('touchend', function (e) {
+        if (sx === null || !e.changedTouches.length) return;
+        var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+        sx = null;
+        if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) root.phoneStep(dx < 0 ? 1 : -1);
+      }, { passive: true });
+    }
+    return nav;
+  }
+
+  function renderBarNav() {
+    var nav = barNav();
+    if (!nav) return;
+    var phone = onPhone();
+    nav.style.display = phone ? '' : 'none';
+    document.documentElement.classList.toggle('ben-onebar', oneBarMode());
+    if (!phone) return;
+    var n = class_number_of_measures;
+    var html = '';
+    if (class_phone_all) {
+      html += '<span class="ben-nav-title">All ' + n + ' bars</span>' +
+        '<button type="button" class="ben-nav-all on" onclick="myGrooveWriter.phoneShowAll(false)">One bar</button>';
+    } else {
+      var first = class_phone_bar === 0 && class_phone_part === 0;
+      var last = class_phone_bar === n - 1 && class_phone_part >= class_phone_parts - 1;
+      var opts = '';
+      for (var m = 0; m < n; m++)
+        opts += '<option value="' + m + '"' + (m === class_phone_bar ? ' selected' : '') + '>Bar ' + (m + 1) + ' of ' + n + '</option>';
+      html +=
+        '<button type="button" class="ben-nav-step" aria-label="Previous" onclick="myGrooveWriter.phoneStep(-1)"' + (first ? ' disabled' : '') + '><i class="fa fa-chevron-left"></i></button>' +
+        '<select class="ben-nav-bar" aria-label="Bar" onchange="myGrooveWriter.phoneGoToBar(parseInt(this.value, 10))">' + opts + '</select>' +
+        '<button type="button" class="ben-nav-step" aria-label="Next" onclick="myGrooveWriter.phoneStep(1)"' + (last ? ' disabled' : '') + '><i class="fa fa-chevron-right"></i></button>';
+      if (class_phone_parts > 1) {
+        var g = Math.ceil(usedCells(class_phone_bar) / phoneGroupSize());
+        var per = Math.ceil(g / class_phone_parts);
+        html += '<span class="ben-nav-parts" role="group" aria-label="Beats">';
+        for (var p = 0; p < class_phone_parts; p++) {
+          var a = p * per + 1, b = Math.min(g, (p + 1) * per);
+          html += '<button type="button" class="' + (p === class_phone_part ? 'on' : '') + '" onclick="myGrooveWriter.phoneGoToBar(' + class_phone_bar + ',' + p + ')">' +
+            (a === b ? a : a + '–' + b) + '</button>';
+        }
+        html += '</span>';
+      }
+      html += '<button type="button" class="ben-nav-all" onclick="myGrooveWriter.phoneShowAll(true)" title="Show every bar">All</button>';
+    }
+    nav.innerHTML = html;
+  }
+
+  // show only the chosen bar (and the chosen part of it)
+  function applyOneBar() {
+    var one = oneBarMode();
+    if (class_phone_bar >= class_number_of_measures) class_phone_bar = class_number_of_measures - 1;
+    if (class_phone_bar < 0) class_phone_bar = 0;
+    for (var m = 0; m < class_number_of_measures; m++) {
+      var card = document.getElementById('staff-container' + (m + 1));
+      if (card) card.classList.toggle('ben-bar-hidden', one && m !== class_phone_bar);
+    }
+    var plus = document.getElementById('addMeasureButton');
+    if (plus) plus.classList.toggle('ben-bar-hidden', one && class_phone_bar !== class_number_of_measures - 1);
+  }
+
+  // hide the cells of a bar that are not in part `part` of `parts` (parts = 1 shows them all)
+  function applyBarPart(m, parts, part) {
+    var card = document.getElementById('staff-container' + (m + 1));
+    if (!card) return;
+    var npm = class_notes_per_measure;
+    var gs = phoneGroupSize();
+    var per = Math.ceil(Math.ceil(usedCells(m) / gs) / parts);
+    var from = part * per * gs, to = (part + 1) * per * gs; // cells [from, to) of this bar
+    var inPart = function (j) {
+      return parts <= 1 || (j >= from && j < to);
+    };
+    card.querySelectorAll('.opening_note_space').forEach(function (open) {
+      var kids = open.parentNode.children;
+      var prev = -1;
+      for (var k = 0; k < kids.length; k++) {
+        var el = kids[k];
+        var num = el.id ? el.id.match(/(\d+)$/) : null;
+        if (num) {
+          prev = parseInt(num[1], 10) - m * npm;
+          el.classList.toggle('ben-part-off', !inPart(prev));
+        } else if (el.classList.contains('space_between_note_groups')) {
+          // a gap between two shown cells stays; the gap at the edge of a part goes
+          el.classList.toggle('ben-part-off', !(inPart(prev) && inPart(prev + 1)));
+        }
+      }
+    });
+    card.classList.toggle('ben-in-parts', parts > 1);
+  }
+
+  root.phoneGoToBar = function (m, part) {
+    class_phone_bar = Math.max(0, Math.min(class_number_of_measures - 1, m));
+    class_phone_part = part || 0;
+    fitBarsToScreen();
+  };
+
+  // ‹ ›: the next part of this bar, then the next bar
+  root.phoneStep = function (dir) {
+    var p = class_phone_part + dir;
+    if (p >= 0 && p < class_phone_parts) return root.phoneGoToBar(class_phone_bar, p);
+    var m = class_phone_bar + dir;
+    if (m < 0 || m >= class_number_of_measures) return;
+    // going back lands on the last part of the bar before (worked out when it is shown)
+    root.phoneGoToBar(m, dir < 0 ? 99 : 0);
+  };
+
+  root.phoneShowAll = function (all) {
+    class_phone_all = !!all;
+    fitBarsToScreen();
+    var nav = document.getElementById('benBarNav');
+    if (nav) nav.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  };
+
+  // a bar picked on the sheet (or followed during playback) becomes the one shown
+  function phoneShowBar(m) {
+    if (!oneBarMode() || m === class_phone_bar) return false;
+    root.phoneGoToBar(m, 0);
+    return true;
+  }
 
   function selectHTML(onchange, options, current) {
     var html = '<select onchange="' + onchange + '">';
@@ -5978,6 +6173,7 @@ function GrooveWriter() {
     class_play_from = m === 0 ? null : m;
     // you picked this bar to look at: the editor stops jumping along with playback (Follow turns it on again)
     if (class_follow_on) setFollow(false);
+    phoneShowBar(m);
     var card = document.getElementById('staff-container' + (m + 1));
     if (card) {
       // you're reading the sheet: don't scroll it away to the editor
@@ -6920,6 +7116,7 @@ function GrooveWriter() {
     class_followed_bar = bar;
     if (starting) class_follow_paused = false;
     if (class_follow_paused) return;
+    if (class_follow_on) phoneShowBar(bar);
     var card = document.getElementById('staff-container' + (bar + 1));
     // only move the page to the editor when that doesn't push the sheet you're reading off screen
     if (card && class_follow_on && !sheetReadableInPage()) {

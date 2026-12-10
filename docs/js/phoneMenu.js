@@ -3,7 +3,7 @@
 // My grooves, Library, Grooves and Help. The buttons in the menu press the real ones, so nothing is duplicated.
 // The menus they open show as a sheet at the bottom of the screen (css: "phone menu").
 
-const PHONE = window.matchMedia('(max-width: 720px)');
+const PHONE = window.matchMedia('(max-width: 720px), (max-height: 520px)');
 
 function close() {
   const p = document.getElementById('benMenuPanel');
@@ -94,6 +94,14 @@ function open() {
     item('fa-paint-brush', 'Look', (b) => window.benLookMenu && window.benLookMenu({ stopPropagation() {}, currentTarget: b })),
     item(dark ? 'fa-sun-o' : 'fa-moon-o', dark ? 'Light mode' : 'Dark mode', press('benThemeToggle')),
     item('fa-question-circle', 'Help', () => window.myGrooveWriter.helpAnchorClick())
+  );
+  const sep2 = document.createElement('div');
+  sep2.className = 'ben-mi-sep';
+  panel.append(
+    sep2,
+    item('fa-share', 'Share', () => window.myGrooveWriter.show_FullURLPopup()),
+    item('fa-download', 'Download', () => window.myGrooveWriter.DownloadAnchorClick()),
+    item('fa-print', 'Print', () => window.myGrooveWriter.printMusic())
   );
   document.body.appendChild(panel);
   document.getElementById('benMenuBtn').setAttribute('aria-expanded', 'true');
