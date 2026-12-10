@@ -1700,3 +1700,116 @@ html.ben-dark .ben-lib-prev svg { filter: invert(0.9) hue-rotate(180deg); }
 .ben-lib-row { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; }
 .ben-lib-row > span:first-child { min-width: 80px; }
 .ben-lib-sharebtn { font-weight: 600; }
+
+/* =====================================================================
+   Phone menu (js/phoneMenu.js): on narrow screens the top bar keeps the
+   logo, Undo/Redo and ☰; the rest is in the ☰ menu. Menus open as a
+   sheet at the bottom of the screen, so they always fit.
+   ===================================================================== */
+#benMenuBtn { display: none; }
+@media (max-width: 720px) {
+  #benMenuBtn { display: inline-flex; align-items: center; justify-content: center; margin-left: auto; width: 40px; height: 36px; padding: 0 !important; font-size: 18px; }
+  #TopNav { display: flex; align-items: center; }
+  #metronomeContainer, #benGridAll, #benLookToggle, #benThemeToggle, #upperRight { display: none !important; }
+  #benUndoRedo .rightButtons { width: 38px; height: 36px; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+  #benMenuPanel { position: fixed; z-index: 3000; top: 52px; right: 8px; width: min(320px, calc(100vw - 16px)); max-height: calc(100vh - 64px); overflow-y: auto;
+    box-sizing: border-box; padding: 8px; background: var(--ben-surface); color: var(--ben-ink); border: 1px solid var(--ben-line); border-radius: 14px;
+    box-shadow: 0 16px 40px rgba(15, 23, 42, 0.3); animation: ben-menu-in 0.16s var(--ben-ease); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+  #benMenuPanel .ben-mi-h { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ben-muted); margin: 6px 6px 6px; }
+  #benMenuPanel .ben-mi-row { display: flex; gap: 6px; padding: 0 4px 6px; }
+  #benMenuPanel .ben-mi-row button, #benMenuPanel .ben-mi-row select { flex: 1; min-height: 40px; font: inherit; font-size: 14px; border-radius: 9px; border: 1px solid var(--ben-line);
+    background: transparent; color: var(--ben-ink); padding: 0 8px; }
+  #benMenuPanel .ben-mi-row button.on { background: var(--ben-brand); border-color: var(--ben-brand); color: var(--ben-brand-ink); font-weight: 700; }
+  #benMenuPanel .ben-mi-sep { height: 1px; background: var(--ben-line); margin: 6px 4px; }
+  #benMenuPanel .ben-mi { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 0 12px; border: none; border-radius: 10px;
+    background: transparent; color: var(--ben-ink); font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+  #benMenuPanel .ben-mi:active, #benMenuPanel .ben-mi:hover { background: var(--ben-brand-soft); }
+  #benMenuPanel .ben-mi i { width: 20px; text-align: center; color: var(--ben-muted); font-size: 16px; }
+
+  /* menus as a bottom sheet */
+  #benLookMenu { left: 8px !important; right: 8px !important; top: auto !important; bottom: 8px !important; max-height: 78vh; overflow-y: auto; min-width: 0; }
+  #benLookMenu button { min-height: 40px; }
+  .noteContextMenu > ul.list, #grooveListWrapper > * { position: fixed !important; left: 8px !important; right: 8px !important; top: auto !important; bottom: 8px !important;
+    width: auto !important; max-width: none !important; max-height: 70vh !important; overflow-y: auto !important; z-index: 3000 !important; }
+  .noteContextMenu > ul.list li { min-height: 40px; display: flex; align-items: center; }
+
+  /* the Suggestions tab covered the grid: on phones it is only in the footer */
+  #benSuggestTab { display: none !important; }
+
+  /* bar toolbar: the grid choices fold away behind "Grid ▾" */
+  .ben-bar-controls:not(.ben-grid-open) .ben-beat { display: none !important; }
+  .ben-bar-controls .ben-grid-toggle { font: inherit; font-size: 13px; font-weight: 600; border: 1px solid var(--ben-line); border-radius: 8px; background: transparent;
+    color: var(--ben-ink); padding: 5px 10px; min-height: 32px; }
+  .ben-bar-controls .ben-grid-toggle.on { border-color: var(--ben-brand); color: var(--ben-brand); }
+}
+@media (min-width: 721px) { .ben-bar-controls .ben-grid-toggle { display: none; } }
+
+/* one delete per bar: the trash button in the bar's toolbar (the old ⊗ in the corner is gone) */
+.staff-container .closeMeasureButton { display: none !important; }
+
+/* the thank-you after an export: at the top, clear of the bottom toolbar */
+#benThanks { top: calc(var(--ben-header-h, 96px) + 12px); bottom: auto; }
+@media (max-width: 720px) { #benThanks { top: 12px; bottom: auto; } }
+
+/* phones: big cells (a bar that doesn't fit scrolls sideways in its card) */
+@media (max-width: 720px) {
+  .staff-container .hi-hat, .staff-container .snare, .staff-container .kick,
+  .staff-container .tom, .staff-container .sticking { width: 36px; height: 38px; }
+  .staff-container .bg-highlight { width: 36px !important; }
+  .staff-container { scroll-snap-type: x proximity; scroll-padding-left: 44px; }
+  .staff-container .space_between_note_groups { scroll-snap-align: start; }
+}
+
+/* one-time tip after the first note */
+#benTip { position: fixed; z-index: 2000; left: 50%; top: calc(var(--ben-header-h, 96px) + 12px); transform: translateX(-50%); display: flex; align-items: flex-start; gap: 10px;
+  width: max-content; max-width: min(520px, calc(100vw - 24px)); box-sizing: border-box; background: var(--ben-surface); color: var(--ben-ink);
+  border: 1px solid var(--ben-brand); border-radius: 12px; padding: 10px 10px 10px 14px; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.25); font-size: 14px; line-height: 1.4;
+  animation: ben-menu-in 0.25s var(--ben-ease); transition: opacity 0.4s ease; }
+#benTip.out { opacity: 0; }
+#benTip button { border: none; background: none; color: var(--ben-muted); font-size: 20px; line-height: 1; cursor: pointer; padding: 0 4px; }
+@media (max-width: 720px) { #benTip { top: auto; bottom: 12px; } }
+
+/* Help / About in a dialog */
+#benPageDialog { position: fixed; inset: 0; z-index: 2500; background: rgba(15, 23, 42, 0.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
+#benPageDialog .ben-page-card { display: flex; flex-direction: column; width: min(860px, 100%); height: min(88vh, 900px); background: var(--ben-surface); border-radius: 14px;
+  overflow: hidden; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.35); border: 1px solid var(--ben-line); }
+#benPageDialog .ben-page-head { display: flex; align-items: center; gap: 10px; padding: 10px 12px 10px 18px; border-bottom: 1px solid var(--ben-line); color: var(--ben-ink);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+#benPageDialog .ben-page-head b { margin-right: auto; font-size: 16px; }
+#benPageDialog .ben-page-head a { color: var(--ben-muted); padding: 4px 8px; }
+#benPageDialog .ben-page-head button { border: none; background: none; color: var(--ben-muted); font-size: 24px; line-height: 1; cursor: pointer; padding: 0 6px; }
+#benPageDialog iframe { flex: 1; border: 0; width: 100%; background: #fff; }
+@media (max-width: 720px) { #benPageDialog { padding: 0; } #benPageDialog .ben-page-card { height: 100%; border-radius: 0; } }
+
+/* Share window */
+#fullURLPopup { display: none !important; }
+#benShareDialog { display: none; position: fixed; inset: 0; z-index: 2000; background: rgba(15, 23, 42, 0.45); align-items: center; justify-content: center; padding: 16px; }
+#benShareDialog .ben-dlg-card { max-width: 460px; display: flex; flex-direction: column; gap: 12px; }
+#benShareDialog .ben-dlg-sub { margin: 0; }
+#benShareDialog .ben-share-native { border: none; border-radius: 10px; padding: 12px 16px; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; background: var(--ben-brand); color: var(--ben-brand-ink); }
+#benShareDialog .ben-share-row { display: flex; gap: 8px; align-items: stretch; }
+#benShareDialog .ben-share-url { flex: 1; min-width: 0; resize: none; box-sizing: border-box; border: 1px solid var(--ben-line); border-radius: 10px; padding: 8px 10px;
+  font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace; color: var(--ben-ink); background: var(--ben-bg, #f8fafc); word-break: break-all; }
+#benShareDialog .ben-share-copy { flex: 0 0 auto; border-radius: 10px; padding: 0 14px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+  border: 1px solid var(--ben-brand); background: transparent; color: var(--ben-brand); }
+#benShareDialog .ben-share-embed { font-size: 13px; color: var(--ben-muted); display: flex; align-items: center; gap: 6px; }
+#benShareDialog .ben-share-embed input { accent-color: var(--ben-brand); }
+#benShareDialog .ben-share-practime { display: flex; align-items: center; gap: 12px; text-align: left; font: inherit; cursor: pointer; padding: 12px 14px; border-radius: 12px;
+  border: 1px solid var(--ben-line); background: transparent; color: var(--ben-ink); font-size: 14px; }
+#benShareDialog .ben-share-practime > span:first-child { font-size: 22px; }
+#benShareDialog .ben-share-practime small { display: block; color: var(--ben-muted); font-size: 12px; margin-top: 2px; }
+#benShareDialog .ben-share-practime:hover { border-color: var(--ben-brand); }
+#benShareDialog .ben-dlg-buttons { margin-top: 0; }
+html.ben-dark #benShareDialog .ben-share-url { background: #0f172a; }
+
+#benDetailsDialog .ben-dlg-tempo { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; color: var(--ben-ink); cursor: pointer; }
+#benDetailsDialog .ben-dlg-tempo input { accent-color: var(--ben-brand); width: 16px; height: 16px; }
+
+/* sheet: Follow / Stay (next to Loop): does the editor scroll along while playing? */
+#benSheetFollow { position: absolute; z-index: 6; height: 30px; padding: 0 10px; border: 1px solid var(--ben-line); border-radius: 8px; background: var(--ben-surface);
+  color: var(--ben-muted); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+#benSheetFollow .fa { margin-right: 3px; }
+#benSheetFollow:hover { color: var(--ben-ink); }
+#benSheetFollow.on { color: var(--ben-brand); border-color: color-mix(in srgb, var(--ben-brand) 55%, transparent); }
+@media (max-width: 720px) { #benSheetFollow { height: 28px; } }
+html.ben-popped #benSheetFollow { display: none; }

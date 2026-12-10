@@ -1148,17 +1148,14 @@ function GrooveWriter() {
   }
 
   root.helpMenuPopupClick = function (help_type) {
-    var win;
-
     switch (help_type) {
+      // Drumsheet: in a dialog over the editor, like the other menus (was a new tab)
       case 'help':
-        win = window.open('./gscribe_help.html', '_blank');
-        win.focus();
+        pageDialog('./gscribe_help.html', 'Help');
         break;
 
       case 'about':
-        win = window.open('./gscribe_about.html', '_blank');
-        win.focus();
+        pageDialog('./gscribe_about.html', 'About');
         break;
 
       case 'undo':
@@ -1174,6 +1171,32 @@ function GrooveWriter() {
         break;
     }
   };
+
+  function pageDialog(src, title) {
+    var old = document.getElementById('benPageDialog');
+    if (old) old.remove();
+    var d = document.createElement('div');
+    d.id = 'benPageDialog';
+    d.setAttribute('role', 'dialog');
+    d.setAttribute('aria-label', title);
+    d.innerHTML =
+      '<div class="ben-page-card"><div class="ben-page-head"><b>' + title + '</b>' +
+      '<a href="' + src + '" target="_blank" rel="noopener" title="Open in a new tab" aria-label="Open in a new tab"><i class="fa fa-external-link"></i></a>' +
+      '<button type="button" aria-label="Close">&times;</button></div><iframe src="' + src + '" title="' + title + '"></iframe></div>';
+    var close = function () {
+      d.remove();
+      document.removeEventListener('keydown', esc, true);
+    };
+    var esc = function (e) {
+      if (e.key === 'Escape') close();
+    };
+    d.querySelector('button').onclick = close;
+    d.addEventListener('click', function (e) {
+      if (e.target === d) close();
+    });
+    document.addEventListener('keydown', esc, true);
+    document.body.appendChild(d);
+  }
 
   // user has clicked on the advanced edit button
   this.toggleAdvancedEdit = function () {
@@ -1483,8 +1506,37 @@ function GrooveWriter() {
       }
 
       scheduleSheetMusic(); // the tapped cell shows first, then the sheet follows
+      noteTypesTip();
     }
   };
+
+  // Drumsheet: once, after the first note you add: where the other kinds of notes are
+  function noteTypesTip() {
+    try {
+      if (localStorage.getItem('benTipNotes')) return;
+      localStorage.setItem('benTipNotes', '1');
+    } catch (e) {
+      return;
+    }
+    var touch = window.matchMedia('(hover: none)').matches;
+    var t = document.createElement('div');
+    t.id = 'benTip';
+    t.setAttribute('role', 'status');
+    t.innerHTML =
+      '<span><b>Tip:</b> ' + (touch ? 'hold' : 'right-click') + ' a note for an accent, ghost note, flam, cross-stick… ' +
+      (touch ? 'Hold' : 'Right-click') + ' the word <b>Snare</b> to choose what a ' + (touch ? 'tap' : 'click') + ' adds.</span>' +
+      '<button type="button" aria-label="Close">&times;</button>';
+    t.querySelector('button').onclick = function () {
+      t.remove();
+    };
+    document.body.appendChild(t);
+    setTimeout(function () {
+      t.classList.add('out');
+      setTimeout(function () {
+        t.remove();
+      }, 400);
+    }, 12000);
+  }
 
   root.notePopupClick = function (type, new_setting) {
     var id = class_which_index_last_clicked;
@@ -2625,9 +2677,34 @@ function GrooveWriter() {
     var setting = getBarsPerLineSetting();
     if (setting) return setting;
     if (root._benPrintLayout) return 2;
-    var sheetW = (document.getElementById('svgTarget') || {}).offsetWidth || 1000;
-    if (benPopupOpen()) sheetW = benPop.innerWidth - 40;
+    var tgt = document.getElementById('svgTarget');
+    var sheetW = (tgt || {}).offsetWidth || 1000;
+    var pop = benPopupOpen();
+    if (pop) sheetW = benPop.innerWidth - 40;
+    // beside the editor or in its own window, the sheet has a whole column / window to itself: as few
+    // bars per line (= notes as big) as still fit its height. Too many bars for that: it scrolls.
+    var split = document.documentElement.classList.contains('ben-split');
+    if ((pop || split) && class_permutation_type == 'none') {
+      var div = document.getElementById('sheetMusicDiv');
+      var H = pop ? benPop.innerHeight - 90 : div ? div.clientHeight - 80 : 0;
+      // the width the lines are really drawn at (margins and padding left out), from the last drawing
+      var drawn = pop ? benPop.document.querySelector('#mc svg') : tgt && tgt.querySelector(':scope > svg');
+      var W = drawn && drawn.getBoundingClientRect().width > 100 ? drawn.getBoundingClientRect().width : sheetW * 0.8;
+      var fit = fillBarsPerLine(W, H, class_number_of_measures, class_notes_per_measure >= 32 ? 560 : 330);
+      if (fit) return fit;
+    }
     return Math.max(1, Math.round(sheetW / (class_notes_per_measure >= 32 ? 1100 : 760)));
+  }
+  // height of one line of the sheet in SVG units (measured after every redraw: toms, stickings… make it taller)
+  var class_line_units = 75;
+  function fillBarsPerLine(W, H, n, perBar) {
+    if (W < 150 || H < 150) return 0;
+    for (var b = 1; b <= 8; b++) {
+      var scale = W / ((b * perBar + 40) * 0.75); // see updateSheetMusic: the SVG is scaled to the width
+      if (scale > 1.7) continue; // big enough: not bigger than this
+      if (Math.ceil(n / b) * class_line_units * scale <= H) return b;
+    }
+    return 0;
   }
 
   // Ben: a note tap only changes one cell, but redrawing the sheet takes a while (most of it
@@ -2696,6 +2773,12 @@ function GrooveWriter() {
 
     diverr.innerHTML = svg_return.error_html;
     svgTarget.innerHTML = svg_return.svg;
+    if (class_permutation_type == 'none' && !root._benPrintLayout) {
+      var hs = Array.prototype.map.call(svgTarget.querySelectorAll(':scope > svg'), function (s) {
+        return Number((s.getAttribute('viewBox') || '').split(/[\s,]+/)[3]) || 0;
+      }).filter(Boolean);
+      if (hs.length) class_line_units = Math.max(50, Math.min(220, hs.reduce((a, b) => a + b, 0) / hs.length + 6));
+    }
     centerShortSheet(svgTarget);
     root.myGrooveUtils.abcNoteNumCurrentlyHighlighted = -1; // the new sheet has no highlight yet
     renderSheetOverlay();
@@ -3196,11 +3279,15 @@ function GrooveWriter() {
     // Ben: redraw the sheet once resizing has settled, and only when the width changed: on
     // phones the address bar hides/shows while scrolling, which resizes the height only
     var lastSheetWidth = window.innerWidth;
+    var lastSheetHeight = window.innerHeight;
     var resizeTimer = 0;
     window.onresize = function () {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(function () {
-        if (window.innerWidth === lastSheetWidth) return;
+        // the sheet beside the editor fills its column: a taller window can take bigger notes
+        var tall = document.documentElement.classList.contains('ben-split') && window.innerHeight !== lastSheetHeight;
+        lastSheetHeight = window.innerHeight;
+        if (window.innerWidth === lastSheetWidth && !tall) return;
         lastSheetWidth = window.innerWidth;
         root.refresh_ABC();
       }, 150);
@@ -3794,6 +3881,103 @@ function GrooveWriter() {
     var popup = document.getElementById('fullURLPopup');
 
     if (popup) popup.style.display = 'none';
+    var dlg = document.getElementById('benShareDialog');
+    if (dlg) dlg.style.display = 'none';
+  };
+
+  // Drumsheet: the Share window (replaces Groove Scribe's "Share Your Groove" popup).
+  // In shared links "|" is written as %7C: chat apps and mail programs cut a link at a "|".
+  // Links with a plain "|" (older Drumsheet and Groove Scribe links) open just the same.
+  function shareLink(dest) {
+    return get_FullURLForPage(dest).replace(/\|/g, '%7C');
+  }
+  var PRACTIME = 'https://practime.app/';
+  function copyText(text, btn) {
+    var done = function () {
+      var was = btn.innerHTML;
+      btn.innerHTML = '<i class="fa fa-check"></i> Copied';
+      setTimeout(function () {
+        btn.innerHTML = was;
+      }, 1600);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText)
+      navigator.clipboard.writeText(text).then(done, function () {
+        legacyCopy();
+      });
+    else legacyCopy();
+    function legacyCopy() {
+      var f = document.querySelector('#benShareDialog .ben-share-url');
+      f.focus();
+      f.select();
+      f.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        done();
+      } catch (e) {
+        /* the text stays selected: copy it by hand */
+      }
+    }
+  }
+  root.show_FullURLPopup = function () {
+    var dlg = document.getElementById('benShareDialog');
+    if (!dlg) {
+      dlg = document.createElement('div');
+      dlg.id = 'benShareDialog';
+      dlg.setAttribute('role', 'dialog');
+      dlg.setAttribute('aria-label', 'Share this groove');
+      dlg.innerHTML =
+        '<div class="ben-dlg-card"><div class="ben-dlg-title">Share this groove</div>' +
+        '<div class="ben-dlg-sub">The link holds the whole groove: whoever opens it sees and hears it. Nothing is uploaded.</div>' +
+        '<button type="button" class="ben-dlg-go ben-share-native"><i class="fa fa-share-alt"></i> Share…</button>' +
+        '<div class="ben-share-row"><textarea class="ben-share-url" rows="1" readonly aria-label="Link to this groove"></textarea>' +
+        '<button type="button" class="ben-share-copy"><i class="fa fa-copy"></i> Copy</button></div>' +
+        '<label class="ben-share-embed"><input type="checkbox"> Embed code for a website</label>' +
+        '<button type="button" class="ben-share-practime"><span aria-hidden="true">&#127891;</span> <span><b>Give as homework in Practime</b>' +
+        '<small>Opens Practime with this groove, ready for a student\'s homework</small></span></button>' +
+        '<div class="ben-dlg-buttons"><button type="button" class="ben-dlg-cancel">Close</button></div></div>';
+      document.body.appendChild(dlg);
+      dlg.addEventListener('click', function (e) {
+        if (e.target === dlg) root.close_FullURLPopup();
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && dlg.style.display === 'flex') root.close_FullURLPopup();
+      });
+      dlg.querySelector('.ben-dlg-cancel').onclick = root.close_FullURLPopup;
+      var field = dlg.querySelector('.ben-share-url');
+      var embed = dlg.querySelector('.ben-share-embed input');
+      embed.onchange = function () {
+        fill();
+      };
+      dlg.querySelector('.ben-share-copy').onclick = function () {
+        copyText(field.value, this);
+        window.benCount && window.benCount(embed.checked ? 'share-embed' : 'share-copy');
+      };
+      dlg.querySelector('.ben-share-native').onclick = function () {
+        var title = (document.getElementById('tuneTitle') || {}).value || 'Drum groove';
+        navigator.share({ title: title + ' · Drumsheet', url: shareLink() }).catch(function () {});
+        window.benCount && window.benCount('share-native');
+      };
+      dlg.querySelector('.ben-share-practime').onclick = function () {
+        // Practime (screens/write.js) picks the groove up from ?ds= and shows it in its Drumsheet screen
+        var full = get_FullURLForPage();
+        var q = full.slice(full.indexOf('?') + 1);
+        window.open(PRACTIME + '?ds=' + encodeURIComponent(q) + '#/leraar/drumsheet', '_blank', 'noopener');
+        window.benCount && window.benCount('share-practime');
+      };
+    }
+    function fill() {
+      var embed = dlg.querySelector('.ben-share-embed input').checked;
+      var field = dlg.querySelector('.ben-share-url');
+      field.value = embed
+        ? '<iframe width="100%" height="240" src="' + shareLink('display') + '" frameborder="0"></iframe>'
+        : shareLink();
+      field.rows = embed ? 4 : 3;
+    }
+    dlg.querySelector('.ben-share-embed input').checked = false;
+    fill();
+    // the phone's own share menu (WhatsApp, Messages, mail…) where there is one
+    dlg.querySelector('.ben-share-native').style.display = navigator.share ? '' : 'none';
+    dlg.style.display = 'flex';
   };
 
   function fillInShortenedURLInFullURLPopup(fullURL, cssIdOfTextFieldToFill) {
@@ -4629,10 +4813,13 @@ function GrooveWriter() {
         it.card.style.width = Math.min(Math.max(it.want * zz, 520), Math.max(room, 520)) + 'px';
         return;
       }
-      var z = Math.max(0.55, Math.min(1, it.avail / it.natural));
+      // cells stay big enough to tap (~36px): a bar that almost fits shrinks a little, a longer one
+      // scrolls sideways inside its card (the row names stay put)
+      var fit = it.avail / it.natural;
+      var z = fit >= 1 ? 1 : fit >= 0.88 ? fit : 1;
       it.grid.style.zoom = z;
       it.card.style.setProperty('--ben-z', z);
-      it.card.classList.toggle('ben-fits', it.avail / it.natural >= 0.55);
+      it.card.classList.toggle('ben-fits', fit >= 0.88);
     });
     // now that the cards have their final width, put the "+" right after the last one
     var lastBar = document.getElementById('staff-container' + class_number_of_measures);
@@ -4681,6 +4868,10 @@ function GrooveWriter() {
       ) +
       '</span>';
     if (perBeat) {
+      // phones: the grid choices fold away behind "Grid ▾" (they take three lines there)
+      html +=
+        '<button type="button" class="ben-grid-toggle' + (class_grid_open[m] ? ' on' : '') + '" aria-expanded="' + !!class_grid_open[m] +
+        '" onclick="myGrooveWriter.toggleBarGrid(' + m + ')">Grid <i class="fa fa-caret-' + (class_grid_open[m] ? 'up' : 'down') + '"></i></button>';
       var levelOptions = LEVEL_ORDER.map((l) => [l, LEVEL_LABELS[l]]);
       html +=
         '<label class="ben-beat ben-all-beats" title="Set every beat of this bar">all ' +
@@ -4708,7 +4899,25 @@ function GrooveWriter() {
       html += '<button title="Delete this bar" onclick="myGrooveWriter.deleteBar(' + m + ')"><i class="fa fa-trash"></i></button>';
     html += '</span>';
     bar.innerHTML = html;
+    bar.classList.toggle('ben-grid-open', !!class_grid_open[m]);
+    // icon-only buttons: screen readers read the tooltip
+    bar.querySelectorAll('button[title]').forEach((b) => b.setAttribute('aria-label', b.title));
   }
+  // which bars show their grid choices on a phone (bar index → true)
+  var class_grid_open = {};
+  root.toggleBarGrid = function (m) {
+    class_grid_open[m] = !class_grid_open[m];
+    var card = document.getElementById('staff-container' + (m + 1));
+    var bar = card && card.querySelector('.ben-bar-controls');
+    if (!bar) return;
+    bar.classList.toggle('ben-grid-open', !!class_grid_open[m]);
+    var b = bar.querySelector('.ben-grid-toggle');
+    if (b) {
+      b.classList.toggle('on', !!class_grid_open[m]);
+      b.setAttribute('aria-expanded', String(!!class_grid_open[m]));
+      b.innerHTML = 'Grid <i class="fa fa-caret-' + (class_grid_open[m] ? 'up' : 'down') + '"></i>';
+    }
+  };
 
   // ----- public actions -----
   // left-hand subdivision buttons: keep every note when it fits the new grid
@@ -4950,6 +5159,18 @@ function GrooveWriter() {
     bars[m] = emptyBarLike(bars[m]);
     bars[m].loop = !!class_loop_bars[m];
     commitBars(bars);
+  };
+
+  // Drumsheet: CLEAR ALL starts over with one empty bar (in the time signature of the first bar).
+  // Undo brings everything back.
+  root.clearAllNotes = function () {
+    class_bar_stash = {};
+    var bars = readBars();
+    var one = emptyBarLike(bars[0]);
+    one.loop = false;
+    class_loop_bars = {};
+    class_play_from = null;
+    commitBars([one]);
   };
 
   root.deleteBar = function (m) {
@@ -5407,6 +5628,22 @@ function GrooveWriter() {
     var layer = svgTarget.querySelector('.ben-sheet-layer');
     if (!layer) {
       layer = document.createElement('div');
+      wireSheetLayer(layer);
+      svgTarget.appendChild(layer);
+    }
+    var rects = sheetBarRects(svgTarget);
+    layer._rects = rects;
+    layer._anchors = {};
+    layer.style.height = svgTarget.scrollHeight + 'px';
+    updateSheetPin();
+    fillSheetLayer(layer, rects);
+    renderPopupOverlay();
+  }
+
+  // the see-through layer over the sheet that takes the clicks and drags (in the page, and over the copy of
+  // the sheet in its own window: the same gestures work in both)
+  function wireSheetLayer(layer) {
+    {
       layer.className = 'ben-sheet-layer';
       layer.title = 'Click a bar to play from there. Shift+click to loop up to a bar. Drag a bar to move it.';
       // once a bar is being moved, a touch drag moves it instead of scrolling the page
@@ -5417,7 +5654,6 @@ function GrooveWriter() {
         },
         { passive: false }
       );
-      svgTarget.appendChild(layer);
       layer.addEventListener('pointerdown', sheetPointerDown);
       // a long touch on the sheet opens no phone menu (it picks the bar up instead)
       layer.addEventListener('pointerdown', function (e) {
@@ -5439,11 +5675,10 @@ function GrooveWriter() {
         renderSheetOverlay();
       });
     }
-    var rects = sheetBarRects(svgTarget);
-    layer._rects = rects;
-    layer._anchors = {};
-    layer.style.height = svgTarget.scrollHeight + 'px';
-    updateSheetPin();
+  }
+
+  // loop, its edges, the play-from cursor and the marks of a bar being moved
+  function fillSheetLayer(layer, rects) {
     var html = '';
     var range = class_sheet_drag && class_sheet_drag.range ? class_sheet_drag.range : loopRange();
     if (range) {
@@ -5467,6 +5702,8 @@ function GrooveWriter() {
       }
     }
     var mv = class_sheet_drag && class_sheet_drag.mode == 'move' ? class_sheet_drag : null;
+    // the marks of a bar being moved: only on the sheet it is being dragged on (page or window)
+    if (mv && mv.layer && mv.layer !== layer) mv = null;
     if (mv) {
       var pr = rects[mv.from];
       if (pr)
@@ -5483,7 +5720,9 @@ function GrooveWriter() {
     if (c)
       html += '<div class="ben-sheet-cursor" title="Playback starts here (click bar 1 to start from the beginning)" style="left:' +
         c.left + 'px;top:' + c.top + 'px;height:' + (c.bottom - c.top) + 'px"></div>';
+    var hover = layer.querySelector('.ben-sheet-hover');
     layer.innerHTML = html;
+    if (hover) layer.insertBefore(hover, layer.firstChild);
     var off = layer.querySelector('.ben-sheet-loop-off');
     if (off)
       off.addEventListener('pointerdown', function (e) {
@@ -5493,7 +5732,6 @@ function GrooveWriter() {
         applyGridVisibility();
         restartPlaybackIfPlaying(false);
       });
-    renderPopupOverlay();
   }
 
   function layerPoint(e) {
@@ -5511,7 +5749,10 @@ function GrooveWriter() {
     var T = layer.parentNode.getBoundingClientRect();
     var S = r.svg.getBoundingClientRect();
     var st = layer.parentNode.scrollTop;
-    var ghost = document.createElement('div');
+    // the layer may be in the sheet's own window: the copy goes in that window
+    var doc = layer.ownerDocument;
+    var getComputedStyle = doc.defaultView.getComputedStyle.bind(doc.defaultView);
+    var ghost = doc.createElement('div');
     ghost.className = 'ben-drag-ghost ben-sheet-ghost';
     ghost.style.width = r.right - r.left + 'px';
     ghost.style.height = r.bottom - r.top + 'px';
@@ -5530,7 +5771,7 @@ function GrooveWriter() {
     copy.style.left = -(r.left - (S.left - T.left)) + 'px';
     copy.style.top = -(r.top - (S.top - T.top + st)) + 'px';
     ghost.appendChild(copy);
-    document.body.appendChild(ghost);
+    doc.body.appendChild(ghost);
     return ghost;
   }
 
@@ -5584,7 +5825,7 @@ function GrooveWriter() {
     } else {
       var pd = (class_sheet_drag = {
         mode: 'press', start: p.bar, sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY, moved: false,
-        touch: e.pointerType === 'touch', shift: e.shiftKey,
+        touch: e.pointerType === 'touch', shift: e.shiftKey, layer: p.layer,
       });
       // touch: an up/down swipe must keep scrolling the page, so holding still a moment picks
       // the bar up (a clear sideways drag picks it up straight away)
@@ -5728,6 +5969,8 @@ function GrooveWriter() {
     // click bar 1 to go back to the start); a loop stops, so playback just runs on from here
     if (range) setLoopRange(null);
     class_play_from = m === 0 ? null : m;
+    // you picked this bar to look at: the editor stops jumping along with playback (Follow turns it on again)
+    if (class_follow_on) setFollow(false);
     var card = document.getElementById('staff-container' + (m + 1));
     if (card) {
       // you're reading the sheet: don't scroll it away to the editor
@@ -5972,7 +6215,7 @@ function GrooveWriter() {
   }
   function openSheetWindow() {
     // reuses the window if it is still open (e.g. after a reload of this page)
-    var w = window.open('', 'drumsheet_sheet', 'width=1000,height=680');
+    var w = window.open('', 'drumsheet_sheet', 'width=1100,height=760');
     if (!w) {
       alert('Your browser blocked the extra window. Allow pop-ups for this site and try again.');
       return false;
@@ -5983,24 +6226,27 @@ function GrooveWriter() {
     d.write(
       '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Drumsheet: sheet music</title><style>' +
         'body{margin:0;background:#fff;color:#0f172a;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}' +
-        '#bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:10px 16px;background:#0f172a;color:#e2e8f0}' +
-        '#bar b{font-size:14px;margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-        '#bar button{font:inherit;font-size:13px;border:1px solid #334155;background:#1e293b;color:#e2e8f0;border-radius:8px;padding:6px 12px;cursor:pointer}' +
-        '#bar button:hover{border-color:#64748b}#bar button.on{background:#7c3aed;border-color:#7c3aed;color:#fff}' +
+        '#bar{position:sticky;top:0;z-index:20;display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 16px;background:#0f172a;color:#e2e8f0}' +
+        '#bar b{font-size:14px;margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40%}' +
+        '#bar button,#bar select{font:inherit;font-size:13px;border:1px solid #334155;background:#1e293b;color:#e2e8f0;border-radius:8px;padding:6px 12px;cursor:pointer}' +
+        '#bar select{padding:6px 8px}' +
+        '#bar button:hover,#bar select:hover{border-color:#64748b}#bar button.on{background:#7c3aed;border-color:#7c3aed;color:#fff}' +
         '#play{min-width:84px}#hint{font-size:12px;color:#94a3b8;white-space:nowrap}' +
-        '#s{position:relative;padding:16px 20px;cursor:pointer}' +
-        '#s svg{display:block;width:100%;height:auto;margin:0 0 6px}' +
+        '#s{position:relative;padding:16px 20px}' +
+        '#m{position:relative}' +
+        '#mc svg{display:block;width:100%;height:auto;margin:0 0 6px}' +
         '.abcr{fill:transparent}.abcr.highlighted{fill:rgba(124,58,237,.25)}' +
-        '#o{position:absolute;inset:0;pointer-events:none}' +
-        '#o div{position:absolute}.cur{width:3px;margin-left:-1px;background:#7c3aed;border-radius:2px}' +
-        '.loop{background:rgba(124,58,237,.08);border-top:2px solid rgba(124,58,237,.5);border-bottom:2px solid rgba(124,58,237,.5)}' +
-        '.hov{background:rgba(15,23,42,.05);border-radius:6px}' +
+        '#o{position:absolute;inset:0;pointer-events:none;z-index:10}' +
+        '#o div{position:absolute}' +
         '#o .ph{left:0;top:0;width:2px;border-radius:1px;background:rgba(50,126,173,.85);box-shadow:0 0 0 2px rgba(50,126,173,.18);will-change:transform}' +
-        '@media (max-width:640px){#hint{display:none}}' +
-        '</style></head><body>' +
-        '<div id="bar"><b id="t">Drumsheet</b><span id="hint">Click a bar to play from there · Shift+click = loop · Space = play/stop</span>' +
-        '<button id="loop" type="button">Loop</button><button id="play" type="button">▶ Play</button></div>' +
-        '<div id="s"><div id="m"></div><div id="o"></div></div></body></html>'
+        '@media (max-width:900px){#hint{display:none}}' +
+        '</style><style id="layercss"></style></head><body>' +
+        '<div id="bar"><b id="t">Drumsheet</b><span id="hint">Click a bar to play from there · Shift+click = loop · Drag a bar to move it · Space = play/stop</span>' +
+        '<select id="bpl" title="Bars per line" aria-label="Bars per line"></select>' +
+        '<button id="follow" type="button"></button>' +
+        '<button id="loop" type="button">Loop</button><button id="play" type="button">▶ Play</button>' +
+        '<button id="back" type="button" title="Put the sheet back in the editor page and close this window">Back in the page</button></div>' +
+        '<div id="s"><div id="m"><div id="mc"></div></div><div id="o"></div></div></body></html>'
     );
     d.close();
     d.getElementById('play').onclick = function () {
@@ -6010,28 +6256,24 @@ function GrooveWriter() {
     d.getElementById('loop').onclick = function () {
       root.toggleSheetLoop();
     };
-    var box = d.getElementById('s');
-    var popBar = function (e) {
-      var B = box.getBoundingClientRect();
-      return barAtPoint(sheetBarRects(d.getElementById('m')), e.clientX - B.left - 20, e.clientY - B.top - 16);
+    d.getElementById('follow').onclick = function () {
+      setFollow(!class_follow_on);
     };
-    box.addEventListener('click', function (e) {
-      if (class_permutation_type != 'none') return;
-      var m = popBar(e);
-      if (m >= 0) sheetBarTap(m, e.shiftKey);
-    });
-    box.addEventListener('mousemove', function (e) {
-      var hv = d.querySelector('#o .hov');
-      if (!hv || class_permutation_type != 'none') return;
-      var r = (box._rects || [])[popBar(e)];
-      if (r) hv.style.cssText = 'left:' + (r.left + 20) + 'px;top:' + (r.top + 16) + 'px;width:' + (r.right - r.left) + 'px;height:' + (r.bottom - r.top) + 'px';
-    });
-    box.addEventListener('mouseleave', function () {
-      var hv = d.querySelector('#o .hov');
-      if (hv) hv.style.cssText = 'display:none';
-    });
+    d.getElementById('back').onclick = function () {
+      setSheetLayout(lastPageLayout());
+    };
+    var bpl = d.getElementById('bpl');
+    bpl.innerHTML = BARS_PER_LINE_OPTIONS;
+    bpl.value = String(getBarsPerLineSetting());
+    bpl.onchange = function () {
+      setBarsPerLine(bpl.value);
+    };
+    // the same gestures as on the sheet in the page: click, shift+click, drag a bar, drag the loop's edges
+    var layer = d.createElement('div');
+    wireSheetLayer(layer);
+    d.getElementById('m').appendChild(layer);
     d.addEventListener('keydown', function (e) {
-      if (e.key === ' ' || e.code === 'Space') {
+      if ((e.key === ' ' || e.code === 'Space') && !/^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName)) {
         e.preventDefault();
         root.myGrooveUtils.startOrStopMIDI_playback();
         updatePopupBar();
@@ -6045,16 +6287,32 @@ function GrooveWriter() {
       // closed by the user: the sheet comes back in the page for now, but the saved choice stays
       // "own window" (next visit shows the "open the sheet window" button again)
       setTimeout(function () {
-        if (!benPopupOpen() && class_sheet_layout == 'window') setSheetLayout('top', true);
+        if (!benPopupOpen() && class_sheet_layout == 'window') setSheetLayout(lastPageLayout(), true);
       }, 300);
     });
     startPopupTick();
     w.focus();
     return true;
   }
+  // the layout the sheet had in the page before it went to its own window
+  function lastPageLayout() {
+    var l = 'top';
+    try {
+      l = localStorage.getItem('benLayoutBeforeWindow') || 'top';
+    } catch (e) {
+      /* ignore */
+    }
+    return SHEET_LAYOUTS.indexOf(l) >= 0 && l != 'window' ? l : 'top';
+  }
   // forNow: change the layout without saving it as the choice for next time
   function setSheetLayout(mode, forNow) {
     if (SHEET_LAYOUTS.indexOf(mode) < 0) mode = 'top';
+    if (mode == 'window' && class_sheet_layout != 'window')
+      try {
+        localStorage.setItem('benLayoutBeforeWindow', class_sheet_layout);
+      } catch (e) {
+        /* ignore */
+      }
     if (mode == 'window') {
       if (!benPopupOpen() && !openSheetWindow()) mode = 'top';
     } else if (benPopupOpen()) {
@@ -6110,7 +6368,7 @@ function GrooveWriter() {
   // copy the sheet into the pop-out window after every redraw (and the playback highlight)
   function mirrorSheetToPopup() {
     if (!benPopupOpen()) return;
-    var box = benPop.document.getElementById('m');
+    var box = benPop.document.getElementById('mc');
     if (!box) return;
     box.innerHTML = Array.prototype.map
       .call(document.querySelectorAll('#svgTarget svg'), function (el) {
@@ -6121,6 +6379,37 @@ function GrooveWriter() {
     var title = document.getElementById('tuneTitle');
     if (t) t.textContent = (title && title.value) || 'Drumsheet';
     renderPopupOverlay();
+  }
+  // the CSS of the sheet's layer (loop, edges, cursor, hover, a bar being moved) for the window: the rules
+  // from this page's style sheets, with the colours they use
+  var class_layer_css = null;
+  function sheetLayerCSS() {
+    if (class_layer_css !== null) return class_layer_css;
+    var out = [];
+    var keep = /ben-sheet|ben-drag-ghost/;
+    var walk = function (rules) {
+      Array.prototype.forEach.call(rules || [], function (r) {
+        if (r.cssRules && r.media) {
+          var inner = [];
+          Array.prototype.forEach.call(r.cssRules, function (x) {
+            if (keep.test(x.selectorText || '')) inner.push(x.cssText);
+          });
+          if (inner.length) out.push('@media ' + r.media.mediaText + '{' + inner.join('') + '}');
+        } else if (keep.test(r.selectorText || '')) {
+          // rules aimed at the page's sheet (#svgTarget …) go for the window's sheet too
+          out.push(r.cssText.replace(/#svgTarget/g, '#m'));
+        }
+      });
+    };
+    Array.prototype.forEach.call(document.styleSheets, function (sh) {
+      try {
+        walk(sh.cssRules);
+      } catch (e) {
+        /* a sheet from another site: not ours */
+      }
+    });
+    class_layer_css = out.join('\n');
+    return class_layer_css;
   }
   // the play-from cursor and the looped bars, drawn on the window's copy of the sheet
   // the window takes the look of the sheet in the page (light / dark theme, colours, highlight)
@@ -6139,18 +6428,24 @@ function GrooveWriter() {
     var dark = html.classList.contains('ben-dark');
     var rootCs = getComputedStyle(html);
     var brand = rootCs.getPropertyValue('--ben-brand').trim() || '#7c3aed';
+    var vars = ['--ben-brand', '--ben-brand-ink', '--ben-accent', '--ben-green', '--ben-surface', '--ben-ink', '--ben-muted', '--ben-line', '--ben-radius', '--ben-ease']
+      .map(function (v) {
+        var val = rootCs.getPropertyValue(v).trim();
+        return val ? v + ':' + val : '';
+      })
+      .filter(Boolean)
+      .join(';');
     var nav = document.getElementById('TopNav');
     var navCs = nav ? getComputedStyle(nav) : null;
     var css =
+      ':root{' + vars + '}' +
       'body{background:' + bg + ';color:' + (dark ? '#e2e8f0' : '#0f172a') + ';font-family:' + getComputedStyle(document.body).fontFamily + '}' +
-      '#s svg{filter:' + (svg ? getComputedStyle(svg).filter : 'none') + '}' +
+      '#mc svg{filter:' + (svg ? getComputedStyle(svg).filter : 'none') + '}' +
       '.abcr.highlighted{fill:' + (dark ? 'rgb(222,104,7)' : rootCs.getPropertyValue('--highlight-color').trim() || brand) +
       ';fill-opacity:' + (dark ? 0.35 : 0.2) + '}' +
-      '.cur{background:' + brand + '}#bar button.on{background:' + brand + ';border-color:' + brand + '}' +
-      '.loop{background:color-mix(in srgb,' + brand + ' 12%,transparent);border-color:color-mix(in srgb,' + brand + ' 55%,transparent)}' +
-      '.hov{background:' + (dark ? 'rgba(255,255,255,.06)' : 'rgba(15,23,42,.05)') + '}' +
+      '#bar button.on{background:' + brand + ';border-color:' + brand + '}' +
       (navCs ? '#bar{background:' + navCs.backgroundColor + ';color:' + navCs.color + ';border-bottom:1px solid ' + (dark ? 'rgba(255,255,255,.08)' : 'rgba(15,23,42,.08)') + '}' : '') +
-      (dark ? '' : '#bar button{background:#fff;color:#0f172a;border-color:#cbd5e1}#bar button.on{color:#fff}#hint{color:#64748b}');
+      (dark ? '.ben-sheet-hover{background:rgba(255,255,255,.06)}' : '#bar button,#bar select{background:#fff;color:#0f172a;border-color:#cbd5e1}#bar button.on{color:#fff}#hint{color:#64748b}');
     var st = d.getElementById('theme');
     if (!st) {
       st = d.createElement('style');
@@ -6158,6 +6453,8 @@ function GrooveWriter() {
       d.head.appendChild(st);
     }
     if (st.textContent !== css) st.textContent = css;
+    var lc = d.getElementById('layercss');
+    if (lc && !lc.textContent) lc.textContent = sheetLayerCSS();
   }
   // light / dark switched in the page: the window follows
   new MutationObserver(function () {
@@ -6168,19 +6465,16 @@ function GrooveWriter() {
     var d = benPop.document;
     popupTheme(d);
     var m = d.getElementById('m');
-    var o = d.getElementById('o');
-    if (!m || !o) return;
-    var html = '<div class="hov" style="display:none"></div>';
+    var layer = m && m.querySelector('.ben-sheet-layer');
+    if (!m || !layer) return;
     var rects = class_permutation_type == 'none' ? sheetBarRects(m) : [];
+    // the playhead (#o) is placed from these too
     d.getElementById('s')._rects = rects;
-    var place = function (r, cls, extra) {
-      return '<div class="' + cls + '" style="left:' + (r.left + 20) + 'px;top:' + (r.top + 16) + 'px;height:' + (r.bottom - r.top) + 'px;' + (extra || '') + '"></div>';
-    };
-    var range = loopRange();
-    if (range)
-      for (var i = range[0]; i <= range[1]; i++) if (rects[i]) html += place(rects[i], 'loop', 'width:' + (rects[i].right - rects[i].left) + 'px');
-    if (class_play_from !== null && rects[class_play_from]) html += place(rects[class_play_from], 'cur');
-    o.innerHTML = html;
+    layer._rects = rects;
+    layer._anchors = {};
+    layer.style.height = m.scrollHeight + 'px';
+    layer.style.display = class_permutation_type == 'none' ? '' : 'none';
+    fillSheetLayer(layer, rects);
     updatePopupBar();
   }
   function updatePopupBar() {
@@ -6189,6 +6483,7 @@ function GrooveWriter() {
     var playing = !!(root.myGrooveUtils.isPlaying && root.myGrooveUtils.isPlaying());
     var p = d.getElementById('play');
     var l = d.getElementById('loop');
+    var f = d.getElementById('follow');
     if (p && p._on !== playing) {
       p._on = playing;
       p.textContent = playing ? '■ Stop' : '▶ Play';
@@ -6199,6 +6494,14 @@ function GrooveWriter() {
       l.className = looping ? 'on' : '';
       l.textContent = looping ? 'Looping' : 'Loop';
     }
+    if (f) {
+      f.className = class_follow_on ? 'on' : '';
+      f.textContent = class_follow_on ? 'Editor follows' : 'Editor stays';
+      f.title = FOLLOW_TITLE[class_follow_on ? 1 : 0];
+      f.setAttribute('aria-pressed', String(class_follow_on));
+    }
+    var b = d.getElementById('bpl');
+    if (b && b.value !== String(getBarsPerLineSetting())) b.value = String(getBarsPerLineSetting());
   }
   // the window's own frame loop: playhead line, note highlight and Play button. It runs on the
   // window's clock, because the page behind it may be covered (and then its frames are paused).
@@ -6276,6 +6579,35 @@ function GrooveWriter() {
       var L = r.svg ? r.svg.getBoundingClientRect() : null;
       if (L && (L.top < 60 || L.bottom > benPop.innerHeight - 10)) r.svg.scrollIntoView({ block: 'center', behavior: 'smooth' });
     }
+  }
+
+  var BARS_PER_LINE_OPTIONS =
+    '<option value="0">Bars/line: auto</option><option value="1">1 bar/line</option>' +
+    '<option value="2">2 bars/line</option><option value="3">3 bars/line</option><option value="4">4 bars/line</option>' +
+    '<option value="6">6 bars/line</option>';
+  function setBarsPerLine(v) {
+    try {
+      localStorage.setItem('benBarsPerLine', String(v));
+    } catch (e) {
+      /* ignore */
+    }
+    var sel = document.getElementById('benBarsPerLine');
+    if (sel) sel.value = String(v);
+    root.refresh_ABC();
+  }
+
+  // Follow: while playing, the editor scrolls along to the bar being played. Clicking a bar on the sheet
+  // means you want to look at / work on that bar: following stops then (the Follow button turns it on again).
+  var class_follow_on = true;
+  var FOLLOW_TITLE = [
+    'The editor stays where it is while playing. Click to let it scroll along to the bar being played.',
+    'While playing, the editor scrolls along to the bar being played. Click to keep it where it is (clicking a bar on the sheet does that too).',
+  ];
+  function setFollow(on) {
+    class_follow_on = !!on;
+    if (on) class_follow_paused = false;
+    updateSheetPin();
+    updatePopupBar();
   }
 
   function getBarsPerLineSetting() {
@@ -6357,20 +6689,13 @@ function GrooveWriter() {
       bpl = document.createElement('select');
       bpl.id = 'benBarsPerLine';
       bpl.title = 'Bars per line in the sheet music';
-      bpl.innerHTML =
-        '<option value="0">Bars/line: auto</option><option value="1">1 bar/line</option>' +
-        '<option value="2">2 bars/line</option><option value="3">3 bars/line</option><option value="4">4 bars/line</option>';
-      bpl.value = String(getBarsPerLineSetting());
+      bpl.innerHTML = BARS_PER_LINE_OPTIONS;
       bpl.onchange = function () {
-        try {
-          localStorage.setItem('benBarsPerLine', bpl.value);
-        } catch (e) {
-          /* ignore */
-        }
-        root.refresh_ABC();
+        setBarsPerLine(bpl.value);
       };
       div.appendChild(bpl);
     }
+    bpl.value = String(getBarsPerLineSetting());
     var lb = document.getElementById('benSheetLoop');
     if (!lb) {
       lb = document.createElement('button');
@@ -6383,6 +6708,22 @@ function GrooveWriter() {
     var looping = !!loopRange();
     lb.className = looping ? 'on' : '';
     lb.innerHTML = '<i class="fa fa-repeat"></i> ' + (looping ? 'Looping' : 'Loop');
+    var fb = document.getElementById('benSheetFollow');
+    if (!fb) {
+      fb = document.createElement('button');
+      fb.id = 'benSheetFollow';
+      fb.type = 'button';
+      fb.onclick = function () {
+        setFollow(!class_follow_on);
+      };
+      div.appendChild(fb);
+    }
+    fb.className = class_follow_on ? 'on' : '';
+    fb.innerHTML = '<i class="fa fa-' + (class_follow_on ? 'crosshairs' : 'thumb-tack') + '"></i> ' + (class_follow_on ? 'Follow' : 'Stay');
+    fb.title = FOLLOW_TITLE[class_follow_on ? 1 : 0];
+    fb.setAttribute('aria-pressed', String(class_follow_on));
+    fb.style.left = lb.offsetLeft + lb.offsetWidth + 6 + 'px';
+    fb.style.top = lb.offsetTop + 'px';
     lb.title = looping
       ? 'Click a bar or drag the loop edges to choose which bars repeat. Click here to stop looping.'
       : 'Repeat bars: starts on the play-from bar, then click another bar or drag the loop edges';
@@ -6434,7 +6775,7 @@ function GrooveWriter() {
     if (class_follow_paused) return;
     var card = document.getElementById('staff-container' + (bar + 1));
     // only move the page to the editor when that doesn't push the sheet you're reading off screen
-    if (card && !sheetReadableInPage()) {
+    if (card && class_follow_on && !sheetReadableInPage()) {
       var C = card.getBoundingClientRect();
       var top = headerBottom() + (class_sheet_pinned ? document.getElementById('sheetMusicDiv').offsetHeight : 0);
       if (C.top < top || C.bottom > window.innerHeight) card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -6821,9 +7162,11 @@ function GrooveWriter() {
             return (
               '<div class="ben-my-item' + (g.id === myOpenId ? ' ben-my-open' : '') + '" data-id="' + escapeHtml(g.id) + '">' +
               '<button class="ben-my-load" title="Open">' + escapeHtml(g.name) +
-              '<small>' + (bars ? bars + (bars == 1 ? ' bar' : ' bars') + ' · ' : '') + d.toLocaleDateString() + '</small></button>' +
-              '<button class="ben-my-ren" title="Rename"><i class="fa fa-pencil"></i></button>' +
-              '<button class="ben-my-del" title="Delete"><i class="fa fa-trash"></i></button></div>'
+              '<small>' + (bars ? bars + (bars == 1 ? ' bar' : ' bars') + ' · ' : '') +
+              // "10 Dec 2026" (the month as a word: 12/10 reads differently in the US and in Europe)
+              d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) + '</small></button>' +
+              '<button class="ben-my-ren" title="Rename" aria-label="Rename ' + escapeHtml(g.name) + '"><i class="fa fa-pencil"></i></button>' +
+              '<button class="ben-my-del" title="Delete" aria-label="Delete ' + escapeHtml(g.name) + '"><i class="fa fa-trash"></i></button></div>'
             );
           })
           .join('');
@@ -6971,9 +7314,13 @@ function GrooveWriter() {
           show(m.UPDATES, true);
         };
         // returning visitors get every update they missed, each under its own date (newest
-        // first; the card scrolls); a first visit only gets the two newest, not the whole history
+        // first; the card scrolls). A first visit gets nothing: news about features you haven't
+        // seen yet would only cover the editor. From now on, newer updates count as news.
+        if (seen() === 0 && m.UPDATES.length) {
+          if (window.parent === window) markSeen(Math.max.apply(null, m.UPDATES.map((u) => u.id)));
+          return;
+        }
         var fresh = m.UPDATES.filter((u) => u.id > seen());
-        if (seen() === 0) fresh = fresh.slice(0, 2);
         // not inside another page (the Drumhof teacher page, the practice app): there it would cover
         // the editor. It isn't marked as seen either, so it still shows on drumsheet.app itself.
         if (fresh.length && window.parent === window)
@@ -7224,6 +7571,7 @@ function GrooveWriter() {
         '<div class="ben-dlg-card"><div class="ben-dlg-title">Sheet details</div>' +
         '<div class="ben-dlg-sub">Optional: shown on top of the printed / downloaded sheet.</div>' +
         '<div class="ben-dlg-fields"></div>' +
+        '<label class="ben-dlg-tempo"><input type="checkbox"> <span></span></label>' +
         '<div class="ben-dlg-buttons"><button class="ben-dlg-cancel">Cancel</button></div></div>';
       document.body.appendChild(dlg);
       dlg.addEventListener('click', function (e) {
@@ -7234,6 +7582,16 @@ function GrooveWriter() {
       };
     }
     if (fields && fields.parentNode !== dlg.querySelector('.ben-dlg-fields')) dlg.querySelector('.ben-dlg-fields').appendChild(fields);
+    var tempoBox = dlg.querySelector('.ben-dlg-tempo input');
+    tempoBox.checked = wantExportTempo();
+    tempoBox.onchange = function () {
+      try {
+        localStorage.setItem('benPrintTempo', tempoBox.checked ? '1' : '0');
+      } catch (e) {
+        /* ignore */
+      }
+    };
+    dlg.querySelector('.ben-dlg-tempo span').innerHTML = 'Tempo above the first bar (&#9833; = ' + root.myGrooveUtils.getTempo() + ')';
     // actionLabel/onGo may be a single action or a list of [label, fn] pairs
     var actions = Array.isArray(actionLabel) ? actionLabel : [[actionLabel, onGo]];
     var box = dlg.querySelector('.ben-dlg-buttons');
@@ -7278,19 +7636,31 @@ function GrooveWriter() {
       setTimeout(function () {
         t.remove();
       }, 400);
-    }, 9000);
+    }, 6000);
+  }
+
+  // the tempo goes above the first bar of a printed / downloaded sheet (unless switched off in the dialog)
+  function wantExportTempo() {
+    try {
+      return localStorage.getItem('benPrintTempo') !== '0';
+    } catch (e) {
+      return true;
+    }
+  }
+  function exportLayout(on) {
+    root._benPrintLayout = on;
+    root.myGrooveUtils.benExportTempo = on && wantExportTempo() ? root.myGrooveUtils.getTempo() : 0;
+    root.refresh_ABC();
   }
 
   function printSheetPortrait() {
-    root._benPrintLayout = true;
-    root.refresh_ABC();
+    exportLayout(true);
     var svgs = Array.prototype.map
       .call(document.querySelectorAll('#svgTarget svg'), function (el) {
         return el.outerHTML;
       })
       .join('\n');
-    root._benPrintLayout = false;
-    root.refresh_ABC();
+    exportLayout(false);
     var title = (document.getElementById('tuneTitle') || {}).value || 'Drumsheet';
     var html =
       '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' +
@@ -7322,7 +7692,7 @@ function GrooveWriter() {
   };
   root.DownloadAnchorClick = function () {
     sheetDetailsDialog([
-      ['PDF', function () { printSheetPortrait(); }],
+      ['PDF (via print)', function () { printSheetPortrait(); }],
       ['PNG image', function () { exportPngImage(); }],
       ['Audio (WAV)', function () { exportAudioWav(); }],
       ['MIDI file', function () { root.MIDISaveAs(); }],
@@ -7330,16 +7700,14 @@ function GrooveWriter() {
     var sub = document.querySelector('#benDetailsDialog .ben-dlg-sub');
     if (sub)
       sub.textContent =
-        'Optional: shown on top of the sheet. PDF opens the print window: choose "Save as PDF". Audio plays the groove 4 times, with the metronome if it is on.';
+        'Optional: shown on top of the sheet. PDF opens the print window: choose "Save as PDF" there. Audio plays the groove 4 times, with the metronome if it is on.';
   };
 
   // Ben: one PNG with all lines of the sheet, on a white background (2 bars per line like print)
   function exportPngImage() {
-    root._benPrintLayout = true;
-    root.refresh_ABC();
+    exportLayout(true);
     var svgs = Array.prototype.slice.call(document.querySelectorAll('#svgTarget svg')).map((el) => el.cloneNode(true));
-    root._benPrintLayout = false;
-    root.refresh_ABC();
+    exportLayout(false);
     var W = 1600;
     var pad = 40;
     var parts = svgs

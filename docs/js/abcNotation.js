@@ -3,17 +3,17 @@
 // triplet / sticking-count helpers that remain in GrooveUtils; the internal
 // helpers below are pure. GrooveUtils delegates its ABC methods here.
 
-import { constant_NUMBER_OF_TOMS } from './constants.js?v=1796901814';
-import { meterFor, usedSlots, addInlineMeter } from './meters.js?v=1796901814';
+import { constant_NUMBER_OF_TOMS } from './constants.js?v=1796912931';
+import { meterFor, usedSlots, addInlineMeter } from './meters.js?v=1796912931';
 import {
   isTripletDivisionFromNotesPerMeasure,
   notesPerMeasureInFullSizeArray,
   scaleNoteArrayToFullSize,
-} from './musicMath.js?v=1796901814';
+} from './musicMath.js?v=1796912931';
 import {
   create_note_mapping_array_for_highlighting,
   convert_sticking_counts_to_actual_counts,
-} from './noteArrays.js?v=1796901814';
+} from './noteArrays.js?v=1796912931';
 
 function moveAccentsOrOtherModifiersOutsideOfGroup(abcNoteStrings, modifier_to_look_for) {
   var found_modifier = false;
@@ -649,6 +649,10 @@ export function get_top_ABC_BoilerPlate(
     fullABC += '%%musicspace 20px\n'; // add some more space
   }
 
+  // Drumsheet: the tempo above the first bar on printed / downloaded sheets (gu.benExportTempo = the BPM, set
+  // only while the sheet for a print or download is made; the sheet on screen has the tempo in the player)
+  if (gu.benExportTempo > 0) fullABC += 'Q:1/4=' + Math.round(gu.benExportTempo) + '\n';
+
   if (renderWidth < 400) renderWidth = 400; // min-width
   if (renderWidth > 3000) renderWidth = 3000; // max-width
   // the width of the music is always 25% bigger than what we pass in.   Go figure.
@@ -800,7 +804,7 @@ export function create_ABC_from_snare_HH_kick_arrays(
  * Build the complete ABC-notation source for a groove.
  *
  * @param {Object} gu  The owning GrooveUtils instance (for note/tab helpers).
- * @param {import('./grooveData.js?v=1796901814').GrooveData} myGrooveData  The groove to render.
+ * @param {import('./grooveData.js?v=1796912931').GrooveData} myGrooveData  The groove to render.
  * @param {number} renderWidth  Target render width in pixels.
  * @returns {string}
  */

@@ -7,7 +7,8 @@ import { HOSTS } from './hostMessages.js';
 // only ever sends to the origins in hostMessages.js (postMessage with another target origin delivers nothing).
 
 function send() {
-  const msg = { type: 'drumsheet-groove', url: location.href, title: document.title };
+  // with a plain "|", also when this page was opened from a shared link that has %7C
+  const msg = { type: 'drumsheet-groove', url: location.href.replace(/%7C/gi, '|'), title: document.title };
   for (const origin of HOSTS) window.parent.postMessage(msg, origin);
 }
 

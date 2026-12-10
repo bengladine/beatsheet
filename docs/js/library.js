@@ -11,7 +11,7 @@
 //   title, desc, level, tags (first 'groove' or 'fill'), author (a first name or empty), uid, shelf, helped,
 //   fit: { easy, right, hard }, reports, created, updated } — the shape Practime's rules accept.
 
-import { hiddenPlayer, previewQuery, previewSvg as drawPreview } from './groovePreview.js?v=1796901814';
+import { hiddenPlayer, previewQuery, previewSvg as drawPreview } from './groovePreview.js?v=1796912931';
 
 export { previewQuery };
 
@@ -257,7 +257,9 @@ function currentQuery() {
   const gw = window.myGrooveWriter;
   return String(
     (gw && gw.currentGrooveQuery && gw.currentGrooveQuery()) || location.search || ''
-  ).replace(/^\?/, '');
+  )
+    .replace(/^\?/, '')
+    .replace(/%7C/gi, '|');
 }
 
 function build() {

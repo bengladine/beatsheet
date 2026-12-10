@@ -58,28 +58,28 @@ describe('GrooveUtils default grooves & note-array scaling', () => {
   });
 
   describe('GetDefaultSnareGroove', () => {
-    // notes_per_grouping = notes_per_measure / timeSigTop. An accented 'O'
+    // notes_per_grouping = notes_per_measure / timeSigTop. A normal snare 'o'
     // is placed at the start of each ODD-numbered grouping (i.e. the
     // classic backbeat on beats 2 and 4 in straight time).
     it('places the backbeat (2 & 4) in 4/4 at 32 notes per measure', () => {
-      expect(gu.GetDefaultSnareGroove(32, 4, 4, 1)).toBe('|--------O---------------O-------|');
+      expect(gu.GetDefaultSnareGroove(32, 4, 4, 1)).toBe('|--------o---------------o-------|');
     });
 
     it('places the backbeat (2 & 4) in 4/4 at 16 notes per measure', () => {
-      expect(gu.GetDefaultSnareGroove(16, 4, 4, 1)).toBe('|----O-------O---|');
+      expect(gu.GetDefaultSnareGroove(16, 4, 4, 1)).toBe('|----o-------o---|');
     });
 
     it('places the backbeat (2 & 4) in 4/4 at 8 notes per measure', () => {
-      expect(gu.GetDefaultSnareGroove(8, 4, 4, 1)).toBe('|--O---O-|');
+      expect(gu.GetDefaultSnareGroove(8, 4, 4, 1)).toBe('|--o---o-|');
     });
 
-    it('places accents on odd beat groups in 6/8 (beats 2, 4, 6)', () => {
-      expect(gu.GetDefaultSnareGroove(6, 6, 8, 1)).toBe('|-O-O-O|');
-      expect(gu.GetDefaultSnareGroove(12, 6, 8, 1)).toBe('|--O---O---O-|');
+    it('places snares on odd beat groups in 6/8 (beats 2, 4, 6)', () => {
+      expect(gu.GetDefaultSnareGroove(6, 6, 8, 1)).toBe('|-o-o-o|');
+      expect(gu.GetDefaultSnareGroove(12, 6, 8, 1)).toBe('|--o---o---o-|');
     });
 
     it('repeats the same pattern across multiple measures', () => {
-      expect(gu.GetDefaultSnareGroove(16, 4, 4, 2)).toBe('|----O-------O---|----O-------O---|');
+      expect(gu.GetDefaultSnareGroove(16, 4, 4, 2)).toBe('|----o-------o---|----o-------o---|');
     });
   });
 

@@ -162,9 +162,14 @@ describe('GrooveWriter url-export (js/groove_writer.js)', () => {
       expect(() => gw.show_FullURLPopup()).not.toThrow();
 
       expect(instances).toHaveLength(0);
-      expect(document.getElementById('fullURLPopup').style.display).toBe('block');
-      expect(document.getElementById('fullURLPopupTextField').value).toContain('TimeSig=4/4');
-      expect(document.getElementById('shortenerCheckbox').checked).toBe(false);
+      // Drumsheet shows its own Share dialog; the | in the link is written as %7C so chat
+      // apps keep the whole link clickable
+      const dlg = document.getElementById('benShareDialog');
+      expect(dlg.style.display).not.toBe('none');
+      const url = dlg.querySelector('.ben-share-url').value;
+      expect(url).toContain('TimeSig=4/4');
+      expect(url).not.toContain('|');
+      expect(url).toContain('%7C');
     });
   });
 

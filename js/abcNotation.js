@@ -649,6 +649,10 @@ export function get_top_ABC_BoilerPlate(
     fullABC += '%%musicspace 20px\n'; // add some more space
   }
 
+  // Drumsheet: the tempo above the first bar on printed / downloaded sheets (gu.benExportTempo = the BPM, set
+  // only while the sheet for a print or download is made; the sheet on screen has the tempo in the player)
+  if (gu.benExportTempo > 0) fullABC += 'Q:1/4=' + Math.round(gu.benExportTempo) + '\n';
+
   if (renderWidth < 400) renderWidth = 400; // min-width
   if (renderWidth > 3000) renderWidth = 3000; // max-width
   // the width of the music is always 25% bigger than what we pass in.   Go figure.

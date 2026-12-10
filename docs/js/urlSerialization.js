@@ -4,10 +4,10 @@
 // getGrooveDataFromUrlString / getUrlStringFromGrooveData methods here, passing
 // its instance flags through the parse function's `config` argument.
 
-import { createGrooveData } from './grooveData.js?v=1796901814';
-import { parseMeters, metersToString } from './meters.js?v=1796901814';
-import { constant_DEFAULT_TEMPO, constant_MAX_MEASURES } from './constants.js?v=1796901814';
-import { parseTimeSigString, calc_notes_per_measure } from './musicMath.js?v=1796901814';
+import { createGrooveData } from './grooveData.js?v=1796912931';
+import { parseMeters, metersToString } from './meters.js?v=1796912931';
+import { constant_DEFAULT_TEMPO, constant_MAX_MEASURES } from './constants.js?v=1796912931';
+import { parseTimeSigString, calc_notes_per_measure } from './musicMath.js?v=1796912931';
 import {
   noteArraysFromURLData,
   tabLineFromAbcNoteArray,
@@ -16,7 +16,7 @@ import {
   GetDefaultSnareGroove,
   GetDefaultKickGroove,
   GetDefaultTomGroove,
-} from './noteArrays.js?v=1796901814';
+} from './noteArrays.js?v=1796912931';
 
 export function getQueryVariableFromString(variable, def_value, my_string) {
   // Tolerate query strings with or without a leading '?'. window.location.search
@@ -28,7 +28,8 @@ export function getQueryVariableFromString(variable, def_value, my_string) {
   for (var i = 0; i < vars.length; i++) {
     var pair = vars[i].split('=');
     if (pair[0].toLowerCase() == variable.toLowerCase()) {
-      return pair[1];
+      // shared links write "|" as %7C (chat apps cut links at a "|"); older links have a plain "|"
+      return pair[1] === undefined ? pair[1] : pair[1].replace(/%7C/gi, '|');
     }
   }
   return def_value;
@@ -40,7 +41,7 @@ export function getQueryVariableFromString(variable, def_value, my_string) {
  * @param {string} encodedURLData  The URL / query string to parse.
  * @param {{debugMode?: (boolean|number), grooveDBAuthoring?: boolean, viewMode?: boolean}} [config]
  *   Instance flags to seed the new GrooveData with (passed by GrooveUtils).
- * @returns {import('./grooveData.js?v=1796901814').GrooveData}
+ * @returns {import('./grooveData.js?v=1796912931').GrooveData}
  */
 export function getGrooveDataFromUrlString(encodedURLData, config = {}) {
   var Stickings_string;
@@ -218,7 +219,7 @@ export function getGrooveDataFromUrlString(encodedURLData, config = {}) {
 /**
  * Serialize a {@link GrooveData} back into an encoded groove URL string.
  *
- * @param {import('./grooveData.js?v=1796901814').GrooveData} myGrooveData  The groove to serialize.
+ * @param {import('./grooveData.js?v=1796912931').GrooveData} myGrooveData  The groove to serialize.
  * @param {string} [url_destination]  Optional base URL to prepend.
  * @returns {string}
  */

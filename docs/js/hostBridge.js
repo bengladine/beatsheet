@@ -1,4 +1,4 @@
-import { HOSTS } from './hostMessages.js?v=1796901814';
+import { HOSTS } from './hostMessages.js?v=1796912931';
 
 // Drumsheet inside another page: the Drumhof teacher page (drumhof.com/huiswerk/leraar.html, "✏️ Drumsheet"
 // tab) and the practice app (practime.app, groove items and homework):
@@ -7,7 +7,8 @@ import { HOSTS } from './hostMessages.js?v=1796901814';
 // only ever sends to the origins in hostMessages.js (postMessage with another target origin delivers nothing).
 
 function send() {
-  const msg = { type: 'drumsheet-groove', url: location.href, title: document.title };
+  // with a plain "|", also when this page was opened from a shared link that has %7C
+  const msg = { type: 'drumsheet-groove', url: location.href.replace(/%7C/gi, '|'), title: document.title };
   for (const origin of HOSTS) window.parent.postMessage(msg, origin);
 }
 

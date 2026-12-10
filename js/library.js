@@ -257,7 +257,9 @@ function currentQuery() {
   const gw = window.myGrooveWriter;
   return String(
     (gw && gw.currentGrooveQuery && gw.currentGrooveQuery()) || location.search || ''
-  ).replace(/^\?/, '');
+  )
+    .replace(/^\?/, '')
+    .replace(/%7C/gi, '|');
 }
 
 function build() {

@@ -36,8 +36,8 @@ import {
   constant_ABC_T3_Normal,
   constant_ABC_T4_Normal,
   constant_NUMBER_OF_TOMS,
-} from './constants.js?v=1796901814';
-import { calc_notes_per_measure, isTripletDivision } from './musicMath.js?v=1796901814';
+} from './constants.js?v=1796912931';
+import { calc_notes_per_measure, isTripletDivision } from './musicMath.js?v=1796912931';
 
 function tablatureToABCNotationPerNote(drumType, tablatureChar) {
   switch (tablatureChar) {
@@ -423,7 +423,8 @@ export function GetDefaultSnareGroove(notes_per_measure, timeSigTop, timeSigBott
   for (i = 0; i < notes_per_measure; i++) {
     // if the note falls on the beginning of a group
     // and the group is odd
-    if (i % notes_per_grouping === 0 && (i / notes_per_grouping) % 2 !== 0) oneMeasureString += 'O';
+    // Drumsheet: a normal snare note (Groove Scribe used an accent 'O'; a beginner's first groove had accents)
+    if (i % notes_per_grouping === 0 && (i / notes_per_grouping) % 2 !== 0) oneMeasureString += 'o';
     else oneMeasureString += '-';
   }
   for (i = 0; i < numMeasures; i++) retString += oneMeasureString;

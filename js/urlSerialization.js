@@ -28,7 +28,8 @@ export function getQueryVariableFromString(variable, def_value, my_string) {
   for (var i = 0; i < vars.length; i++) {
     var pair = vars[i].split('=');
     if (pair[0].toLowerCase() == variable.toLowerCase()) {
-      return pair[1];
+      // shared links write "|" as %7C (chat apps cut links at a "|"); older links have a plain "|"
+      return pair[1] === undefined ? pair[1] : pair[1].replace(/%7C/gi, '|');
     }
   }
   return def_value;

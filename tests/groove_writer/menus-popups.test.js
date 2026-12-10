@@ -195,7 +195,7 @@ describe('anchor openers', () => {
     const dlg = document.getElementById('benDetailsDialog');
     expect(dlg.style.display).toBe('flex');
     expect(Array.from(dlg.querySelectorAll('.ben-dlg-go')).map((b) => b.textContent)).toEqual([
-      'PDF',
+      'PDF (via print)',
       'PNG image',
       'Audio (WAV)',
       'MIDI file',
@@ -429,25 +429,21 @@ describe('permutation menu', () => {
 });
 
 describe('help menu', () => {
-  it('helpMenuPopupClick("help") opens gscribe_help.html in a new tab and focuses it', () => {
-    const win = { focus: vi.fn() };
-    const openSpy = vi.spyOn(window, 'open').mockReturnValue(win);
+  // Drumsheet: Help and About open in a dialog on the page (like the other menus), with a
+  // "new tab" link for whoever wants it there.
+  it.each([
+    ['help', './gscribe_help.html'],
+    ['about', './gscribe_about.html'],
+  ])('helpMenuPopupClick("%s") opens %s in a dialog, not a new tab', (type, src) => {
+    const openSpy = vi.spyOn(window, 'open');
 
-    gw.helpMenuPopupClick('help');
+    gw.helpMenuPopupClick(type);
 
-    expect(openSpy).toHaveBeenCalledWith('./gscribe_help.html', '_blank');
-    expect(win.focus).toHaveBeenCalledTimes(1);
-    openSpy.mockRestore();
-  });
-
-  it('helpMenuPopupClick("about") opens gscribe_about.html in a new tab and focuses it', () => {
-    const win = { focus: vi.fn() };
-    const openSpy = vi.spyOn(window, 'open').mockReturnValue(win);
-
-    gw.helpMenuPopupClick('about');
-
-    expect(openSpy).toHaveBeenCalledWith('./gscribe_about.html', '_blank');
-    expect(win.focus).toHaveBeenCalledTimes(1);
+    const dlg = document.getElementById('benPageDialog');
+    expect(dlg).toBeTruthy();
+    expect(dlg.querySelector('iframe').getAttribute('src')).toBe(src);
+    expect(openSpy).not.toHaveBeenCalled();
+    dlg.remove();
     openSpy.mockRestore();
   });
 

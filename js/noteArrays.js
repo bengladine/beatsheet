@@ -423,7 +423,8 @@ export function GetDefaultSnareGroove(notes_per_measure, timeSigTop, timeSigBott
   for (i = 0; i < notes_per_measure; i++) {
     // if the note falls on the beginning of a group
     // and the group is odd
-    if (i % notes_per_grouping === 0 && (i / notes_per_grouping) % 2 !== 0) oneMeasureString += 'O';
+    // Drumsheet: a normal snare note (Groove Scribe used an accent 'O'; a beginner's first groove had accents)
+    if (i % notes_per_grouping === 0 && (i / notes_per_grouping) % 2 !== 0) oneMeasureString += 'o';
     else oneMeasureString += '-';
   }
   for (i = 0; i < numMeasures; i++) retString += oneMeasureString;

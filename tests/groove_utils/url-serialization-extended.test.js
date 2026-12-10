@@ -410,10 +410,10 @@ describe('GrooveUtils URL serialization (extended)', () => {
       expect(gd.hh_array).toEqual(Array(16).fill('^g'));
     });
 
-    it('defaults S to backbeat accents on beats 2 and 4 of a 4/4 groove', () => {
+    it('defaults S to a normal backbeat on beats 2 and 4 of a 4/4 groove', () => {
       const gd = gu.getGrooveDataFromUrlString('?TimeSig=4/4&Div=16');
-      expect(gd.snare_array[4]).toBe('!accent!c');
-      expect(gd.snare_array[12]).toBe('!accent!c');
+      expect(gd.snare_array[4]).toBe('c');
+      expect(gd.snare_array[12]).toBe('c');
       expect(gd.snare_array.filter((n) => n !== false)).toHaveLength(2);
     });
 

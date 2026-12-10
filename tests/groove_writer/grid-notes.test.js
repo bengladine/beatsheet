@@ -609,8 +609,19 @@ describe('GrooveWriter clickable grid: clearAllNotes', () => {
     expect(gd.hh_array[0]).not.toBe(false);
     expect(gd.sticking_array[0]).not.toBe('""x');
 
+    // Drumsheet: Clear all leaves one empty bar (it rebuilds the grid, which needs this element)
+    const chrome = document.createElement('div');
+    chrome.innerHTML =
+      '<div id="PermutationOptions"></div><textarea id="ABCsource"></textarea><div id="timeSigLabel"></div>' +
+      '<input id="tuneTitle"><input id="tuneAuthor"><input id="tuneComments"><input id="showLegend" type="checkbox">' +
+      '<div id="swingOutput' + gw.myGrooveUtils.grooveUtilsUniqueIndex + '"></div>';
+    document.body.appendChild(chrome);
+    gw.updateCurrentURL = vi.fn();
+    gw.displayNewSVG = vi.fn();
     gw.clearAllNotes();
+    chrome.remove();
 
+    expect(gw.numberOfMeasures()).toBe(1);
     gd = gw.grooveDataFromClickableUI();
     expect(gd.hh_array.every((v) => v === false)).toBe(true);
     expect(gd.snare_array.every((v) => v === false)).toBe(true);
