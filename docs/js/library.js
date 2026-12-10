@@ -11,7 +11,7 @@
 //   title, desc, level, tags (first 'groove' or 'fill'), author (a first name or empty), uid, shelf, helped,
 //   fit: { easy, right, hard }, reports, created, updated } — the shape Practime's rules accept.
 
-import { hiddenPlayer, previewQuery, previewSvg as drawPreview } from './groovePreview.js?v=1796899923';
+import { hiddenPlayer, previewQuery, previewSvg as drawPreview } from './groovePreview.js?v=1796901814';
 
 export { previewQuery };
 
@@ -400,7 +400,7 @@ function render() {
     '</span>';
   body.innerHTML =
     '<div class="ben-lib-intro">Grooves and fills shared by drummers. Load one to play it or make it your own. ' +
-    'Also in <a href="https://practime.app" target="_blank" rel="noopener">Practime</a>.' +
+    'Also in <a href="https://practime.app/en/library/" target="_blank" rel="noopener">Practime</a>, each with its own page to practise it.' +
     (openNow ? '' : ' <b>Only you see this until you open the library in Practime.</b>') +
     '</div>' +
     '<div class="ben-lib-bar">' +

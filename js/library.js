@@ -400,7 +400,7 @@ function render() {
     '</span>';
   body.innerHTML =
     '<div class="ben-lib-intro">Grooves and fills shared by drummers. Load one to play it or make it your own. ' +
-    'Also in <a href="https://practime.app" target="_blank" rel="noopener">Practime</a>.' +
+    'Also in <a href="https://practime.app/en/library/" target="_blank" rel="noopener">Practime</a>, each with its own page to practise it.' +
     (openNow ? '' : ' <b>Only you see this until you open the library in Practime.</b>') +
     '</div>' +
     '<div class="ben-lib-bar">' +
