@@ -11,7 +11,7 @@
 // left keep their own numbers, and Play / drumsheet-bars / drumsheet-play use those numbers too. Hidden bars stay
 // as a small collapsed stub (number + open eye) where they were; tapping it brings them back. A change reloads
 // the player with the new &Hide and tells the host {type: 'drumsheet-hide', hide: [2, 3]} (to keep it).
-import { HOSTS, postToHost } from './hostMessages.js?v=1796912931';
+import { HOSTS, postToHost } from './hostMessages.js?v=1796913877';
 
 const STAFF_H = 24; // abc2svg: 5 staff lines, 6 apart
 const SVG_NS = 'http://www.w3.org/2000/svg';

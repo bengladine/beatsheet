@@ -321,26 +321,36 @@ describe('GrooveWriter clickable grid: grooveDataFromClickableUI', () => {
     gd.toms_array.forEach((tom) => expect(tom).toHaveLength(len));
   });
 
-  it('showStickings/showToms default to false, and sticking_array is only populated when stickings are shown', () => {
+  // Drumsheet: stickings and toms are part of the groove when it has notes in them (the rows
+  // themselves open per bar), so opening empty rows adds nothing to a link.
+  it('showStickings/showToms default to false, and sticking_array is only populated when the groove has stickings', () => {
     let gd = gw.grooveDataFromClickableUI();
     expect(gd.showStickings).toBe(false);
     expect(gd.showToms).toBe(false);
-    expect(gd.sticking_array).toEqual([]); // not collected while hidden
+    expect(gd.sticking_array).toEqual([]); // not collected without stickings
 
-    gw.stickingsShowHide(true, true, true); // force show, don't re-render
+    gw.stickingsShowHide(true, true, true); // open the rows, don't re-render
+    expect(gw.grooveDataFromClickableUI().showStickings).toBe(false);
+    gw.noteLeftClick({ target: {}, preventDefault() {}, stopPropagation() {} }, 'sticking', 1);
+    gw.noteLeftClick({ target: {}, preventDefault() {}, stopPropagation() {} }, 'sticking', 1);
+    gw.noteLeftClick({ target: {}, preventDefault() {}, stopPropagation() {} }, 'sticking', 1);
+    gw.noteLeftClick({ target: {}, preventDefault() {}, stopPropagation() {} }, 'sticking', 1); // R, L, R/L, count
     gd = gw.grooveDataFromClickableUI();
     expect(gd.showStickings).toBe(true);
+    expect(gd.sticking_array[1]).toBe('"count"x');
+    gd.sticking_array[1] = '""x';
     expect(gd.sticking_array).toHaveLength(gw.notesPerMeasure() * gw.numberOfMeasures());
     // Quirk: an "off" sticking reads back as the ABC_STICK_OFF string '""x',
     // NOT boolean false like the other (hh/snare/kick/tom) arrays.
     expect(gd.sticking_array.every((v) => v === '""x')).toBe(true);
   });
 
-  it('showToms toggles the toms_array between all-false placeholders and real (still-off) tom states', () => {
+  it('a tom note turns showToms on; the other (off) toms read back as false', () => {
     gw.showHideToms(true, true, true);
+    gw.noteLeftClick({ target: {}, preventDefault() {}, stopPropagation() {} }, 'tom1', 0);
     const gd = gw.grooveDataFromClickableUI();
     expect(gd.showToms).toBe(true);
-    expect(gd.toms_array[0].every((v) => v === false)).toBe(true); // off tom reads back as false, same as hh/snare/kick
+    expect(gd.toms_array[3].every((v) => v === false)).toBe(true); // off tom reads back as false, same as hh/snare/kick
   });
 });
 
@@ -387,11 +397,13 @@ describe('GrooveWriter clickable grid: noteLeftClick', () => {
 
   it('rotates sticking state off -> right -> left -> both -> count -> off on repeated clicks', () => {
     gw.stickingsShowHide(true, true, true);
-    const cycle = ['"R"x', '"L"x', '"R/L"x', '"count"x', '""x'];
+    const cycle = ['"R"x', '"L"x', '"R/L"x', '"count"x'];
     cycle.forEach((expected) => {
       gw.noteLeftClick(ev, 'sticking', 0);
       expect(gw.grooveDataFromClickableUI().sticking_array[0]).toBe(expected);
     });
+    gw.noteLeftClick(ev, 'sticking', 0); // off again: no stickings left in the groove
+    expect(gw.grooveDataFromClickableUI().showStickings).toBe(false);
   });
 
   it('routes to noteRightClick instead when advanced-edit mode is on', () => {
@@ -499,7 +511,7 @@ describe('GrooveWriter clickable grid: noteOnMouseEnter', () => {
     gw.noteOnMouseEnter({ ctrlKey: true, altKey: false }, 'sticking', 2);
     expect(gw.grooveDataFromClickableUI().sticking_array[2]).toBe('"R"x'); // constant_ABC_STICK_R
     gw.noteOnMouseEnter({ ctrlKey: false, altKey: true }, 'sticking', 2);
-    expect(gw.grooveDataFromClickableUI().sticking_array[2]).toBe('""x'); // constant_ABC_STICK_OFF
+    expect(gw.grooveDataFromClickableUI().showStickings).toBe(false); // the only sticking is off again
   });
 });
 

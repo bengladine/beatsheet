@@ -1751,13 +1751,12 @@ html.ben-dark .ben-lib-prev svg { filter: invert(0.9) hue-rotate(180deg); }
 #benThanks { top: calc(var(--ben-header-h, 96px) + 12px); bottom: auto; }
 @media (max-width: 720px) { #benThanks { top: 12px; bottom: auto; } }
 
-/* phones: big cells (a bar that doesn't fit scrolls sideways in its card) */
+/* phones: tall cells, as wide as the screen allows (each bar fits the width, see fitBarsToScreen) */
 @media (max-width: 720px) {
   .staff-container .hi-hat, .staff-container .snare, .staff-container .kick,
-  .staff-container .tom, .staff-container .sticking { width: 36px; height: 38px; }
-  .staff-container .bg-highlight { width: 36px !important; }
-  .staff-container { scroll-snap-type: x proximity; scroll-padding-left: 44px; }
-  .staff-container .space_between_note_groups { scroll-snap-align: start; }
+  .staff-container .tom, .staff-container .sticking { width: var(--ben-cell-w, 36px); height: 38px; }
+  .staff-container .bg-highlight { width: var(--ben-cell-w, 36px) !important; }
+  .staff-container { overflow-x: hidden; }
 }
 
 /* one-time tip after the first note */
@@ -1813,3 +1812,35 @@ html.ben-dark #benShareDialog .ben-share-url { background: #0f172a; }
 #benSheetFollow.on { color: var(--ben-brand); border-color: color-mix(in srgb, var(--ben-brand) 55%, transparent); }
 @media (max-width: 720px) { #benSheetFollow { height: 28px; } }
 html.ben-popped #benSheetFollow { display: none; }
+
+/* ---- toms / cymbals / stickings per bar (buttons in the bar toolbar) ---- */
+.ben-rows { display: inline-flex; gap: 4px; margin: 0 6px; flex-wrap: nowrap; }
+.ben-row-btn {
+  display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 999px;
+  border: 1px solid var(--ben-line, #444); background: transparent; color: var(--ben-muted, #999);
+  font: inherit; font-size: 12px; cursor: pointer; line-height: 1.4;
+}
+.ben-row-btn:hover { color: var(--ben-ink, #fff); border-color: var(--ben-brand, #8b5cf6); }
+.ben-row-btn.on { background: color-mix(in srgb, var(--ben-brand, #8b5cf6) 22%, transparent); color: var(--ben-ink, #fff); border-color: var(--ben-brand, #8b5cf6); }
+.ben-row-btn.has::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--ben-brand, #8b5cf6); }
+.ben-row-note { max-width: 250px; padding: 8px 10px; font-size: 13px; line-height: 1.35; }
+#clearAllNotesButton.ben-confirm { color: #ef4444; }
+#clearAllNotesButton.ben-confirm .bottomButtonLabel { color: #ef4444; font-weight: 700; }
+@media (max-width: 720px) {
+  .ben-row-btn { padding: 6px 9px; }
+  .ben-row-btn span { display: none; }
+}
+@media (max-width: 720px) {
+  .staff-container .sticking { overflow: hidden; }
+}
+@media (max-width: 720px) {
+  /* no gaps from the spaces between the cells in the page markup (they made bars too wide) */
+  .staff-container .hi-hat-container, .staff-container .snare-container, .staff-container .kick-container,
+  .staff-container .toms-container, .staff-container .stickings-container, .staff-container .background-highlight-container { font-size: 0; }
+  .staff-container .hi-hat, .staff-container .snare, .staff-container .kick,
+  .staff-container .tom, .staff-container .sticking, .staff-container .bg-highlight { font-size: 16px; }
+}
+@media (max-width: 720px) {
+  .staff-container .hi-hat, .staff-container .snare, .staff-container .kick,
+  .staff-container .tom, .staff-container .sticking { margin: 0 1px; }
+}

@@ -163,65 +163,49 @@ describe('addMeasureButtonClick / closeMeasureButtonClick', () => {
   });
 });
 
-describe('showHideToms', () => {
+// Drumsheet: toms, cymbals and stickings open per bar (buttons in each bar's toolbar). The old
+// all-bar switches (showHideToms, stickingsShowHide, …) now open or close the rows in every bar.
+// What a link carries no longer depends on what is open: toms and stickings are saved when the
+// groove has notes in them.
+describe('showHideToms (every bar)', () => {
   beforeEach(async () => {
     document.body.innerHTML = '';
     gw = await newGrooveWriter();
     buildGridDOM(gw, 1);
-    document.body.innerHTML += '<span id="showHideTomsButton"></span>';
     gw.updateCurrentURL = vi.fn();
     gw.displayNewSVG = vi.fn();
   });
 
-  it('is hidden by default', () => {
+  it('is hidden by default, and an empty groove has no toms', () => {
     expect(gw.grooveDataFromClickableUI().showToms).toBe(false);
+    expect(document.querySelector('.toms-container').style.visibility).not.toBe('visible');
   });
 
-  it('toggles visibility when called without force, and updates grooveDataFromClickableUI().showToms', () => {
-    gw.showHideToms(false, false, true); // dontRefreshScreen=true, avoid the render cascade
-    expect(gw.grooveDataFromClickableUI().showToms).toBe(true);
+  it('toggles the rows when called without force; opening alone adds no toms to the groove', () => {
+    gw.showHideToms(false, false, true);
     expect(document.querySelector('.toms-container').style.visibility).toBe('visible');
+    expect(gw.grooveDataFromClickableUI().showToms).toBe(false);
 
     gw.showHideToms(false, false, true);
-    expect(gw.grooveDataFromClickableUI().showToms).toBe(false);
     expect(document.querySelector('.toms-container').style.visibility).toBe('hidden');
   });
 
-  it('forces show/hide when force=true', () => {
+  it('a tom note puts toms in the groove, and keeps its rows open', () => {
     gw.showHideToms(true, true, true);
+    gw.noteLeftClick({ target: {}, preventDefault() {}, stopPropagation() {} }, 'tom1', 0);
     expect(gw.grooveDataFromClickableUI().showToms).toBe(true);
 
     gw.showHideToms(true, false, true);
-    expect(gw.grooveDataFromClickableUI().showToms).toBe(false);
-  });
-
-  // BUG (observed): showHideCSS_ClassVisibility (the helper showHideToms uses
-  // for the ".toms-container"/".tom-label" classes) has no `return` statement,
-  // so it always yields `undefined`. showHideToms treats that as falsy, so it
-  // always takes the "hide" branch when updating the button's class list --
-  // the button's "ClickToHide" class is never added, regardless of whether
-  // toms are actually shown or hidden. This does not affect the toms rows
-  // themselves (their visibility is set directly inside the loop before the
-  // missing return), only the button's own CSS-class bookkeeping.
-  it('never adds "ClickToHide" to showHideTomsButton, even when toms are shown (missing return in showHideCSS_ClassVisibility)', () => {
-    const btn = document.getElementById('showHideTomsButton');
-    expect(btn.className).not.toContain('ClickToHide');
-
-    gw.showHideToms(true, true, true); // force show
-    expect(gw.grooveDataFromClickableUI().showToms).toBe(true); // toms are genuinely shown...
-    expect(btn.className).not.toContain('ClickToHide'); // ...but the button class never updates
+    expect(document.querySelector('.toms-container').style.visibility).toBe('visible');
   });
 });
 
-describe('stickingsShowHide / stickingsShowHideToggle', () => {
+describe('stickingsShowHide / stickingsShowHideToggle (every bar)', () => {
   beforeEach(async () => {
     document.body.innerHTML = '';
     gw = await newGrooveWriter();
     buildGridDOM(gw, 1);
-    // stickingsShowHideToggle calls stickingsShowHide with dontRefreshScreen=false,
-    // which runs the full updateSheetMusic() pipeline -- needs #ABCsource.
-    document.body.innerHTML +=
-      '<span id="stickingsButton"></span><textarea id="ABCsource"></textarea>';
+    document.body.innerHTML += '<textarea id="ABCsource"></textarea>';
     gw.updateCurrentURL = vi.fn();
     gw.displayNewSVG = vi.fn();
   });
@@ -231,36 +215,48 @@ describe('stickingsShowHide / stickingsShowHideToggle', () => {
     expect(document.querySelector('.stickings-container').style.display).not.toBe('block');
   });
 
-  it('stickingsShowHide forces show/hide and reflects in grooveDataFromClickableUI().showStickings', () => {
+  it('stickingsShowHide forces the rows open/closed', () => {
     gw.stickingsShowHide(true, true, true);
-    expect(gw.grooveDataFromClickableUI().showStickings).toBe(true);
     expect(document.querySelector('.stickings-container').style.display).toBe('block');
 
     gw.stickingsShowHide(true, false, true);
-    expect(gw.grooveDataFromClickableUI().showStickings).toBe(false);
+    expect(document.querySelector('.stickings-container').style.display).toBe('none');
   });
 
-  it('stickingsShowHideToggle flips the current state each call', () => {
-    expect(gw.grooveDataFromClickableUI().showStickings).toBe(false);
+  it('stickingsShowHideToggle flips the rows each call', () => {
+    gw.stickingsShowHideToggle();
+    expect(document.querySelector('.stickings-container').style.display).toBe('block');
 
     gw.stickingsShowHideToggle();
-    expect(gw.grooveDataFromClickableUI().showStickings).toBe(true);
-
-    gw.stickingsShowHideToggle();
-    expect(gw.grooveDataFromClickableUI().showStickings).toBe(false);
+    expect(document.querySelector('.stickings-container').style.display).toBe('none');
   });
 
-  // Unlike showHideToms's button (see the sibling describe block above),
-  // stickingsShowHide's helper (showHideCSS_ClassDisplay) DOES return its
-  // computed on/off state, so the button's class list tracks reality here.
-  it('adds "ClickToHide" to stickingsButton when shown, removes it when hidden', () => {
-    const btn = document.getElementById('stickingsButton');
-
+  it('a sticking puts stickings in the groove', () => {
     gw.stickingsShowHide(true, true, true);
-    expect(btn.className).toContain('ClickToHide');
+    gw.noteLeftClick({ target: {}, preventDefault() {}, stopPropagation() {} }, 'sticking', 0);
+    expect(gw.grooveDataFromClickableUI().showStickings).toBe(true);
+  });
+});
 
-    gw.stickingsShowHide(true, false, true);
-    expect(btn.className).not.toContain('ClickToHide');
+describe('toggleBarRows (one bar)', () => {
+  beforeEach(async () => {
+    document.body.innerHTML = '';
+    gw = await newGrooveWriter();
+    buildMeasureFixture(gw, 1);
+    gw.updateCurrentURL = vi.fn();
+    gw.displayNewSVG = vi.fn();
+    gw.addBar('empty');
+  });
+
+  it('opens the rows in that bar only', () => {
+    gw.toggleBarRows(1, 'toms');
+    const bar1 = document.getElementById('staff-container1');
+    const bar2 = document.getElementById('staff-container2');
+    expect(bar1.querySelector('.toms-container').style.visibility).not.toBe('visible');
+    expect(bar2.querySelector('.toms-container').style.visibility).toBe('visible');
+
+    gw.toggleBarRows(1, 'toms');
+    expect(bar2.querySelector('.toms-container').style.visibility).toBe('hidden');
   });
 });
 
