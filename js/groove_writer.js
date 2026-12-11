@@ -6894,6 +6894,8 @@ function GrooveWriter() {
     }
     // the playhead line
     var pos = timelinePosition(pct);
+    // the editor follows on this window's clock too: the page's own frames stop while this window covers it
+    if (pos) followPlayingBar(pos.bar);
     var rects = s._rects || [];
     if (!s._layer || s._layer._rects !== rects) s._layer = { parentNode: m, _rects: rects, _anchors: {} };
     var entry = pos && class_play_timeline.find((t) => t.bar === pos.bar);
