@@ -136,6 +136,9 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
 .labels { position: sticky; left: 0; z-index: 3; flex: none; width: var(--label-w); background: var(--surface); display: flex; flex-direction: column; box-shadow: 6px 0 8px -8px rgba(0,0,0,.5); }
 .labels div { height: var(--row-h); display: flex; align-items: center; padding-left: 8px; font-weight: 600; font-size: 12px; white-space: nowrap; }
 .labels .cnt { height: 20px; }
+.labels .rowname { all: unset; cursor: pointer; display: flex; align-items: center; gap: 2px; height: 100%; width: 100%; font: inherit; color: inherit; }
+.labels .rowname::after { content: ''; border: 3px solid transparent; border-top-color: var(--muted); margin-top: 3px; }
+.labels .muted .rowname { color: var(--muted); text-decoration: line-through; }
 .labels .l-sk { font-size: 10px; letter-spacing: -0.01em; padding-left: 5px; }
 .labels .hdr { height: 24px; }
 .bargroup { display: flex; flex-direction: column; flex: none; }
@@ -168,8 +171,9 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
 #beatMenu .bm-note { font-size: 11px; color: var(--muted); margin-top: 6px; }
 #beatMenu .bm-row { flex-wrap: wrap; }
 #beatMenu button:disabled { opacity: .35; }
-#beatMenu .bm-list { display: flex; flex-direction: column; gap: 3px; min-width: 190px; }
-#beatMenu .bm-list button { text-align: left; padding: 9px 10px; font-size: 13px; }
+#beatMenu .bm-list { display: flex; flex-direction: column; gap: 3px; min-width: 210px; max-height: 60vh; overflow-y: auto; }
+#beatMenu hr { border: none; border-top: 1px solid var(--line); margin: 3px 0; width: 100%; }
+#beatMenu .bm-list button { text-align: left; padding: 7px 10px; font-size: 13px; }
 #beatMenu button.danger { color: var(--danger); }
 .barmenu { margin-left: 4px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); border-radius: 6px; padding: 0 7px; font: 700 13px/16px inherit; font-family: inherit; }
 #beatMenu button.on { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); }
@@ -360,7 +364,7 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
     hh: [null, ['Hi-hat', 'x', ''], ['Hi-hat open', 'o', 'o'], ['Hi-hat accent', 'X', '>'], ['Cowbell', 'm', 'cb'], ['Click', 'n', '•'], ['Click accent', 'N', '•>']],
     cr: [null, ['Crash', 'c', ''], ['Crash 2', 'C', '2'], ['Stacker / china', 's', 'st']],
     rd: [null, ['Ride', 'r', ''], ['Ride bell', 'b', 'bell']],
-    sn: [null, ['Snare', 'o', ''], ['Snare accent', 'O', '>'], ['Ghost note', 'g', '( )'], ['Cross stick', 'x', 'x'], ['Buzz stroke', 'b', 'z'], ['Flam', 'f', 'fl']],
+    sn: [null, ['Snare', 'o', ''], ['Snare accent', 'O', '>'], ['Ghost note', 'g', '( )'], ['Cross stick', 'x', 'x'], ['Buzz stroke', 'b', 'z'], ['Flam', 'f', 'fl'], ['Drag', 'd', 'dr']],
     kk: [null, ['Kick', 'o', ''], ['Hi-hat foot', 'x', 'hh'], ['Kick & hi-hat foot', 'X', '+hh']],
     t1: [null, ['Tom 1', 'x', '']], t2: [null, ['Tom 2', 'x', '']], t3: [null, ['Tom 3', 'x', '']], t4: [null, ['Tom 4', 'x', '']],
     sk: [null, ['Right', 'R', 'R'], ['Left', 'L', 'L'], ['R/L (both)', 'B', 'R/L'], ['Count', 'c', 'c']],
@@ -480,7 +484,7 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
   }
   function labelsHTML(withHdr, rows) {
     return '<div class="labels">' + (withHdr ? '<div class="hdr"></div>' : '') + '<div class="cnt"></div>' +
-      rows.map(function (r) { return '<div class="l-' + r.k + '">' + r.name + '</div>'; }).join('') + '</div>';
+      rows.map(function (r) { return '<div class="l-' + r.k + (muted[r.k] ? ' muted' : '') + '"><button type="button" class="rowname" data-r="' + r.k + '" title="Fill, convert, clear or mute this row">' + r.name + '</button></div>'; }).join('') + '</div>';
   }
   function edgesHTML() {
     return '<div class="edge l hide"><button type="button" aria-label="Back">&#8249;</button></div>' +
@@ -644,7 +648,14 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
     return '';
   }
   function regrid(list, level, what) {
-    var snap = snapshot(), count = { moved: 0, merged: 0 }, skipped = 0;
+    var snap = snapshot(), count = { moved: 0, merged: 0 }, skipped = 0, other = 0;
+    var inList = {};
+    list.forEach(function (it) { inList[it[0] + ':' + it[1]] = 1; });
+    // the real editor can't keep 32nds and triplets/sextuplets in one groove: the other kind becomes 16ths
+    var clashWith = level === '32' ? ['8t', '16t'] : level === '8t' || level === '16t' ? ['32'] : [];
+    if (clashWith.length) bars.forEach(function (b, bi) {
+      for (var bt = 0; bt < nBeats(b); bt++) if (!inList[bi + ':' + bt] && clashWith.indexOf(levelOf(b.dv[bt], b.ts[1])) >= 0) { b.dv[bt] = dFor('16', b.ts[1]); snapBeat(b, bt, count); other++; }
+    });
     list.forEach(function (it) {
       var b = bars[it[0]], d = dFor(level, b.ts[1]);
       if (!d) { skipped++; return; }
@@ -653,7 +664,7 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
     });
     renderAll();
     if (list.length && list.length < 13) showBeat(list[0][0], list[0][1]);
-    toast(what + ': ' + LEVEL_NAME[level].toLowerCase() + notesMsg(count) + (skipped ? ' · x/8 bars keep their grid' : ''), 'Undo', function () { restore(snap); });
+    toast(what + ': ' + LEVEL_NAME[level].toLowerCase() + (other ? ' · ' + other + ' other beat' + (other > 1 ? 's' : '') + ' to 16ths (32nds and triplets can’t mix)' : '') + notesMsg(count) + (skipped ? ' · x/8 bars keep their grid' : ''), 'Undo', function () { restore(snap); });
   }
   function allBeats(filter) {
     var list = [];
@@ -661,8 +672,6 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
     return list;
   }
   function setGrid(level) {
-    var c = clash(level);
-    if (c) { toast(LEVEL_NAME[level] + ': ' + c.toLowerCase(), '', null); renderEditor(); return; }
     lvl = level;
     regrid(allBeats(), level, 'Whole groove');
   }
@@ -718,7 +727,7 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
     var allowed = b.ts[1] === 4 ? LEVELS : ['8', '16', '32'];
     return '<div class="bm-t">' + label + '</div><div class="bm-row">' + allowed.map(function (l) {
       var why = clash(l, skip);
-      return '<button type="button" class="' + (l === cur ? 'on' : '') + '" data-fn="' + fn + '" data-l="' + l + '"' + (why ? ' disabled title="' + why + '"' : '') + '>' + LEVEL_NAME[l] + '</button>';
+      return '<button type="button" class="' + (l === cur ? 'on' : '') + '" data-fn="' + fn + '" data-l="' + l + '"' + (why ? ' title="' + why + ': those beats become 16ths"' : '') + '>' + LEVEL_NAME[l] + (why ? ' *' : '') + '</button>';
     }).join('') + '</div>';
   }
   function beatMenu(btn) {
@@ -746,7 +755,7 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
       setMeter(every ? bars.map(function (x, i) { return i; }) : [bi], ts);
     });
   }
-  function outside(e) { var m = $('beatMenu'); if (m && !m.contains(e.target) && !e.target.closest('.bnum, .tsbtn, .barmenu')) closeBeatMenu(); }
+  function outside(e) { var m = $('beatMenu'); if (m && !m.contains(e.target) && !e.target.closest('.bnum, .tsbtn, .barmenu, .rowname')) closeBeatMenu(); }
   function closeBeatMenu() { var m = $('beatMenu'); if (m) m.remove(); document.removeEventListener('pointerdown', outside, true); }
 
   // ----- tapping, swiping, edge buttons, mini-map -----
@@ -762,6 +771,8 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
       setNote(p, r === 'sk' ? (b[r][s] + 1) % 3 : b[r][s] ? 0 : 1);
       return;
     }
+    var rn = e.target.closest('.rowname');
+    if (rn) { if ($('beatMenu')) closeBeatMenu(); else rowMenu(rn); return; }
     var bm = e.target.closest('.barmenu');
     if (bm) { if ($('beatMenu')) closeBeatMenu(); else barMenu(bm); return; }
     var gb = e.target.closest('.tools .rowbtn[data-grp]');
@@ -825,6 +836,84 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
     clearTimeout(holdT);
     if (!$('beatMenu')) noteMenu(p);
   });
+
+  var muted = {};
+  // the beat grid must have a place at p: if not, the beat gets a finer grid that has it
+  function ensurePlace(b, p, count) {
+    var u = U(b), bt = Math.floor(p / u), cw = u / b.dv[bt], off = p - bt * u;
+    if (off % cw === 0) return;
+    var gcd = function (a, c) { return c ? gcd(c, a % c) : a; };
+    var nd = u / gcd(cw, off), ok = b.ts[1] === 4 ? [1, 2, 3, 4, 6, 8] : [1, 2, 4];
+    if (ok.indexOf(nd) < 0) nd = u / gcd(u, off);
+    b.dv[bt] = nd;
+    snapBeat(b, bt, count);
+  }
+  function placesOf(b) { var out = []; for (var bt = 0; bt < nBeats(b); bt++) out = out.concat(cellsOf(b, bt)); return out; }
+  // fill a row every `step` places (24 = a quarter note); val(p) gives the state
+  function fillRow(b, r, step, val, count) {
+    b[r].fill(0);
+    for (var p = 0; p < barLen(b); p += step) { ensurePlace(b, p, count); var v = val ? val(p) : 1; if (v) b[r][p] = v; }
+  }
+  function rowActions(r) {
+    var A = [];
+    var add = function (label, fn, sep) { A.push({ label: label, fn: fn, sep: sep }); };
+    var conv = function (v) { return function (b) { b[r] = b[r].map(function (x) { return x ? v : 0; }); }; };
+    var allOn = function (v) { return function (b) { placesOf(b).forEach(function (p) { b[r][p] = v; }); }; };
+    var name = ROWS.filter(function (x) { return x.k === r; })[0].name;
+    var clear = function () { add('Clear ' + name.toLowerCase(), function (b) { b[r].fill(0); }, A.length > 0); };
+    if (r !== 'hh') clear();
+    if (r === 'sk') {
+      add('Alternate R / L', function (b) { placesOf(b).forEach(function (p, i) { b.sk[p] = i % 2 ? 2 : 1; }); });
+      add('All R', allOn(1)); add('All L', allOn(2)); add('Count', allOn(4));
+    } else if (r === 'sn') {
+      add('All accented', allOn(2)); add('All normal', allOn(1)); add('All ghosts', allOn(3));
+      [[1, 'Normal'], [2, 'Accent'], [3, 'Ghost'], [6, 'Flam'], [7, 'Drag'], [4, 'Cross stick'], [5, 'Buzz']].forEach(function (c, i) { add('→ convert to ' + c[1], conv(c[0]), i === 0); });
+    } else if (r === 'kk') {
+      add('All kicks on', allOn(1));
+      [[1, 'Kick'], [2, 'Hi-hat foot'], [3, 'Kick + hi-hat foot']].forEach(function (c, i) { add('→ convert to ' + c[1], conv(c[0]), i === 0); });
+      var foot = function (want) { return function (b, count) { for (var p = 0; p < barLen(b); p += 12) { if ((p % 24 === 0) !== want) continue; ensurePlace(b, p, count); b.kk[p] = b.kk[p] === 1 || b.kk[p] === 3 ? 3 : 2; } }; };
+      add('Hi-hat foot on the numbers', foot(true), true); add('Hi-hat foot on the &s', foot(false));
+    } else if (r === 'hh') {
+      add('Quarter notes (on the beat)', function (b, c) { fillRow(b, 'hh', 24, null, c); });
+      add('8th notes', function (b, c) { fillRow(b, 'hh', 12, null, c); });
+      add('16th notes', function (b, c) { fillRow(b, 'hh', 6, null, c); });
+      add('8th-note triplets', function (b, c) { if (b.ts[1] === 4) fillRow(b, 'hh', 8, null, c); });
+      add('Off-beats (only the &s)', function (b, c) { fillRow(b, 'hh', 12, function (p) { return p % 24 ? 1 : 0; }, c); });
+      add('8ths, accent on the beat', function (b, c) { fillRow(b, 'hh', 12, function (p) { return p % 24 ? 1 : 3; }, c); });
+      add('8ths, open on the &s (disco)', function (b, c) { fillRow(b, 'hh', 12, function (p) { return p % 24 ? 2 : 1; }, c); });
+      add('8ths, open on the last &', function (b, c) { fillRow(b, 'hh', 12, function (p) { return p === barLen(b) - 12 ? 2 : 1; }, c); });
+      clear();
+      add('All hi-hats on', allOn(1));
+      [[1, 'Normal'], [3, 'Accent'], [2, 'Open']].forEach(function (c, i) { add('→ convert to ' + c[1], conv(c[0]), i === 0); });
+      var move = function (to, v) { return function (b) { b.hh.forEach(function (x, p) { if (x) { b[to][p] = v; b.hh[p] = 0; } }); showGrp.cym = true; }; };
+      add('→ convert to Ride', move('rd', 1)); add('→ convert to Ride bell', move('rd', 2)); add('→ convert to Crash', move('cr', 1));
+    } else {
+      add('All ' + name + ' on', allOn(1));
+      STATES[r].forEach(function (st, v) { if (v && STATES[r].length > 2) add('→ convert to ' + st[0], conv(v), v === 1); });
+    }
+    add(muted[r] ? 'Unmute ' + name.toLowerCase() + ' sound' : 'Mute ' + name.toLowerCase() + ' sound', 'mute', true);
+    return A;
+  }
+  function rowMenu(btn) {
+    var r = btn.dataset.r, card = btn.closest('.card');
+    var bi = card ? +card.dataset.bar : selBar, every = false;
+    var acts = rowActions(r);
+    var html = function () {
+      return '<div class="bm-t">' + ROWS.filter(function (x) { return x.k === r; })[0].name + '</div>' +
+        '<div class="bm-seg"><button type="button" data-keep="1" data-to="bar" class="' + (every ? '' : 'on') + '">Bar ' + (bi + 1) + '</button><button type="button" data-keep="1" data-to="all" class="' + (every ? 'on' : '') + '">Every bar</button></div>' +
+        '<div class="bm-list">' + acts.map(function (a, i) { return (a.sep ? '<hr>' : '') + '<button type="button" data-i="' + i + '">' + a.label.replace(/&/g, '&amp;') + '</button>'; }).join('') + '</div>';
+    };
+    popMenu(btn, html(), function (o, m) {
+      if (o.dataset.to) { every = o.dataset.to === 'all'; m.innerHTML = html(); return; }
+      var a = acts[+o.dataset.i];
+      if (a.fn === 'mute') { muted[r] = !muted[r]; renderEditor(); return; }
+      var snap = snapshot(), count = { moved: 0, merged: 0 };
+      var list = every ? bars.map(function (x, i) { return i; }) : [bi];
+      list.forEach(function (i) { a.fn(bars[i], count); });
+      renderAll();
+      toast((every ? 'Every bar' : 'Bar ' + (bi + 1)) + ': ' + a.label.replace(/^→ /, '') + notesMsg(count), 'Undo', function () { restore(snap); });
+    });
+  }
 
   // a bar's own menu: duplicate, insert, clear, delete
   function barMenu(btn) {
@@ -1099,6 +1188,7 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
             else g += head(y);
             if (key === 'sn' && v === 3) g += '<text class="svg-num" text-anchor="middle" x="' + (x - 8) + '" y="' + (y + 3) + '">(</text><text class="svg-num" text-anchor="middle" x="' + (x + 8) + '" y="' + (y + 3) + '">)</text>';
             if (key === 'sn' && v === 5) g += '<path class="svg-x" d="M' + (x + 1) + ' ' + (y - 12) + 'l5 -3m-5 6l5 -3"/>'; // buzz: marks on the stem
+            if (key === 'sn' && v === 7) g += [14, 8].map(function (dx) { return '<ellipse class="svg-note" cx="' + (x - dx) + '" cy="' + (y - 2) + '" rx="2.4" ry="1.8"/>'; }).join('') + '<line class="svg-bar" x1="' + (x - 15) + '" x2="' + (x - 6) + '" y1="' + (y - 13) + '" y2="' + (y - 13) + '"/>'; // drag: two grace notes
             if (key === 'sn' && v === 6) g += '<ellipse class="svg-note" cx="' + (x - 9) + '" cy="' + (y - 2) + '" rx="2.6" ry="2" /><line class="svg-bar" x1="' + (x - 7) + '" x2="' + (x - 7) + '" y1="' + (y - 2) + '" y2="' + (y - 14) + '"/>'; // flam: a grace note
             if ((key === 'sn' && v === 2) || (key === 'hh' && (v === 3 || v === 6))) g += above('&gt;');
             if (key === 'hh' && v === 2) g += '<circle class="svg-x" cx="' + x + '" cy="' + (yStem - 10) + '" r="2.5"/>'; // open hi-hat
@@ -1325,6 +1415,7 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
     if (r === 'sn' && v === 3) return noise(t, 'bandpass', 1800, 0.08, 0.18);
     if (r === 'sn' && v === 4) return noise(t, 'bandpass', 3500, 0.03, 0.8);
     if (r === 'sn' && v === 5) return noise(t, 'bandpass', 2200, 0.4, 0.35);
+    if (r === 'sn' && v === 7) { [0.05, 0.025].forEach(function (d) { if (t - d > ac.currentTime) noise(t - d, 'bandpass', 1800, 0.05, 0.25); }); return noise(t, 'bandpass', 1800, 0.16, 0.7); }
     if (r === 'sn' && v === 6) { noise(t - 0.025 > ac.currentTime ? t - 0.025 : t, 'bandpass', 1800, 0.08, 0.3); return noise(t, 'bandpass', 1800, 0.16, 0.7); }
     if (r === 'kk' && v >= 2) { noise(t, 'highpass', 6000, 0.04, 0.3); if (v === 2) return; }
     var g = ac.createGain();
@@ -1361,7 +1452,7 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
   function schedule() {
     while (startT + nextStep * stepDur() < ac.currentTime + 0.12) {
       var t = startT + nextStep * stepDur(), at = locate(nextStep), b = bars[at.bar];
-      if (b) KEYS.forEach(function (k) { if (b[k][at.p] && k !== 'sk') hit(k, t, b[k][at.p]); });
+      if (b) KEYS.forEach(function (k) { if (b[k][at.p] && k !== 'sk' && !muted[k]) hit(k, t, b[k][at.p]); });
       nextStep++;
     }
   }
