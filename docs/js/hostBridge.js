@@ -1,4 +1,4 @@
-import { HOSTS } from './hostMessages.js?v=1797088237';
+import { HOSTS } from './hostMessages.js?v=1797090919';
 
 // Drumsheet inside another page: the Drumhof teacher page (drumhof.com/huiswerk/leraar.html, "✏️ Drumsheet"
 // tab) and the practice app (practime.app, groove items and homework):
