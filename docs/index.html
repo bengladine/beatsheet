@@ -93,6 +93,8 @@
 		<link rel="icon" sizes="192x192" href="images/beatsheet-icon-192.png">
 		<link rel="icon" sizes="96x96" href="images/beatsheet-icon-96.png">
 		<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+		<link rel="manifest" href="manifest.webmanifest">
+		<meta name="apple-mobile-web-app-title" content="Drumsheet">
 
 		<meta property="og:description" content="Free online drum notation editor: write grooves, hear them, loop bars, mixed meters, triplets, 4 toms and ride."/>
 		<meta property="og:site_name" content="Drumsheet"/>
@@ -108,10 +110,10 @@
 
 
 		<link rel="stylesheet" type="text/css" href="font-awesome/4.7.0/css/font-awesome.min.css">
-	    <link rel="stylesheet" type="text/css" href="css/groove_writer_orange.css?v=1797118397">
-		<link rel="stylesheet" type="text/css" href="css/groove_display_orange.css?v=1797118397">
-		<link rel="stylesheet" type="text/css" href="css/groove_ben_modern.css?v=1797118397">
-		<link rel="stylesheet" type="text/css" href="css/phone_view.css?v=1797118397">
+	    <link rel="stylesheet" type="text/css" href="css/groove_writer_orange.css?v=1797118716">
+		<link rel="stylesheet" type="text/css" href="css/groove_display_orange.css?v=1797118716">
+		<link rel="stylesheet" type="text/css" href="css/groove_ben_modern.css?v=1797118716">
+		<link rel="stylesheet" type="text/css" href="css/phone_view.css?v=1797118716">
 
 		<!--   Other peoples JS libraries    -->
 		<!-- <script src="./MIDI.js/js/MIDI/MIDI.JS.min.js" type="text/javascript"></script> -->
@@ -220,6 +222,7 @@
 					<span class="rightButtons" id="benMyGroovesBtn" title="My grooves: save and open your own grooves (Ctrl+S)" onclick="myGrooveWriter.showMyGrooves();"><i class="fa fa-star"></i> My grooves</span>
 					<span class="rightButtons" id="benLibraryBtn" title="Library: grooves and fills shared by drummers" onclick="window.benOpenLibrary && window.benOpenLibrary();"><i class="fa fa-book"></i> Library</span>
 					<span class="rightButtons" id="groovesAnchor" onclick="myGrooveWriter.groovesAnchorClick(event);"><i class="fa fa-bars"></i> Grooves</span>
+					<span class="rightButtons" id="benInstallBtn" style="display:none" title="Install Drumsheet as an app on this computer or phone" onclick="window.benInstallApp && window.benInstallApp();"><i class="fa fa-download"></i> Install app</span>
 					<span class="rightButtons" id="helpAnchor" onclick="myGrooveWriter.helpAnchorClick(event);"><i class="fa fa-bars"></i> Help</span>
 				</span>
 			</div>
@@ -612,7 +615,7 @@
 
 
 		<!-- App entry point: ES module that boots the app and runs page-load init. -->
-		<script type="module" src="js/main.js?v=1797118397"></script>
+		<script type="module" src="js/main.js?v=1797118716"></script>
 
 
 	</div>

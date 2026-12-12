@@ -1512,7 +1512,7 @@ html.ben-pads .hi-hat .hh_crash2 sup { font-size: 8px; top: -3px; }
 .ben-my-del:hover { color: #dc2626 !important; }
 .ben-my-foot { margin-top: 14px; }
 html.ben-dark .ben-my-card { background: var(--ben-tint-menu, #1b2536); }
-@media (max-width: 1280px) { #benMyGroovesBtn, #benLibraryBtn { font-size: 0; } #benMyGroovesBtn i, #benLibraryBtn i { font-size: 16px; } }
+@media (max-width: 1280px) { #benMyGroovesBtn, #benLibraryBtn, #benInstallBtn { font-size: 0; } #benMyGroovesBtn i, #benLibraryBtn i, #benInstallBtn i { font-size: 16px; } }
 /* My grooves: account bar */
 .ben-my-account { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0 12px; font-size: 13px; color: var(--ben-muted); }
 .ben-my-account button { font: inherit; font-size: 13px; border-radius: 8px; padding: 6px 10px; cursor: pointer; border: 1px solid var(--ben-line); background: transparent; color: var(--ben-ink); }
@@ -2079,3 +2079,15 @@ html.ben-dark #bottomButtonRow #clearAllNotesButton { color: #f87171; }
   .ben-bar-controls .ben-tools .ben-tool-move { display: inline-flex !important; }
 }
 #benMoveMenu { position: fixed; z-index: 3000; }
+/* ---- Install app: how to install, where the browser has no install question of its own ---- */
+#benInstallHelp { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center;
+  padding: 16px; background: rgba(15, 23, 42, 0.45); }
+#benInstallHelp .ben-ih-card { max-width: 420px; width: 100%; background: var(--ben-surface); color: var(--ben-ink);
+  border: 1px solid var(--ben-line); border-radius: var(--ben-radius); box-shadow: 0 12px 40px rgba(15, 23, 42, 0.3);
+  padding: 20px 22px 16px; font-size: 15px; line-height: 1.5; overflow: hidden; }
+#benInstallHelp .ben-ih-title { font-weight: 700; font-size: 17px; margin-bottom: 8px; }
+#benInstallHelp .ben-ih-title .fa { color: var(--ben-brand, var(--ben-accent)); margin-right: 4px; }
+#benInstallHelp p { margin: 0 0 10px; }
+#benInstallHelp .ben-ih-note { color: var(--ben-muted); font-size: 13px; }
+#benInstallHelp .ben-ih-ok { float: right; min-width: 80px; min-height: 36px; font: inherit; font-weight: 600; border: none;
+  border-radius: 9px; cursor: pointer; background: var(--ben-brand, var(--ben-accent)); color: var(--ben-brand-ink, #fff); }

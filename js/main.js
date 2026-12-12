@@ -13,6 +13,7 @@ import { grooves } from './grooves.js';
 import './hostBridge.js';
 import { setupPhoneMenu } from './phoneMenu.js';
 import { setupPhoneView } from './phoneViewBridge.js';
+import { setupInstallApp } from './installApp.js';
 
 // Inline HTML handlers (onclick="myGrooveWriter.…") and other consumers still
 // reference these as globals, so expose them on window.
@@ -36,6 +37,7 @@ window.addEventListener('benaccount', () => {
   import('./suggestions.js').then((m) => m.updateBadge());
 });
 setupPhoneMenu();
+setupInstallApp();
 const utils = myGrooveWriter.myGrooveUtils;
 
 // Conditional stylesheets (previously injected via document.write in <head>).
