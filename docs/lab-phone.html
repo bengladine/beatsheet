@@ -168,6 +168,10 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
 #beatMenu .bm-note { font-size: 11px; color: var(--muted); margin-top: 6px; }
 #beatMenu .bm-row { flex-wrap: wrap; }
 #beatMenu button:disabled { opacity: .35; }
+#beatMenu .bm-list { display: flex; flex-direction: column; gap: 3px; min-width: 190px; }
+#beatMenu .bm-list button { text-align: left; padding: 9px 10px; font-size: 13px; }
+#beatMenu button.danger { color: var(--danger); }
+.barmenu { margin-left: 4px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); border-radius: 6px; padding: 0 7px; font: 700 13px/16px inherit; font-family: inherit; }
 #beatMenu button.on { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); }
 .step .p { height: var(--row-h); display: grid; place-items: center; }
 .step .p i { width: min(26px, calc(var(--cell) - 4px)); height: min(26px, calc(var(--row-h) - 6px)); border-radius: 7px; background: var(--pad-off); display: block; transition: background .1s, transform .08s; }
@@ -177,9 +181,13 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
 .step .p.sn.on i { background: var(--pad-sn); }
 .step .p.kk.on i { background: var(--pad-kick); }
 .step .p.cr.on i { background: var(--pad-rd); border-radius: 50%; box-shadow: inset 0 0 0 3px var(--pad-hh); }
-.step .p.sk i { background: transparent; border: 1px dashed var(--line); display: grid; place-items: center; font-weight: 800; font-size: 13px; font-style: normal; }
+.step .p.sk i { color: var(--muted); background: transparent; border: 1px dashed var(--line); display: grid; place-items: center; font-weight: 800; font-size: 13px; font-style: normal; }
 .step .p.sk.on i { border: none; background: color-mix(in srgb, #2484c0 22%, transparent); color: #2484c0; }
 .step .p.sk.on.left i { background: color-mix(in srgb, #e0598b 22%, transparent); color: #e0598b; }
+.step .p { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.step .p i { display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: 10px; line-height: 1; color: var(--brand-ink); overflow: hidden; }
+.step .p.sn.gnote i { background: color-mix(in srgb, var(--pad-sn) 40%, var(--pad-off)); color: var(--ink); }
+.step .p.kk.foot i { background: var(--pad-hh); }
 .step .p.t1.on i, .step .p.t2.on i, .step .p.t3.on i, .step .p.t4.on i { background: var(--pad-tom); }
 
 /* the "there is more this way" cues: next beat peeking in, a fade and a big chevron at the edge */
@@ -343,10 +351,22 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
     { k: 't2', name: 'Tom 2', grp: 'toms' },
     { k: 'sn', name: 'Snare' },
     { k: 't3', name: 'Tom 3', grp: 'toms' },
-    { k: 't4', name: 'Floor', grp: 'toms' },
+    { k: 't4', name: 'Tom 4', grp: 'toms' },
     { k: 'kk', name: 'Kick' },
   ];
   var KEYS = ROWS.map(function (r) { return r.k; });
+  // every note state of the real editor: [name, letter in the link, mark on the pad]
+  var STATES = {
+    hh: [null, ['Hi-hat', 'x', ''], ['Hi-hat open', 'o', 'o'], ['Hi-hat accent', 'X', '>'], ['Cowbell', 'm', 'cb'], ['Click', 'n', '•'], ['Click accent', 'N', '•>']],
+    cr: [null, ['Crash', 'c', ''], ['Crash 2', 'C', '2'], ['Stacker / china', 's', 'st']],
+    rd: [null, ['Ride', 'r', ''], ['Ride bell', 'b', 'bell']],
+    sn: [null, ['Snare', 'o', ''], ['Snare accent', 'O', '>'], ['Ghost note', 'g', '( )'], ['Cross stick', 'x', 'x'], ['Buzz stroke', 'b', 'z'], ['Flam', 'f', 'fl']],
+    kk: [null, ['Kick', 'o', ''], ['Hi-hat foot', 'x', 'hh'], ['Kick & hi-hat foot', 'X', '+hh']],
+    t1: [null, ['Tom 1', 'x', '']], t2: [null, ['Tom 2', 'x', '']], t3: [null, ['Tom 3', 'x', '']], t4: [null, ['Tom 4', 'x', '']],
+    sk: [null, ['Right', 'R', 'R'], ['Left', 'L', 'L'], ['R/L (both)', 'B', 'R/L'], ['Count', 'c', 'c']],
+  };
+  function mark(k, v) { return v && STATES[k][v] ? STATES[k][v][2] : ''; }
+  function stateClass(k, v) { return k === 'sn' && v === 3 ? ' gnote' : k === 'kk' && v === 2 ? ' foot' : k === 'sk' && v === 2 ? ' left' : ''; }
   // Grid levels, named like the real editor ('4' quarters ... '32' 32nds, '8t' triplets, '16t' sextuplets)
   var LEVELS = ['4', '8', '16', '32', '8t', '16t'];
   var LEVEL_NAME = { 4: 'Quarters', 8: '8ths', 16: '16ths', 32: '32nds', '8t': 'Triplets', '16t': 'Sextuplets' };
@@ -446,7 +466,7 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
           '<button type="button" class="c b bnum" data-bar="' + bi + '" data-bt="' + bt + '" title="Grid for this beat">' + (bt + 1) + '</button>');
         rows.forEach(function (r) {
           var v = b[r.k][s];
-          h += '<div class="p ' + r.k + (v ? ' on' : '') + (r.k === 'sk' && v === 2 ? ' left' : '') + '" data-r="' + r.k + '"><i>' + (r.k === 'sk' && v ? (v === 1 ? 'R' : 'L') : '') + '</i></div>';
+          h += '<div class="p ' + r.k + (v ? ' on' : '') + stateClass(r.k, v) + '" data-r="' + r.k + '"><i>' + mark(r.k, v) + '</i></div>';
         });
         h += '</div>';
       });
@@ -454,7 +474,10 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
     }
     return h + '</div>';
   }
-  function tsBtn(b, bi) { return '<button type="button" class="tsbtn" data-bar="' + bi + '" title="Time signature of this bar">' + b.ts[0] + '/' + b.ts[1] + '</button>'; }
+  function tsBtn(b, bi) {
+    return '<button type="button" class="tsbtn" data-bar="' + bi + '" title="Time signature of this bar">' + b.ts[0] + '/' + b.ts[1] + '</button>' +
+      '<button type="button" class="barmenu" data-bar="' + bi + '" aria-label="Bar ' + (bi + 1) + ' menu" title="Duplicate, insert, clear, delete">&#8943;</button>';
+  }
   function labelsHTML(withHdr, rows) {
     return '<div class="labels">' + (withHdr ? '<div class="hdr"></div>' : '') + '<div class="cnt"></div>' +
       rows.map(function (r) { return '<div class="l-' + r.k + '">' + r.name + '</div>'; }).join('') + '</div>';
@@ -723,7 +746,7 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
       setMeter(every ? bars.map(function (x, i) { return i; }) : [bi], ts);
     });
   }
-  function outside(e) { var m = $('beatMenu'); if (m && !m.contains(e.target) && !e.target.closest('.bnum, .tsbtn')) closeBeatMenu(); }
+  function outside(e) { var m = $('beatMenu'); if (m && !m.contains(e.target) && !e.target.closest('.bnum, .tsbtn, .barmenu')) closeBeatMenu(); }
   function closeBeatMenu() { var m = $('beatMenu'); if (m) m.remove(); document.removeEventListener('pointerdown', outside, true); }
 
   // ----- tapping, swiping, edge buttons, mini-map -----
@@ -735,19 +758,12 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
     var p = e.target.closest('.p');
     if (p) {
       var st = p.parentNode, b = bars[+st.dataset.bar], r = p.dataset.r, s = +st.dataset.s;
-      if (r === 'sk') {
-        b[r][s] = (b[r][s] + 1) % 3;
-        p.querySelector('i').textContent = b[r][s] === 1 ? 'R' : b[r][s] === 2 ? 'L' : '';
-        p.classList.toggle('left', b[r][s] === 2);
-      } else b[r][s] = b[r][s] ? 0 : 1;
-      p.classList.toggle('on', !!b[r][s]);
-      if (b[r][s] && r !== 'sk') hit(r, ac && ac.currentTime);
-      editor.querySelectorAll('.map').forEach(updateMapNotes);
-      editor.querySelectorAll('.tools .rowbtn[data-grp]').forEach(function (bt) { bt.classList.toggle('has', hasGrp(bt.dataset.grp)); });
-      renderSheet();
-      setSel(+st.dataset.bar, false);
+      if (holdFired) { holdFired = false; return; }
+      setNote(p, r === 'sk' ? (b[r][s] + 1) % 3 : b[r][s] ? 0 : 1);
       return;
     }
+    var bm = e.target.closest('.barmenu');
+    if (bm) { if ($('beatMenu')) closeBeatMenu(); else barMenu(bm); return; }
     var gb = e.target.closest('.tools .rowbtn[data-grp]');
     if (gb) {
       var g = gb.dataset.grp;
@@ -771,6 +787,62 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
       setSel(bars.length - 1, true);
     }
   });
+  // put a state on a pad, redraw what depends on it
+  function setNote(p, v) {
+    var st = p.parentNode, bi = +st.dataset.bar, b = bars[bi], r = p.dataset.r, s = +st.dataset.s;
+    b[r][s] = v;
+    p.className = 'p ' + r + (v ? ' on' : '') + stateClass(r, v);
+    p.querySelector('i').textContent = mark(r, v);
+    if (v && r !== 'sk') { ensureAudio(); hit(r, ac.currentTime, v); }
+    editor.querySelectorAll('.map').forEach(updateMapNotes);
+    editor.querySelectorAll('.tools .rowbtn[data-grp]').forEach(function (bt) { bt.classList.toggle('has', hasGrp(bt.dataset.grp)); });
+    renderSheet();
+    setSel(bi, false);
+  }
+  var WORD_AT = function (b, s) { var u = U(b), bt = Math.floor(s / u), k = Math.round((s % u) / (u / b.dv[bt])); return k ? WORDS[b.dv[bt]][k - 1] : String(bt + 1); };
+  function noteMenu(p) {
+    var st = p.parentNode, bi = +st.dataset.bar, b = bars[bi], r = p.dataset.r, s = +st.dataset.s, cur = b[r][s];
+    var list = STATES[r];
+    var html = '<div class="bm-t">' + ROWS.filter(function (x) { return x.k === r; })[0].name + ' · bar ' + (bi + 1) + ', “' + WORD_AT(b, s) + '”</div><div class="bm-list">' +
+      list.map(function (it, v) { return '<button type="button" data-v="' + v + '" class="' + (v === cur ? 'on' : '') + '">' + (v ? it[0] : 'Off') + '</button>'; }).join('') + '</div>';
+    popMenu(p, html, function (o) { setNote(p, +o.dataset.v); });
+  }
+  var holdT = 0, holdFired = false, holdAt = null;
+  editor.addEventListener('pointerdown', function (e) {
+    var p = e.target.closest('.p');
+    if (!p) return;
+    holdAt = { x: e.clientX, y: e.clientY };
+    clearTimeout(holdT);
+    holdT = setTimeout(function () { holdFired = true; if (navigator.vibrate) navigator.vibrate(12); noteMenu(p); }, 430);
+  });
+  editor.addEventListener('pointermove', function (e) { if (holdAt && Math.hypot(e.clientX - holdAt.x, e.clientY - holdAt.y) > 8) { clearTimeout(holdT); holdAt = null; } });
+  ['pointerup', 'pointercancel'].forEach(function (ev) { editor.addEventListener(ev, function () { clearTimeout(holdT); holdAt = null; }); });
+  editor.addEventListener('scroll', function () { clearTimeout(holdT); }, true);
+  editor.addEventListener('contextmenu', function (e) {
+    var p = e.target.closest('.p');
+    if (!p) return;
+    e.preventDefault();
+    clearTimeout(holdT);
+    if (!$('beatMenu')) noteMenu(p);
+  });
+
+  // a bar's own menu: duplicate, insert, clear, delete
+  function barMenu(btn) {
+    var bi = +btn.dataset.bar;
+    var html = '<div class="bm-t">Bar ' + (bi + 1) + '</div><div class="bm-list">' +
+      '<button type="button" data-a="dup">Duplicate bar</button><button type="button" data-a="ins">Insert empty bar after</button>' +
+      '<button type="button" data-a="clr">Clear notes in this bar</button><button type="button" data-a="del" class="danger"' + (bars.length < 2 ? ' disabled' : '') + '>Delete bar</button></div>';
+    popMenu(btn, html, function (o) {
+      var snap = snapshot(), a = o.dataset.a, b = bars[bi], msg;
+      if (a === 'dup') { bars.splice(bi + 1, 0, JSON.parse(JSON.stringify(b))); msg = 'Bar ' + (bi + 1) + ' duplicated'; selBar = bi + 1; }
+      if (a === 'ins') { bars.splice(bi + 1, 0, emptyBar(b.ts)); bars[bi + 1].dv = b.dv.slice(); msg = 'Empty bar added after bar ' + (bi + 1); selBar = bi + 1; }
+      if (a === 'clr') { KEYS.forEach(function (k) { b[k].fill(0); }); msg = 'Bar ' + (bi + 1) + ' cleared'; }
+      if (a === 'del') { bars.splice(bi, 1); msg = 'Bar ' + (bi + 1) + ' deleted'; selBar = Math.min(bi, bars.length - 1); }
+      renderAll();
+      showBar(selBar, false);
+      toast(msg, 'Undo', function () { restore(snap); });
+    });
+  }
   function pageWidth(sc) {
     var beat = sc.querySelector('.beat');
     var bw = beat ? beat.offsetWidth : 140;
@@ -1006,13 +1078,30 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
         nbm = Math.max(nbm, beams(bt));
         cellsOf(b, bt).forEach(function (s) {
           var x = sx(s), low = null;
-          if (b.sk[s]) g += '<text class="svg-num" text-anchor="middle" x="' + x + '" y="' + (top + 4 * sp + 14) + '">' + (b.sk[s] === 1 ? 'R' : 'L') + '</text>';
+          if (b.sk[s]) g += '<text class="svg-num" style="font-size:8px" text-anchor="middle" x="' + x + '" y="' + (top + 4 * sp + 14) + '">' + mark('sk', b.sk[s]) + '</text>';
           KEYS.forEach(function (key) {
             if (!b[key][s] || key === 'sk') return;
             if (key === 'cr') g += '<line class="svg-staff" x1="' + (x - 6) + '" x2="' + (x + 6) + '" y1="' + (top - sp) + '" y2="' + (top - sp) + '"/>';
-            var y = Y[key];
-            if (X[key]) g += '<path class="svg-x" d="M' + (x - 3) + ' ' + (y - 3) + 'l6 6m0 -6l-6 6"/>';
-            else g += '<ellipse class="svg-note" cx="' + x + '" cy="' + y + '" rx="4" ry="3" transform="rotate(-20 ' + x + ' ' + y + ')"/>';
+            var v = b[key][s], y = Y[key];
+            var xh = function (yy) { return '<path class="svg-x" d="M' + (x - 3) + ' ' + (yy - 3) + 'l6 6m0 -6l-6 6"/>'; };
+            var head = function (yy) { return '<ellipse class="svg-note" cx="' + x + '" cy="' + yy + '" rx="4" ry="3" transform="rotate(-20 ' + x + ' ' + yy + ')"/>'; };
+            var above = function (t) { return '<text class="svg-tup" text-anchor="middle" x="' + x + '" y="' + (yStem - 4 - (key === 'sn' ? 0 : 8)) + '">' + t + '</text>'; };
+            if (key === 'kk') {
+              if (v !== 2) g += head(y);
+              if (v >= 2) { g += xh(top + 4.5 * sp); y = Math.max(v === 3 ? y : 0, top + 4.5 * sp); }
+            } else if (key === 'rd' && v === 2) g += '<path class="svg-note" d="M' + x + ' ' + (y - 4) + 'l4 4l-4 4l-4 -4z"/>'; // ride bell: a diamond
+            else if (key === 'hh' && v === 4) g += '<path class="svg-x" d="M' + (x - 4) + ' ' + (y + 3) + 'l4 -7l4 7z"/>'; // cowbell: a triangle
+            else if (key === 'hh' && v >= 5) g += '<circle class="svg-note" cx="' + x + '" cy="' + y + '" r="3"/>'; // click
+            else if (key === 'cr' && v === 3) g += xh(y) + '<circle class="svg-x" cx="' + x + '" cy="' + y + '" r="5"/>'; // stacker
+            else if (key === 'cr' && v === 2) g += xh(y - sp);
+            else if (key === 'sn' && v === 4) g += xh(y) + '<circle class="svg-x" cx="' + x + '" cy="' + y + '" r="5"/>'; // cross stick
+            else if (X[key]) g += xh(y);
+            else g += head(y);
+            if (key === 'sn' && v === 3) g += '<text class="svg-num" text-anchor="middle" x="' + (x - 8) + '" y="' + (y + 3) + '">(</text><text class="svg-num" text-anchor="middle" x="' + (x + 8) + '" y="' + (y + 3) + '">)</text>';
+            if (key === 'sn' && v === 5) g += '<path class="svg-x" d="M' + (x + 1) + ' ' + (y - 12) + 'l5 -3m-5 6l5 -3"/>'; // buzz: marks on the stem
+            if (key === 'sn' && v === 6) g += '<ellipse class="svg-note" cx="' + (x - 9) + '" cy="' + (y - 2) + '" rx="2.6" ry="2" /><line class="svg-bar" x1="' + (x - 7) + '" x2="' + (x - 7) + '" y1="' + (y - 2) + '" y2="' + (y - 14) + '"/>'; // flam: a grace note
+            if ((key === 'sn' && v === 2) || (key === 'hh' && (v === 3 || v === 6))) g += above('&gt;');
+            if (key === 'hh' && v === 2) g += '<circle class="svg-x" cx="' + x + '" cy="' + (yStem - 10) + '" r="2.5"/>'; // open hi-hat
             if (low === null || y > low) low = y;
           });
           if (low !== null) {
@@ -1138,12 +1227,13 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
     var base = same ? meters[0] : [Math.ceil(maxQ - 1e-9), 4];
     var n = Math.round(((L * 4) / base[1]) * base[0]); // slots in a bar of the base meter
     var places = function (b, fn) { var o = ''; for (var j = 0; j < n; j++) { var p = j * st; o += p < barLen(b) ? fn(b, p) : '-'; } return o; };
-    var row = function (key, on) { return '|' + bars.map(function (b) { return places(b, function (b, p) { return b[key][p] ? on : '-'; }); }).join('|') + '|'; };
-    var H = '|' + bars.map(function (b) { return places(b, function (b, s) { return b.cr[s] ? 'c' : b.rd[s] ? 'r' : b.hh[s] ? 'x' : '-'; }); }).join('|') + '|';
-    var q = 'TimeSig=' + base.join('/') + '&Div=' + 4 * L + '&Tempo=' + bpm + '&Measures=' + bars.length + '&H=' + H + '&S=' + row('sn', 'O') + '&K=' + row('kk', 'o');
-    ['t1', 't2', 't3', 't4'].forEach(function (k, i) { if (bars.some(function (b) { return b[k].some(Boolean); })) q += '&T' + (i + 1) + '=' + row(k, 'x'); });
+    var ch = function (key, v) { return v ? STATES[key][v][1] : '-'; };
+    var row = function (key) { return '|' + bars.map(function (b) { return places(b, function (b, p) { return ch(key, b[key][p]); }); }).join('|') + '|'; };
+    var H = '|' + bars.map(function (b) { return places(b, function (b, s) { return b.cr[s] ? ch('cr', b.cr[s]) : b.rd[s] ? ch('rd', b.rd[s]) : ch('hh', b.hh[s]); }); }).join('|') + '|';
+    var q = 'TimeSig=' + base.join('/') + '&Div=' + 4 * L + '&Tempo=' + bpm + '&Measures=' + bars.length + '&H=' + H + '&S=' + row('sn') + '&K=' + row('kk');
+    ['t1', 't2', 't3', 't4'].forEach(function (k, i) { if (bars.some(function (b) { return b[k].some(Boolean); })) q += '&T' + (i + 1) + '=' + row(k); });
     if (bars.some(function (b) { return b.sk.some(Boolean); }))
-      q += '&Stickings=|' + bars.map(function (b) { return places(b, function (b, p) { var v = b.sk[p]; return v === 1 ? 'R' : v === 2 ? 'L' : '-'; }); }).join('|') + '|';
+      q += '&Stickings=' + row('sk');
     if (!same) q += '&Meters=' + meters.map(function (t) { return t.join('/'); }).join(',');
     if (n0 && bars.every(function (b) { return b.ts[1] === 4; })) q += '&Grid=' + bars.map(function (b) { return b.dv.map(function (d) { return levelOf(d, 4); }).join('.'); }).join(',');
     if (title()) q += '&Title=' + encodeURIComponent(title());
@@ -1209,9 +1299,34 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
     if (ac.state === 'suspended') ac.resume();
   }
   var TOM_HZ = { t1: 220, t2: 170, t3: 130, t4: 95 };
-  function hit(r, t) {
+  function tone(t, f, len, gain, type) {
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + len + 0.02);
+  }
+  function noise(t, type, freq, len, gain) {
+    var n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    n.buffer = noiseBuf; f.type = type; f.frequency.value = freq;
+    g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
+    n.connect(f); f.connect(g); g.connect(ac.destination); n.start(t); n.stop(t + len + 0.02);
+  }
+  function hit(r, t, v) {
     if (!ac) return;
     t = t || ac.currentTime;
+    v = v || 1;
+    if (r === 'hh' && v === 2) return noise(t, 'highpass', 6500, 0.35, 0.35);
+    if (r === 'hh' && v === 3) return noise(t, 'highpass', 7000, 0.07, 0.6);
+    if (r === 'hh' && v === 4) { tone(t, 560, 0.25, 0.25, 'square'); return tone(t, 845, 0.25, 0.18, 'square'); }
+    if (r === 'hh' && v >= 5) return tone(t, v === 6 ? 1500 : 1000, 0.05, 0.4);
+    if (r === 'rd' && v === 2) { tone(t, 2400, 0.5, 0.12); return noise(t, 'highpass', 6000, 0.3, 0.1); }
+    if (r === 'cr' && v === 3) return noise(t, 'bandpass', 3000, 0.5, 0.45);
+    if (r === 'sn' && v === 2) return noise(t, 'bandpass', 1800, 0.18, 1);
+    if (r === 'sn' && v === 3) return noise(t, 'bandpass', 1800, 0.08, 0.18);
+    if (r === 'sn' && v === 4) return noise(t, 'bandpass', 3500, 0.03, 0.8);
+    if (r === 'sn' && v === 5) return noise(t, 'bandpass', 2200, 0.4, 0.35);
+    if (r === 'sn' && v === 6) { noise(t - 0.025 > ac.currentTime ? t - 0.025 : t, 'bandpass', 1800, 0.08, 0.3); return noise(t, 'bandpass', 1800, 0.16, 0.7); }
+    if (r === 'kk' && v >= 2) { noise(t, 'highpass', 6000, 0.04, 0.3); if (v === 2) return; }
     var g = ac.createGain();
     g.connect(ac.destination);
     if (r === 'kk' || TOM_HZ[r]) {
@@ -1246,7 +1361,7 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
   function schedule() {
     while (startT + nextStep * stepDur() < ac.currentTime + 0.12) {
       var t = startT + nextStep * stepDur(), at = locate(nextStep), b = bars[at.bar];
-      if (b) KEYS.forEach(function (k) { if (b[k][at.p] && k !== 'sk') hit(k, t); });
+      if (b) KEYS.forEach(function (k) { if (b[k][at.p] && k !== 'sk') hit(k, t, b[k][at.p]); });
       nextStep++;
     }
   }

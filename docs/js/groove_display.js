@@ -27,8 +27,8 @@
 // GrooveUtils comes from its ES module. The MIDI.js / abc2svg / jsmidgen
 // libraries and CSS are still injected at load time (below) so this file remains
 // a drop-in embed: a page only needs <script type="module" src="groove_display.js">.
-import { GrooveUtils } from './groove_utils.js?v=1797090919';
-import { hiddenBars, pickBars, setupBarSelect } from './barSelect.js?v=1797090919';
+import { GrooveUtils } from './groove_utils.js?v=1797091177';
+import { hiddenBars, pickBars, setupBarSelect } from './barSelect.js?v=1797091177';
 
 // GrooveDisplay class.   The only one in this file.
 // singleton
