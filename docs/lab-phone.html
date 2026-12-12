@@ -88,6 +88,16 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
 .tools select { height: 32px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface); padding: 0 6px; font-weight: 600; font-size: 13px; }
 .tools .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--brand); display: none; }
 .tools .btn.has .dot { display: inline-block; }
+.strip-card .tools, .tools-card .tools { padding: 0 8px 6px; flex-wrap: nowrap; }
+.tools-card { padding-top: 8px; margin-bottom: 10px; }
+.tools select { flex: none; }
+.rowbtns { display: flex; gap: 4px; margin-left: auto; min-width: 0; }
+.rowbtn { position: relative; height: 32px; min-width: 38px; padding: 0 8px; border-radius: 9px; border: 1px solid var(--line); background: transparent; color: var(--muted);
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px; font-weight: 600; font-size: 12px; }
+.rowbtn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.rowbtn.on { border-color: var(--brand); color: var(--brand); background: var(--brand-soft); }
+.rowbtn.has::after { content: ''; position: absolute; top: 3px; right: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--brand); }
+@media (max-width: 400px) { .rowbtn span { display: none; } }
 .card { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; margin-bottom: 10px; scroll-snap-align: start; scroll-margin-top: 8px; overflow: hidden; }
 .card.cur { border-color: color-mix(in srgb, var(--brand) 55%, var(--line)); }
 .card.lift { box-shadow: 0 14px 40px rgba(0,0,0,.45); z-index: 5; position: relative; border-color: var(--brand); }
@@ -117,6 +127,7 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
 .labels { position: sticky; left: 0; z-index: 3; flex: none; width: var(--label-w); background: var(--surface); display: flex; flex-direction: column; box-shadow: 6px 0 8px -8px rgba(0,0,0,.5); }
 .labels div { height: var(--row-h); display: flex; align-items: center; padding-left: 8px; font-weight: 600; font-size: 12px; white-space: nowrap; }
 .labels .cnt { height: 20px; }
+.labels .l-sk { font-size: 10px; letter-spacing: -0.01em; padding-left: 5px; }
 .labels .hdr { height: 24px; }
 .bargroup { display: flex; flex-direction: column; flex: none; }
 .bargroup + .bargroup { border-left: 2px solid var(--line); margin-left: 4px; padding-left: 4px; }
@@ -130,12 +141,16 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
 .step .c { height: 20px; text-align: center; font-size: 11px; color: var(--muted); line-height: 20px; overflow: hidden; }
 .step .c.b { color: var(--ink); font-weight: 800; }
 .step .p { height: var(--row-h); display: grid; place-items: center; }
-.step .p i { width: min(26px, calc(var(--cell) - 4px)); height: 26px; border-radius: 7px; background: var(--pad-off); display: block; transition: background .1s, transform .08s; }
+.step .p i { width: min(26px, calc(var(--cell) - 4px)); height: min(26px, calc(var(--row-h) - 6px)); border-radius: 7px; background: var(--pad-off); display: block; transition: background .1s, transform .08s; }
 .step .p:active i { transform: scale(0.9); }
 .step .p.hh.on i { background: var(--pad-hh); }
 .step .p.rd.on i { background: var(--pad-rd); border-radius: 50%; }
 .step .p.sn.on i { background: var(--pad-sn); }
 .step .p.kk.on i { background: var(--pad-kick); }
+.step .p.cr.on i { background: var(--pad-rd); border-radius: 50%; box-shadow: inset 0 0 0 3px var(--pad-hh); }
+.step .p.sk i { background: transparent; border: 1px dashed var(--line); display: grid; place-items: center; font-weight: 800; font-size: 13px; font-style: normal; }
+.step .p.sk.on i { border: none; background: color-mix(in srgb, #2484c0 22%, transparent); color: #2484c0; }
+.step .p.sk.on.left i { background: color-mix(in srgb, #e0598b 22%, transparent); color: #e0598b; }
 .step .p.t1.on i, .step .p.t2.on i, .step .p.t3.on i, .step .p.t4.on i { background: var(--pad-tom); }
 
 /* the "there is more this way" cues: next beat peeking in, a fade and a big chevron at the edge */
@@ -263,7 +278,9 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
   var BEATS = 4;
   // rows top to bottom, like the real editor; 'grp' rows show with their button (or when they hold notes)
   var ROWS = [
-    { k: 'rd', name: 'Ride', grp: 'ride' },
+    { k: 'sk', name: 'Sticking', grp: 'stick' },
+    { k: 'cr', name: 'Crash', grp: 'cym' },
+    { k: 'rd', name: 'Ride', grp: 'cym' },
     { k: 'hh', name: 'Hi-hat' },
     { k: 't1', name: 'Tom 1', grp: 'toms' },
     { k: 't2', name: 'Tom 2', grp: 'toms' },
@@ -289,9 +306,15 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
     mk('x-x-x-x-x-x-x-x-', '----x-------x---', 'x-------x-x-----'),
     mk('x-x-x-x-x-x-x-x-', '----x-------x---', 'x-----x-x-------'),
     mk('xxxxxxxxxxxxxxxx', '----x--x-x--x---', 'x-x-------x-----'),
-    mk('x-x-x-x-x-x-----', '----x-------x---', 'x-------x-------', { t1: '------------x---', t3: '-------------x--', t4: '--------------xx' }),
+    mk('x-x-x-x-x-x-----', '----x-------x---', 'x-------x-------'),
   ];
-  var showGrp = { toms: false, ride: false };
+  // extra rows start closed: simple editing first, open them when you want them
+  var showGrp = { toms: false, cym: false, stick: false };
+  var GRP = {
+    toms: { name: 'Toms', icon: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>' },
+    cym: { name: 'Cymbals', icon: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></svg>' },
+    stick: { name: 'Sticking', icon: '<svg viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11m0-6.5a1.5 1.5 0 0 1 3 0V11m0-5a1.5 1.5 0 0 1 3 0v6m0-3.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L4.5 14a1.6 1.6 0 0 1 2.6-1.8L8 13"/></svg>' },
+  };
 
   // ----- options (default: the view you liked: one long strip, free glide, whole sheet) -----
   var opts = { beats: 'free', bars: 'horizontal', sheet: 'all', reorder: 'off' };
@@ -305,7 +328,7 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
   var follow = true, followPaused = false;
 
   function hasGrp(g) { return bars.some(function (b) { return ROWS.some(function (r) { return r.grp === g && b[r.k].some(Boolean); }); }); }
-  function visibleRows() { return ROWS.filter(function (r) { return !r.grp || showGrp[r.grp] || hasGrp(r.grp); }); }
+  function visibleRows() { return ROWS.filter(function (r) { return !r.grp || showGrp[r.grp]; }); }
 
   // ----- sizes: two beats fill most of the width, so the next beat peeks in at the edge -----
   function layoutVars() {
@@ -313,6 +336,11 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
     var beatW = (w * 0.86) / 2;
     var cell = Math.max(30, Math.min(52, Math.floor((beatW - 10) / per) - 2));
     document.documentElement.style.setProperty('--cell', cell + 'px');
+    // the strip's rows share the height that is left (editor minus map, bar title, counts, hint)
+    var n = visibleRows().length;
+    var avail = editor.clientHeight - 16 - 34 - 8 - 24 - 20 - 26 - 46;
+    var rowH = Math.max(24, Math.min(40, Math.floor(avail / n)));
+    document.documentElement.style.setProperty('--row-h', rowH + 'px');
   }
 
   // ----- counting: 1 e & a, 1 & a, 1 la li & la li -----
@@ -325,7 +353,10 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
       for (var k = 0; k < per; k++) {
         var s = bt * per + k;
         h += '<div class="step" data-bar="' + bi + '" data-s="' + s + '"><div class="c' + (k ? '' : ' b') + '">' + (k ? WORDS[per][k - 1] : bt + 1) + '</div>';
-        rows.forEach(function (r) { h += '<div class="p ' + r.k + (b[r.k][s] ? ' on' : '') + '" data-r="' + r.k + '"><i></i></div>'; });
+        rows.forEach(function (r) {
+          var v = b[r.k][s];
+          h += '<div class="p ' + r.k + (v ? ' on' : '') + (r.k === 'sk' && v === 2 ? ' left' : '') + '" data-r="' + r.k + '"><i>' + (r.k === 'sk' && v ? (v === 1 ? 'R' : 'L') : '') + '</i></div>';
+        });
         h += '</div>';
       }
       h += '</div>';
@@ -334,7 +365,7 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
   }
   function labelsHTML(withHdr, rows) {
     return '<div class="labels">' + (withHdr ? '<div class="hdr"></div>' : '') + '<div class="cnt"></div>' +
-      rows.map(function (r) { return '<div>' + r.name + '</div>'; }).join('') + '</div>';
+      rows.map(function (r) { return '<div class="l-' + r.k + '">' + r.name + '</div>'; }).join('') + '</div>';
   }
   function edgesHTML() {
     return '<div class="edge l hide"><button type="button" aria-label="Back">&#8249;</button></div>' +
@@ -352,21 +383,21 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
     return h + '<div class="win"></div>';
   }
   function toolsHTML() {
-    var g = '<select id="gridSel" aria-label="Grid for the whole groove">';
-    [2, 4, 3, 6].forEach(function (d) { g += '<option value="' + d + '"' + (d === per ? ' selected' : '') + '>Grid: ' + GRIDS[d] + '</option>'; });
+    var g = '<select id="gridSel" aria-label="Grid for the whole groove" title="Grid for the whole groove">';
+    [2, 4, 3, 6].forEach(function (d) { g += '<option value="' + d + '"' + (d === per ? ' selected' : '') + '>' + GRIDS[d] + '</option>'; });
     g += '</select>';
-    var t = function (grp, label) {
-      var on = showGrp[grp] || hasGrp(grp);
-      return '<button type="button" class="btn' + (on ? ' on' : '') + (hasGrp(grp) ? ' has' : '') + '" data-grp="' + grp + '" title="' + label + ' rows' +
-        (hasGrp(grp) ? ' (they hold notes, so they stay)' : '') + '">' + label + '<span class="dot"></span></button>';
+    var t = function (grp) {
+      var on = showGrp[grp], has = hasGrp(grp);
+      return '<button type="button" class="rowbtn' + (on ? ' on' : '') + (has ? ' has' : '') + '" data-grp="' + grp + '" aria-pressed="' + on + '" title="' + GRP[grp].name +
+        ' rows' + (has && !on ? ' (closed, but they hold notes)' : '') + '">' + GRP[grp].icon + '<span>' + GRP[grp].name + '</span></button>';
     };
-    return '<div class="tools">' + g + t('toms', 'Toms') + t('ride', 'Ride') + '</div>';
+    return '<div class="tools">' + g + '<span class="rowbtns">' + t('toms') + t('cym') + t('stick') + '</span></div>';
   }
 
   function renderEditor() {
     layoutVars();
     var rows = visibleRows();
-    var h = toolsHTML();
+    var h = opts.bars === 'vertical' ? '<div class="strip-card tools-card">' + toolsHTML() + '</div>' : '';
     editor.classList.toggle('reorder', opts.reorder === 'on' && opts.bars === 'vertical');
     editor.classList.toggle('vsnap', opts.bars === 'vertical');
     if (opts.bars === 'vertical') {
@@ -379,7 +410,7 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
       });
     } else {
       h += '<div class="global-map"><span class="lbl">Groove</span><div class="map" data-for="all">' + mapHTML(bars.map(function (b, i) { return i; })) + '</div></div>';
-      h += '<div class="strip-card"><div class="hwrap">' + edgesHTML() + '<div class="hscroll' + (opts.beats !== 'free' ? ' snap' : '') + '" data-bar="all"><div class="track">' + labelsHTML(true, rows);
+      h += '<div class="strip-card">' + toolsHTML() + '<div class="hwrap">' + edgesHTML() + '<div class="hscroll' + (opts.beats !== 'free' ? ' snap' : '') + '" data-bar="all"><div class="track">' + labelsHTML(true, rows);
       bars.forEach(function (b, bi) {
         h += '<div class="bargroup' + (bi === selBar ? ' cur' : '') + '" data-bar="' + bi + '"><div class="hdr">Bar ' + (bi + 1) + ' of ' + bars.length + '</div>' + beatsHTML(b, bi, rows) + '</div>';
       });
@@ -428,7 +459,7 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
   function updateMapNotes(map) {
     map.querySelectorAll('.st').forEach(function (st) {
       var b = bars[+st.dataset.bar], s = +st.dataset.s;
-      st.classList.toggle('has', !!b && KEYS.some(function (k) { return b[k][s]; }));
+      st.classList.toggle('has', !!b && KEYS.some(function (k) { return k !== 'sk' && b[k][s]; }));
     });
   }
   function setSel(bi, scroll) {
@@ -454,7 +485,7 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
           if (Math.abs(t - ns) > 1e-9) moved++;
           if (ns >= out.length) ns = out.length - 1;
           if (out[ns]) lost++;
-          out[ns] = 1;
+          out[ns] = v;
         });
         b[k] = out;
       });
@@ -469,20 +500,25 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
     var p = e.target.closest('.p');
     if (p) {
       var st = p.parentNode, b = bars[+st.dataset.bar], r = p.dataset.r, s = +st.dataset.s;
-      b[r][s] = b[r][s] ? 0 : 1;
+      if (r === 'sk') {
+        b[r][s] = (b[r][s] + 1) % 3;
+        p.querySelector('i').textContent = b[r][s] === 1 ? 'R' : b[r][s] === 2 ? 'L' : '';
+        p.classList.toggle('left', b[r][s] === 2);
+      } else b[r][s] = b[r][s] ? 0 : 1;
       p.classList.toggle('on', !!b[r][s]);
-      if (b[r][s]) hit(r, ac && ac.currentTime);
+      if (b[r][s] && r !== 'sk') hit(r, ac && ac.currentTime);
       editor.querySelectorAll('.map').forEach(updateMapNotes);
-      editor.querySelectorAll('.tools .btn[data-grp]').forEach(function (bt) { bt.classList.toggle('has', hasGrp(bt.dataset.grp)); });
+      editor.querySelectorAll('.tools .rowbtn[data-grp]').forEach(function (bt) { bt.classList.toggle('has', hasGrp(bt.dataset.grp)); });
       renderSheet();
       setSel(+st.dataset.bar, false);
       return;
     }
-    var gb = e.target.closest('.tools .btn[data-grp]');
+    var gb = e.target.closest('.tools .rowbtn[data-grp]');
     if (gb) {
       var g = gb.dataset.grp;
-      if (hasGrp(g) && showGrp[g]) { showGrp[g] = false; toast('These rows hold notes, so they stay', '', null); }
-      else showGrp[g] = !showGrp[g];
+      showGrp[g] = !showGrp[g];
+      if (!showGrp[g] && hasGrp(g)) toast(GRP[g].name + ' closed: their notes still play and stay on the sheet', '', null);
+      renderSheet();
       renderEditor();
       return;
     }
@@ -707,15 +743,17 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
     var inner = w - pad - 8, n = steps();
     var sx = function (s) { return x0 + pad + ((s + 0.5) / n) * inner + Math.floor(s / per) * 2; };
     // where each instrument sits on the staff (drum notation)
-    var Y = { hh: top - 0.5 * sp, rd: top, t1: top + 0.5 * sp, t2: top + sp, sn: top + 1.5 * sp, t3: top + 2 * sp, t4: top + 2.5 * sp, kk: top + 3.5 * sp };
-    var X = { hh: 1, rd: 1 };
+    var Y = { cr: top - sp, hh: top - 0.5 * sp, rd: top, t1: top + 0.5 * sp, t2: top + sp, sn: top + 1.5 * sp, t3: top + 2 * sp, t4: top + 2.5 * sp, kk: top + 3.5 * sp };
+    var X = { hh: 1, rd: 1, cr: 1 };
     var yStem = top - 20;
     for (var bt = 0; bt < BEATS; bt++) {
       var xs = [];
       for (var k = 0; k < per; k++) {
         var s = bt * per + k, x = sx(s), low = null;
+        if (b.sk[s]) g += '<text class="svg-num" text-anchor="middle" x="' + x + '" y="' + (top + 4 * sp + 14) + '">' + (b.sk[s] === 1 ? 'R' : 'L') + '</text>';
         KEYS.forEach(function (key) {
-          if (!b[key][s]) return;
+          if (!b[key][s] || key === 'sk') return;
+          if (key === 'cr') g += '<line class="svg-staff" x1="' + (x - 6) + '" x2="' + (x + 6) + '" y1="' + (top - sp) + '" y2="' + (top - sp) + '"/>';
           var y = Y[key];
           if (X[key]) g += '<path class="svg-x" d="M' + (x - 3) + ' ' + (y - 3) + 'l6 6m0 -6l-6 6"/>' + (key === 'rd' ? '' : '');
           else g += '<ellipse class="svg-note" cx="' + x + '" cy="' + y + '" rx="4" ry="3" transform="rotate(-20 ' + x + ' ' + y + ')"/>';
@@ -762,7 +800,11 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
     $('sheetMode').textContent = opts.sheet === 'lock2' ? '2 bars' : 'All';
     renderSheetInto(sheet);
     var lines = sheet.querySelectorAll('.line').length;
-    sheet.style.height = opts.sheet === 'lock2' ? LINE_H + 'px' : Math.min(lines * LINE_H, Math.round(window.innerHeight * 0.34)) + 'px';
+    // the editor needs room for its rows (at least 26px each); the sheet gets what is left, at least one line
+    var fixed = 46 + 51 + 34 + $('actions').offsetHeight;
+    var need = 16 + 34 + 8 + 48 + 20 + 26 + visibleRows().length * 26 + 8;
+    var room = Math.max(LINE_H, Math.min(window.innerHeight * 0.34, window.innerHeight - fixed - need));
+    sheet.style.height = opts.sheet === 'lock2' ? LINE_H + 'px' : Math.round(Math.min(lines * LINE_H, room)) + 'px';
     if ($('full').classList.contains('on')) renderSheetInto($('fullSheet'));
     renderSheetHighlight();
     renderPages();
@@ -809,9 +851,11 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
   function grooveLink() {
     var n = steps();
     var row = function (key, on) { return '|' + bars.map(function (b) { return b[key].map(function (v) { return v ? on : '-'; }).join(''); }).join('|') + '|'; };
-    var H = '|' + bars.map(function (b) { return b.hh.map(function (v, s) { return b.rd[s] ? 'r' : v ? 'x' : '-'; }).join(''); }).join('|') + '|';
+    var H = '|' + bars.map(function (b) { return b.hh.map(function (v, s) { return b.cr[s] ? 'c' : b.rd[s] ? 'r' : v ? 'x' : '-'; }).join(''); }).join('|') + '|';
     var q = 'TimeSig=4/4&Div=' + n + '&Tempo=' + bpm + '&Measures=' + bars.length + '&H=' + H + '&S=' + row('sn', 'O') + '&K=' + row('kk', 'o');
     ['t1', 't2', 't3', 't4'].forEach(function (k, i) { if (bars.some(function (b) { return b[k].some(Boolean); })) q += '&T' + (i + 1) + '=' + row(k, 'x'); });
+    if (bars.some(function (b) { return b.sk.some(Boolean); }))
+      q += '&Stickings=|' + bars.map(function (b) { return b.sk.map(function (v) { return v === 1 ? 'R' : v === 2 ? 'L' : '-'; }).join(''); }).join('|') + '|';
     return location.origin + '/?' + q.replace(/\|/g, '%7C');
   }
   $('shareBtn').onclick = function () {
@@ -887,9 +931,9 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
       n.buffer = noiseBuf;
       var f = ac.createBiquadFilter();
       f.type = r === 'sn' ? 'bandpass' : 'highpass';
-      f.frequency.value = r === 'sn' ? 1800 : r === 'rd' ? 5000 : 7000;
-      var len = r === 'hh' ? 0.05 : r === 'rd' ? 0.6 : 0.16;
-      g.gain.setValueAtTime(r === 'hh' ? 0.35 : r === 'rd' ? 0.18 : 0.7, t);
+      f.frequency.value = r === 'sn' ? 1800 : r === 'rd' ? 5000 : r === 'cr' ? 4000 : 7000;
+      var len = r === 'hh' ? 0.05 : r === 'rd' ? 0.6 : r === 'cr' ? 1.1 : 0.16;
+      g.gain.setValueAtTime(r === 'hh' ? 0.35 : r === 'rd' ? 0.18 : r === 'cr' ? 0.3 : 0.7, t);
       g.gain.exponentialRampToValueAtTime(0.001, t + len);
       n.connect(f); f.connect(g); n.start(t); n.stop(t + len + 0.02);
     }
@@ -900,7 +944,7 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
     while (startT + nextStep * stepDur() < ac.currentTime + 0.12) {
       var t = startT + nextStep * stepDur(), i = nextStep % total;
       var b = bars[Math.floor(i / steps())], s = i % steps();
-      if (b) KEYS.forEach(function (k) { if (b[k][s]) hit(k, t); });
+      if (b) KEYS.forEach(function (k) { if (b[k][s] && k !== 'sk') hit(k, t); });
       nextStep++;
     }
   }
