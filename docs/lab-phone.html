@@ -342,6 +342,7 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
   <button class="btn primary" id="panelClose" type="button" style="width:100%;justify-content:center;height:42px">Done</button>
 </div>
 
+<script src="soundfont/gunshot-mp3.js"></script>
 <script>
 (function () {
   'use strict';
@@ -1377,7 +1378,7 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
     toast('All notes cleared', 'Undo', function () { restore(snap); });
   };
 
-  // ----- sound (a small drum synth) and the play clock -----
+  // ----- sound (the real Drumsheet drum samples) and the play clock -----
   var ac = null, bpm = 90, playing = false, startT = 0, nextStep = 0, timer = 0, noiseBuf = null;
   function ensureAudio() {
     if (!ac) {
@@ -1387,6 +1388,50 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
       for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
     if (ac.state === 'suspended') ac.resume();
+    loadKit();
+  }
+  // The real Drumsheet drum kit: the same samples (and notes) the main app plays
+  var KIT_NOTE = {
+    hh: [0, 'Gb2', 'Bb2', 'C8', 'A7', 'F5', 'E5'],
+    cr: [0, 'Db3', 'A3', 'E3'],
+    rd: [0, 'Eb3', 'F3'],
+    sn: [0, 'D2', 'Bb0', 'A0', 'Db2', 'Ab7', 'B7', 'G7'],
+    kk: [0, 'B1', 'Ab2', 'B1'],
+    t1: [0, 'C3'], t2: [0, 'B2'], t3: [0, 'A2'], t4: [0, 'G2'],
+  };
+  var KIT_VEL = { hh: [0, 85, 85, 120, 85, 85, 120], sn: [0, 85, 120, 50, 85, 85, 85, 85] };
+  var kit = {}, kitLoading = false;
+  function loadKit() {
+    var font = window.MIDI && MIDI.Soundfont && MIDI.Soundfont.gunshot;
+    if (kitLoading || !font) return;
+    kitLoading = true;
+    var keys = {};
+    Object.keys(KIT_NOTE).forEach(function (r) { KIT_NOTE[r].forEach(function (k) { if (k) keys[k] = 1; }); });
+    Object.keys(keys).forEach(function (k) {
+      var url = font[k];
+      if (!url) return;
+      var bin = atob(url.split(',')[1]), buf = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+      var done = function (ab) { kit[k] = ab; };
+      var pr = ac.decodeAudioData(buf.buffer, done, function () {});
+      if (pr && pr.catch) pr.catch(function () {});
+    });
+  }
+  function sample(k, t, vel) {
+    var b = kit[k];
+    if (!b) return false;
+    var src = ac.createBufferSource(), g = ac.createGain();
+    src.buffer = b; g.gain.value = vel / 127;
+    src.connect(g); g.connect(ac.destination); src.start(t);
+    return true;
+  }
+  function kitHit(r, t, v) {
+    var k = KIT_NOTE[r] && KIT_NOTE[r][v];
+    if (!k || !kit[k]) return false;
+    var vel = (KIT_VEL[r] && KIT_VEL[r][v]) || 85;
+    sample(k, t, vel);
+    if (r === 'kk' && v === 3) sample('Ab2', t, 85);
+    return true;
   }
   var TOM_HZ = { t1: 220, t2: 170, t3: 130, t4: 95 };
   function tone(t, f, len, gain, type) {
@@ -1405,6 +1450,8 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
     if (!ac) return;
     t = t || ac.currentTime;
     v = v || 1;
+    if (kitHit(r, t, v)) return;
+    // fallback synth, only until the samples have loaded
     if (r === 'hh' && v === 2) return noise(t, 'highpass', 6500, 0.35, 0.35);
     if (r === 'hh' && v === 3) return noise(t, 'highpass', 7000, 0.07, 0.6);
     if (r === 'hh' && v === 4) { tone(t, 560, 0.25, 0.25, 'square'); return tone(t, 845, 0.25, 0.18, 'square'); }
@@ -1600,7 +1647,7 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
   syncPanel();
   renderAll();
   updFollowBtn();
-  window.benLab = { opts: opts, bars: bars, renderAll: renderAll, togglePlay: togglePlay, setGrid: setGrid, link: grooveLink,
+  window.benLab = { kitSize: function () { return Object.keys(kit).length; }, opts: opts, bars: bars, renderAll: renderAll, togglePlay: togglePlay, setGrid: setGrid, link: grooveLink,
     setBeatGrid: setBeatGrid, setMeter: setMeter, state: function () { return { selBar: selBar, cur: cur, playing: playing, lvl: lvl }; } };
 })();
 </script>
