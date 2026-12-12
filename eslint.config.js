@@ -121,6 +121,7 @@ export default [
       'js/hostMessages.js',
       'js/hostBridge.js',
       'js/barSelect.js',
+      'js/phoneViewBridge.js',
     ],
     languageOptions: {
       sourceType: 'module',

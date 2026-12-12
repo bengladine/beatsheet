@@ -95,6 +95,12 @@ function open() {
     item(dark ? 'fa-sun-o' : 'fa-moon-o', dark ? 'Light mode' : 'Dark mode', press('benThemeToggle')),
     item('fa-question-circle', 'Help', () => window.myGrooveWriter.helpAnchorClick())
   );
+  // the phone editor (js/phoneViewBridge.js): its view options, or back to it from the classic editor
+  const pe = window.benPhoneEditor;
+  if (pe && pe.available && !window.myGrooveWriter.benClassicNeeded()) {
+    if (pe.active) panel.append(item('fa-sliders', 'Editor view', () => pe.open()));
+    else panel.append(item('fa-magic', 'New phone editor', () => pe.setEditor('new')));
+  }
   const sep2 = document.createElement('div');
   sep2.className = 'ben-mi-sep';
   panel.append(

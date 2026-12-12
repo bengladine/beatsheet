@@ -12,6 +12,7 @@ import { GrooveUtils } from './groove_utils.js';
 import { grooves } from './grooves.js';
 import './hostBridge.js';
 import { setupPhoneMenu } from './phoneMenu.js';
+import { setupPhoneView } from './phoneViewBridge.js';
 
 // Inline HTML handlers (onclick="myGrooveWriter.…") and other consumers still
 // reference these as globals, so expose them on window.
@@ -95,4 +96,6 @@ fillContainer('grooveListWrapper', grooves.getGroovesAsHTML());
 // original window.onload handler).
 window.addEventListener('load', function () {
   myGrooveWriter.runsOnPageLoad();
+  // phones: the phone editor in place of the classic editor (js/phoneViewBridge.js)
+  setupPhoneView(myGrooveWriter);
 });

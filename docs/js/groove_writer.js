@@ -24,8 +24,8 @@
 // GrooveUtils and the drum-notation / MIDI constants come from groove_utils.js.
 // Vendored libraries (Midi, MIDI, Pablo, ShareButton) remain window globals
 // provided by the classic <script> tags loaded before this module.
-import { addInlineMeter, barFraction, chooseBaseMeter } from './meters.js?v=1797098071';
-import { GrooveUtils } from './groove_utils.js?v=1797098071';
+import { addInlineMeter, barFraction, chooseBaseMeter } from './meters.js?v=1797118397';
+import { GrooveUtils } from './groove_utils.js?v=1797118397';
 import {
   constant_ABC_HH_Accent,
   constant_ABC_HH_Close,
@@ -87,10 +87,10 @@ import {
   constant_sticking_left_on_color_rgb,
   constant_sticking_both_on_color_rgb,
   constant_sticking_count_on_color_rgb,
-} from './constants.js?v=1797098071';
-import * as _perm from './permutations.js?v=1797098071';
-import * as _view from './viewHtml.js?v=1797098071';
-import * as _grid from './gridState.js?v=1797098071';
+} from './constants.js?v=1797118397';
+import * as _perm from './permutations.js?v=1797118397';
+import * as _view from './viewHtml.js?v=1797118397';
+import * as _grid from './gridState.js?v=1797118397';
 
 // GrooveWriter class.   The only one in this file.
 
@@ -1129,6 +1129,8 @@ function GrooveWriter() {
     }
 
     updateSheetMusic();
+    var pvUpdate = /** @type {any} */ (window).benPhoneViewUpdate;
+    if (pvUpdate) pvUpdate(); // a permutation needs the classic editor
   };
 
   root.muteInstrument = function (instrument, measure, muteElseUnmute) {
@@ -2329,16 +2331,28 @@ function GrooveWriter() {
       // the one we want to load is behind the head, since all changes go on the undo stack immediately
       // no need to pop, since it would just get added right back on anyways
       undoURL = class_undo_stack[class_undo_stack.length - 1];
-      set_Default_notes(undoURL);
+      loadUndoStep(undoURL);
     }
   };
+  // Ben: loading an undo/redo step is not a new step (it could clear the redo list); the step is kept the way
+  // this page writes it (the phone editor's in-between steps are written by js/phoneViewBridge.js)
+  function loadUndoStep(url) {
+    class_hold_undo = true;
+    try {
+      set_Default_notes(url);
+    } finally {
+      class_hold_undo = false;
+    }
+    var now = get_FullURLForPage();
+    class_undo_stack[class_undo_stack.length - 1] = now.slice(now.indexOf('?'));
+  }
 
   root.redoCommand = function () {
     flushSheetMusic();
     if (class_redo_stack.length > 0) {
       var redoURL = class_redo_stack.pop();
       root.AddItemToUndoOrRedoStack(redoURL, class_undo_stack); // add to undo stack
-      set_Default_notes(redoURL);
+      loadUndoStep(redoURL);
     }
   };
 
@@ -2375,11 +2389,15 @@ function GrooveWriter() {
   };
 
   // update the current URL so that reloads and history traversal and link shares and bookmarks work correctly
+  var class_hold_undo = false; // Ben: while the phone editor applies an edit (one edit = one undo step)
+  // Ben: set by the phone editor (js/phoneViewBridge.js): told about every change and where the player is
+  root.benOnChange = /** @type {((url: string) => void) | null} */ (null);
+  root.benOnPlayPos = /** @type {((pos: {bar: number, frac: number} | null) => void) | null} */ (null);
   root.updateCurrentURL = function () {
     var newURL = get_FullURLForPage();
     var newTitle = false;
 
-    root.AddFullURLToUndoStack(newURL);
+    if (!class_hold_undo) root.AddFullURLToUndoStack(newURL);
 
     var title = document.getElementById('tuneTitle').value.trim();
     if (title !== '') newTitle = title;
@@ -2408,6 +2426,8 @@ function GrooveWriter() {
         searchDataEle.innerHTML = '<p style="margin-left: 10px;"><b>' + searchURL + '</b><p>';
       }
     }
+    // Ben: the phone editor (js/phoneViewBridge.js) loads every change made here
+    if (root.benOnChange) root.benOnChange(newURL);
   };
 
   function generate_ABC(renderWidth) {
@@ -3177,6 +3197,8 @@ function GrooveWriter() {
       root.myGrooveUtils.viewMode = true;
       if (!dontUpdateURL) root.updateCurrentURL();
     }
+    var pvUpdate = /** @type {any} */ (window).benPhoneViewUpdate;
+    if (pvUpdate) pvUpdate(); // view mode: the classic page
   };
 
   // public function.
@@ -4092,6 +4114,42 @@ function GrooveWriter() {
     updateSheetMusic();
   }
 
+  // Ben: the phone editor (js/phoneViewBridge.js) applies its edits here. Loops and "play from" stay unless bars
+  // were added, removed or moved.
+  root.benApplyURL = function (encodedURLData, keepPlay) {
+    var loops = class_loop_bars,
+      from = class_play_from;
+    // loading passes through an in-between state (a new division before its grid): not an undo step of its own
+    class_hold_undo = true;
+    try {
+      set_Default_notes(encodedURLData);
+    } finally {
+      class_hold_undo = false;
+    }
+    root.AddFullURLToUndoStack(get_FullURLForPage());
+    if (keepPlay) {
+      class_loop_bars = loops;
+      class_play_from = from;
+      applyGridVisibility();
+    }
+  };
+  root.benRefit = function () {
+    fitBarsToScreen();
+  };
+  root.benGetURL = function () {
+    return get_FullURLForPage();
+  };
+  root.benPlayState = function () {
+    return { loops: class_loop_bars, from: class_play_from };
+  };
+  // a permutation exercise or a view-only link needs the classic editor
+  root.benClassicNeeded = function () {
+    return class_permutation_type != 'none' || !!root.myGrooveUtils.viewMode;
+  };
+  root.benPreviewNote = function (note_val) {
+    play_single_note_for_note_setting(note_val);
+  };
+
   root.loadNewGroove = function (encodedURLData) {
     // a new groove: each bar opens the toms/cymbal/sticking rows it has notes in (applyBarRows);
     // undo/redo keep the rows you opened
@@ -4780,6 +4838,8 @@ function GrooveWriter() {
 
   // Ben: on phones, shrink the note grid of each bar so a whole bar fits the screen width
   function fitBarsToScreen() {
+    // the phone editor (html.ben-pv) hides this grid: no need to measure it (js/phoneViewBridge.js refits on the way back)
+    if (document.documentElement.classList.contains('ben-pv')) return;
     var phone = window.innerWidth <= 720;
     applyOneBar();
     for (var mm = 0; mm < class_number_of_measures; mm++) applyBarPart(mm, 1, 0);
@@ -5989,7 +6049,7 @@ function GrooveWriter() {
     var pos = percent * total;
     for (var i = 0; i < class_play_timeline.length; i++) {
       var t = class_play_timeline[i];
-      if (pos < t.slots || i == class_play_timeline.length - 1) return { bar: t.bar, slot: Math.min(pos, t.slots - 1e-6) };
+      if (pos < t.slots || i == class_play_timeline.length - 1) return { bar: t.bar, slot: Math.min(pos, t.slots - 1e-6), slots: t.slots };
       pos -= t.slots;
     }
     return null;
@@ -7396,6 +7456,7 @@ function GrooveWriter() {
     class_followed_bar = bar;
     if (starting) class_follow_paused = false;
     if (class_follow_paused) return;
+    if (document.documentElement.classList.contains('ben-pv')) return; // the phone editor follows by itself
     if (class_follow_on) phoneShowBar(bar);
     var card = document.getElementById('staff-container' + (bar + 1));
     // only move the page to the editor when that doesn't push the sheet you're reading off screen
@@ -7426,7 +7487,7 @@ function GrooveWriter() {
   var MY_KEY = 'benMyGrooves';
   var acct = null; // the account module, loaded only when needed
   function loadAccount() {
-    if (!acct) acct = import('./account.js?v=1797098071');
+    if (!acct) acct = import('./account.js?v=1797118397');
     return acct;
   }
   function localLoad() {
@@ -7932,7 +7993,7 @@ function GrooveWriter() {
       var ok = card.querySelector('.ben-wn-ok');
       if (ok) ok.onclick = close;
     }
-    import('./updates.js?v=1797098071')
+    import('./updates.js?v=1797118397')
       .then(function (m) {
         root.showWhatsNew = function () {
           show(m.UPDATES, true);
@@ -8546,6 +8607,7 @@ function GrooveWriter() {
   }
 
   function playClockStop() {
+    if (root.benOnPlayPos && class_play_clock) root.benOnPlayPos(null);
     class_play_clock = null;
     class_play_shown = -1;
     if (class_play_raf) cancelAnimationFrame(class_play_raf);
@@ -8570,6 +8632,10 @@ function GrooveWriter() {
     if (pct < class_play_shown && class_play_shown - pct < 0.02) pct = class_play_shown;
     class_play_shown = pct;
     hilight_note('clock', pct);
+    if (root.benOnPlayPos && class_permutation_type == 'none') {
+      var tp = timelinePosition(pct);
+      if (tp) root.benOnPlayPos({ bar: tp.bar, frac: tp.slot / tp.slots });
+    }
     gu.highlightNoteInABCSVGFromPercentComplete(pct);
     updateSheetPlayhead(pct);
     class_play_raf = requestAnimationFrame(playClockTick);
