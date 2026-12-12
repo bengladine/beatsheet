@@ -11,7 +11,7 @@
 //   title, desc, level, tags (first 'groove' or 'fill'), author (a first name or empty), uid, shelf, helped,
 //   fit: { easy, right, hard }, reports, created, updated } — the shape Practime's rules accept.
 
-import { hiddenPlayer, previewQuery, previewSvg as drawPreview } from './groovePreview.js?v=1797034127';
+import { hiddenPlayer, previewQuery, previewSvg as drawPreview } from './groovePreview.js?v=1797059248';
 
 export { previewQuery };
 

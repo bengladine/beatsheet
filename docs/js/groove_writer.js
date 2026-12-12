@@ -24,8 +24,8 @@
 // GrooveUtils and the drum-notation / MIDI constants come from groove_utils.js.
 // Vendored libraries (Midi, MIDI, Pablo, ShareButton) remain window globals
 // provided by the classic <script> tags loaded before this module.
-import { addInlineMeter, barFraction, chooseBaseMeter } from './meters.js?v=1797034127';
-import { GrooveUtils } from './groove_utils.js?v=1797034127';
+import { addInlineMeter, barFraction, chooseBaseMeter } from './meters.js?v=1797059248';
+import { GrooveUtils } from './groove_utils.js?v=1797059248';
 import {
   constant_ABC_HH_Accent,
   constant_ABC_HH_Close,
@@ -87,10 +87,10 @@ import {
   constant_sticking_left_on_color_rgb,
   constant_sticking_both_on_color_rgb,
   constant_sticking_count_on_color_rgb,
-} from './constants.js?v=1797034127';
-import * as _perm from './permutations.js?v=1797034127';
-import * as _view from './viewHtml.js?v=1797034127';
-import * as _grid from './gridState.js?v=1797034127';
+} from './constants.js?v=1797059248';
+import * as _perm from './permutations.js?v=1797059248';
+import * as _view from './viewHtml.js?v=1797059248';
+import * as _grid from './gridState.js?v=1797059248';
 
 // GrooveWriter class.   The only one in this file.
 
@@ -5246,8 +5246,10 @@ function GrooveWriter() {
     html += '<span class="ben-tools">';
     html += tool('Play from this bar', 'fa-play', 'Play', 'myGrooveWriter.playFromBar(' + m + ')', class_play_from === m ? ' class="on"' : '');
     html += tool('Loop this bar (select several bars to loop them together)', 'fa-repeat', 'Loop', 'myGrooveWriter.toggleLoopBar(' + m + ')', class_loop_bars[m] ? ' class="on"' : '');
-    html += tool('Move bar left', 'fa-arrow-left', 'Left', 'myGrooveWriter.moveBar(' + m + ',-1)', m === 0 ? ' disabled' : '');
-    html += tool('Move bar right', 'fa-arrow-right', 'Right', 'myGrooveWriter.moveBar(' + m + ',1)', m === class_number_of_measures - 1 ? ' disabled' : '');
+    html += tool('Move bar left', 'fa-arrow-left', 'Left', 'myGrooveWriter.moveBar(' + m + ',-1)', ' class="ben-tool-arrow"' + (m === 0 ? ' disabled' : ''));
+    html += tool('Move bar right', 'fa-arrow-right', 'Right', 'myGrooveWriter.moveBar(' + m + ',1)', ' class="ben-tool-arrow"' + (m === class_number_of_measures - 1 ? ' disabled' : ''));
+    // phones: the arrows looked like "go to beats 3–4"; one Move button with a small menu instead
+    html += tool('Move this bar earlier or later in the groove', 'fa-arrows-h', 'Move', 'myGrooveWriter.moveBarMenu(event,' + m + ')', ' class="ben-tool-move"' + (class_number_of_measures < 2 ? ' disabled' : ''));
     html += tool('Insert an empty bar after this one', 'fa-plus-square-o', 'Insert', 'myGrooveWriter.insertEmptyBar(' + m + ')');
     html += tool('Duplicate this bar (the copy goes right after it)', 'fa-clone', 'Copy', 'myGrooveWriter.duplicateBar(' + m + ')');
     html += tool('Clear this bar (empties its notes, the bar stays)', 'fa-eraser', 'Clear', 'myGrooveWriter.clearBar(' + m + ')');
@@ -6634,6 +6636,40 @@ function GrooveWriter() {
     updateSheetMusic();
   }
 
+  root.moveBarMenu = function (event, m) {
+    var old = document.getElementById('benMoveMenu');
+    if (old) old.remove();
+    var menu = document.createElement('div');
+    menu.id = 'benMoveMenu';
+    menu.className = 'ben-add-bar-menu';
+    var R = event.currentTarget ? event.currentTarget.getBoundingClientRect() : { left: event.clientX, bottom: event.clientY };
+    [
+      [-1, '\u2190 Move to bar ' + m, m > 0],
+      [1, 'Move to bar ' + (m + 2) + ' \u2192', m < class_number_of_measures - 1],
+    ].forEach(function (o) {
+      if (!o[2]) return;
+      var b = document.createElement('button');
+      b.textContent = o[1];
+      b.onclick = function () {
+        menu.remove();
+        root.moveBar(m, o[0]);
+        if (oneBarMode()) root.phoneGoToBar(m + o[0], 0);
+      };
+      menu.appendChild(b);
+    });
+    document.body.appendChild(menu);
+    menu.style.left = Math.max(8, Math.min(window.innerWidth - menu.offsetWidth - 8, R.left)) + 'px';
+    menu.style.top = R.bottom + 6 + 'px';
+    setTimeout(function () {
+      document.addEventListener('pointerdown', function close(e) {
+        if (!menu.contains(e.target)) {
+          menu.remove();
+          document.removeEventListener('pointerdown', close, true);
+        }
+      }, true);
+    }, 0);
+  };
+
   function rideMenu(event, id, cym) {
     var old = document.getElementById('benRideMenu');
     if (old) old.remove();
@@ -7390,7 +7426,7 @@ function GrooveWriter() {
   var MY_KEY = 'benMyGrooves';
   var acct = null; // the account module, loaded only when needed
   function loadAccount() {
-    if (!acct) acct = import('./account.js?v=1797034127');
+    if (!acct) acct = import('./account.js?v=1797059248');
     return acct;
   }
   function localLoad() {
@@ -7896,7 +7932,7 @@ function GrooveWriter() {
       var ok = card.querySelector('.ben-wn-ok');
       if (ok) ok.onclick = close;
     }
-    import('./updates.js?v=1797034127')
+    import('./updates.js?v=1797059248')
       .then(function (m) {
         root.showWhatsNew = function () {
           show(m.UPDATES, true);

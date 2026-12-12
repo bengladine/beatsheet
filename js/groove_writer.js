@@ -5246,8 +5246,10 @@ function GrooveWriter() {
     html += '<span class="ben-tools">';
     html += tool('Play from this bar', 'fa-play', 'Play', 'myGrooveWriter.playFromBar(' + m + ')', class_play_from === m ? ' class="on"' : '');
     html += tool('Loop this bar (select several bars to loop them together)', 'fa-repeat', 'Loop', 'myGrooveWriter.toggleLoopBar(' + m + ')', class_loop_bars[m] ? ' class="on"' : '');
-    html += tool('Move bar left', 'fa-arrow-left', 'Left', 'myGrooveWriter.moveBar(' + m + ',-1)', m === 0 ? ' disabled' : '');
-    html += tool('Move bar right', 'fa-arrow-right', 'Right', 'myGrooveWriter.moveBar(' + m + ',1)', m === class_number_of_measures - 1 ? ' disabled' : '');
+    html += tool('Move bar left', 'fa-arrow-left', 'Left', 'myGrooveWriter.moveBar(' + m + ',-1)', ' class="ben-tool-arrow"' + (m === 0 ? ' disabled' : ''));
+    html += tool('Move bar right', 'fa-arrow-right', 'Right', 'myGrooveWriter.moveBar(' + m + ',1)', ' class="ben-tool-arrow"' + (m === class_number_of_measures - 1 ? ' disabled' : ''));
+    // phones: the arrows looked like "go to beats 3–4"; one Move button with a small menu instead
+    html += tool('Move this bar earlier or later in the groove', 'fa-arrows-h', 'Move', 'myGrooveWriter.moveBarMenu(event,' + m + ')', ' class="ben-tool-move"' + (class_number_of_measures < 2 ? ' disabled' : ''));
     html += tool('Insert an empty bar after this one', 'fa-plus-square-o', 'Insert', 'myGrooveWriter.insertEmptyBar(' + m + ')');
     html += tool('Duplicate this bar (the copy goes right after it)', 'fa-clone', 'Copy', 'myGrooveWriter.duplicateBar(' + m + ')');
     html += tool('Clear this bar (empties its notes, the bar stays)', 'fa-eraser', 'Clear', 'myGrooveWriter.clearBar(' + m + ')');
@@ -6633,6 +6635,40 @@ function GrooveWriter() {
     set_hh_state(id, mode, mode != 'off');
     updateSheetMusic();
   }
+
+  root.moveBarMenu = function (event, m) {
+    var old = document.getElementById('benMoveMenu');
+    if (old) old.remove();
+    var menu = document.createElement('div');
+    menu.id = 'benMoveMenu';
+    menu.className = 'ben-add-bar-menu';
+    var R = event.currentTarget ? event.currentTarget.getBoundingClientRect() : { left: event.clientX, bottom: event.clientY };
+    [
+      [-1, '\u2190 Move to bar ' + m, m > 0],
+      [1, 'Move to bar ' + (m + 2) + ' \u2192', m < class_number_of_measures - 1],
+    ].forEach(function (o) {
+      if (!o[2]) return;
+      var b = document.createElement('button');
+      b.textContent = o[1];
+      b.onclick = function () {
+        menu.remove();
+        root.moveBar(m, o[0]);
+        if (oneBarMode()) root.phoneGoToBar(m + o[0], 0);
+      };
+      menu.appendChild(b);
+    });
+    document.body.appendChild(menu);
+    menu.style.left = Math.max(8, Math.min(window.innerWidth - menu.offsetWidth - 8, R.left)) + 'px';
+    menu.style.top = R.bottom + 6 + 'px';
+    setTimeout(function () {
+      document.addEventListener('pointerdown', function close(e) {
+        if (!menu.contains(e.target)) {
+          menu.remove();
+          document.removeEventListener('pointerdown', close, true);
+        }
+      }, true);
+    }, 0);
+  };
 
   function rideMenu(event, id, cym) {
     var old = document.getElementById('benRideMenu');

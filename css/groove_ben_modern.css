@@ -2071,3 +2071,11 @@ html.ben-dark #bottomButtonRow #clearAllNotesButton { color: #f87171; }
   }
   html.ben-pads .staff-container .hi-hat .note_part { width: var(--ben-pad-w) !important; left: calc((var(--ben-cell-w, 36px) - var(--ben-pad-w)) / 2) !important; }
 }
+
+/* Move: arrows on computers; on phones one Move button (the arrows read as "go to the next beats") */
+.ben-bar-controls .ben-tools .ben-tool-move { display: none !important; }
+@media (max-width: 720px), (max-height: 520px) {
+  .ben-bar-controls .ben-tools .ben-tool-arrow { display: none !important; }
+  .ben-bar-controls .ben-tools .ben-tool-move { display: inline-flex !important; }
+}
+#benMoveMenu { position: fixed; z-index: 3000; }

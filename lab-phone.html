@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Drumsheet lab: phone views</title>
+<style>
+/* A test page for phone layouts. It does not use or change the real editor (index.html):
+   its own small grid, its own simple sheet drawing and its own sound. */
+:root {
+  --bg: #f4f5f8; --surface: #fff; --ink: #111827; --muted: #6b7280; --line: #e2e5ec;
+  --brand: #7c3aed; --brand-soft: #ede9fe; --brand-ink: #fff;
+  --pad-off: #eef0f6; --pad-hh: #a78bfa; --pad-sn: #8b5cf6; --pad-kick: #5b21b6;
+  --play: #f59e0b; --label-w: 50px; --cell: 32px; --gap: 2px; --beat-gap: 10px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d0a16; --surface: #17122a; --ink: #ece9f5; --muted: #9a93b3; --line: #2a2342;
+    --brand: #b79cf8; --brand-soft: #2a2048; --brand-ink: #160f2a;
+    --pad-off: #2a2342; --pad-hh: #d9cbfd; --pad-sn: #b79cf8; --pad-kick: #9a74f2;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 14px/1.35 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+body { display: flex; flex-direction: column; height: 100dvh; overflow: hidden;
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+
+/* top bar + transport */
+.top { display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 8px 0 12px; background: var(--surface); border-bottom: 1px solid var(--line); flex: none; }
+.top b { font-size: 16px; letter-spacing: -0.01em; }
+.top b span { color: var(--brand); }
+.top .tag { font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 7px; }
+.top .grow { flex: 1; }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 9px; height: 34px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13px; }
+.btn.on { border-color: var(--brand); color: var(--brand); background: var(--brand-soft); }
+.btn.primary { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); }
+.transport { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--surface); border-bottom: 1px solid var(--line); flex: none; }
+.play { width: 38px; height: 38px; border-radius: 50%; border: none; background: var(--brand); color: var(--brand-ink); font-size: 15px; display: grid; place-items: center; flex: none; }
+.bpm { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12px; }
+.bpm button { width: 28px; height: 28px; border-radius: 7px; border: 1px solid var(--line); background: transparent; }
+.bpm b { color: var(--ink); font-size: 15px; min-width: 30px; text-align: center; }
+.where { margin-left: auto; font-variant-numeric: tabular-nums; font-size: 12px; color: var(--muted); text-align: right; }
+
+/* sheet */
+.sheet-wrap { position: relative; flex: none; background: var(--surface); border-bottom: 1px solid var(--line); }
+.sheet { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.sheet.locked { scroll-snap-type: y mandatory; }
+.sheet .line { display: block; scroll-snap-align: start; }
+.sheet svg { display: block; width: 100%; height: auto; }
+.sheet-tools { position: absolute; right: 6px; top: 6px; display: flex; gap: 6px; z-index: 2; }
+.sheet-tools .btn { height: 28px; padding: 0 8px; font-size: 12px; background: color-mix(in srgb, var(--surface) 88%, transparent); }
+.pages { position: absolute; left: 8px; top: 8px; display: flex; gap: 4px; z-index: 2; }
+.pages i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
+.pages i.on { background: var(--brand); }
+.svg-staff { stroke: var(--muted); stroke-width: 1; opacity: 0.7; }
+.svg-note { fill: var(--ink); stroke: var(--ink); }
+.svg-x { stroke: var(--ink); stroke-width: 1.6; }
+.svg-bar { stroke: var(--ink); stroke-width: 1.2; }
+.svg-num { fill: var(--muted); font-size: 10px; }
+.svg-ts { fill: var(--ink); font: 700 15px/1 Georgia, serif; }
+.svg-hit { fill: transparent; cursor: pointer; }
+.svg-hit.cur { fill: color-mix(in srgb, var(--brand) 10%, transparent); }
+.svg-play { stroke: var(--play); stroke-width: 2; }
+
+/* full screen sheet */
+.full { position: fixed; inset: 0; z-index: 50; background: var(--surface); display: none; flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.full.on { display: flex; }
+.full .bar { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.full .sheet { flex: 1; }
+
+/* editor */
+.editor { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 8px 8px 24px; }
+.editor.vsnap { scroll-snap-type: y proximity; }
+.card { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; margin-bottom: 10px; scroll-snap-align: start; scroll-margin-top: 8px; overflow: hidden; }
+.card.cur { border-color: color-mix(in srgb, var(--brand) 55%, var(--line)); }
+.card.lift { box-shadow: 0 14px 40px rgba(0,0,0,.45); z-index: 5; position: relative; border-color: var(--brand); }
+.card-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px 4px; }
+.card-head .name { font-weight: 700; white-space: nowrap; }
+.handle { width: 34px; height: 30px; border-radius: 8px; border: 1px dashed var(--line); background: transparent; color: var(--muted); display: none; place-items: center; touch-action: none; }
+.reorder .handle { display: grid; }
+
+/* the mini-map: the whole bar (or all bars) small, the part on screen framed, the playhead in orange */
+.map { position: relative; flex: 1; min-width: 0; height: 26px; border-radius: 7px; background: color-mix(in srgb, var(--muted) 10%, transparent); touch-action: none; cursor: pointer; display: flex; align-items: center; padding: 0 3px; gap: 3px; }
+.map .seg { flex: 1; display: flex; gap: 1px; height: 10px; align-items: center; }
+.map .seg + .seg.bar0 { margin-left: 4px; }
+.map .st { flex: 1; height: 6px; border-radius: 2px; background: color-mix(in srgb, var(--muted) 30%, transparent); }
+.map .st.has { background: color-mix(in srgb, var(--brand) 75%, transparent); }
+.map .st.now { background: var(--play); height: 10px; }
+.map .win { position: absolute; top: 2px; bottom: 2px; border: 2px solid var(--brand); border-radius: 6px; background: color-mix(in srgb, var(--brand) 12%, transparent); pointer-events: none; transition: left .06s linear, width .06s linear; }
+.map .win.full { display: none; }
+.global-map { display: flex; align-items: center; gap: 8px; padding: 0 2px 8px; }
+.global-map .lbl { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+/* a horizontally scrolling bar (or all bars in one strip) */
+.hwrap { position: relative; }
+.hscroll { overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; scroll-padding-left: var(--label-w); -webkit-overflow-scrolling: touch; }
+.hscroll::-webkit-scrollbar { display: none; }
+.hscroll.snap { scroll-snap-type: x mandatory; }
+.track { display: inline-flex; align-items: stretch; min-width: 100%; padding-right: 16px; }
+.labels { position: sticky; left: 0; z-index: 3; flex: none; width: var(--label-w); background: var(--surface); display: flex; flex-direction: column; box-shadow: 6px 0 8px -8px rgba(0,0,0,.5); }
+.labels div { height: var(--row-h, 36px); display: flex; align-items: center; padding-left: 8px; font-weight: 600; font-size: 12px; }
+.labels .cnt { height: 20px; }
+.labels .hdr { height: 24px; }
+.bargroup { display: flex; flex-direction: column; flex: none; }
+.bargroup + .bargroup { border-left: 2px solid var(--line); margin-left: 4px; padding-left: 4px; }
+.bargroup .hdr { position: sticky; left: var(--label-w); height: 24px; display: flex; align-items: center; padding-left: 34px; font-weight: 700; font-size: 12px; color: var(--muted); white-space: nowrap; width: max-content; }
+.bargroup.cur .hdr { color: var(--brand); }
+.beats { display: flex; }
+.beat { display: flex; padding-right: var(--beat-gap); flex: none; }
+.beat.snap { scroll-snap-align: start; }
+.step { width: var(--cell); margin-right: var(--gap); display: flex; flex-direction: column; flex: none; border-radius: 8px; }
+.step.now { background: color-mix(in srgb, var(--play) 22%, transparent); }
+.step .c { height: 20px; text-align: center; font-size: 11px; color: var(--muted); line-height: 20px; }
+.step .c.b { color: var(--ink); font-weight: 800; }
+.step .p { height: var(--row-h, 36px); display: grid; place-items: center; }
+.step .p i { width: min(26px, calc(var(--cell) - 4px)); height: 26px; border-radius: 7px; background: var(--pad-off); display: block; transition: background .1s, transform .08s; }
+.step .p:active i { transform: scale(0.9); }
+.step .p.hh.on i { background: var(--pad-hh); }
+.step .p.sn.on i { background: var(--pad-sn); }
+.step .p.kk.on i { background: var(--pad-kick); }
+
+/* the "there is more this way" cues: next beat peeking in, a fade and a big chevron at the edge */
+.edge { position: absolute; top: 0; bottom: 0; width: 46px; z-index: 4; display: flex; align-items: center; pointer-events: none; transition: opacity .2s; }
+.edge.r { right: 0; justify-content: flex-end; background: linear-gradient(to right, transparent, var(--surface) 75%); }
+.edge.l { left: var(--label-w); justify-content: flex-start; background: linear-gradient(to left, transparent, color-mix(in srgb, var(--surface) 80%, transparent) 75%); width: 30px; }
+.edge button { pointer-events: auto; width: 30px; height: 54px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--brand); font-size: 20px; font-weight: 800; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+.edge.r button { margin-right: 4px; animation: nudge 1.6s ease-in-out 3; }
+.edge.l button { margin-left: 2px; width: 26px; font-size: 16px; }
+.edge.hide { opacity: 0; }
+.edge.hide button { pointer-events: none; }
+@keyframes nudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(5px); } }
+.hint { font-size: 11px; color: var(--muted); padding: 0 10px 8px; display: flex; align-items: center; gap: 6px; }
+.hint b { color: var(--brand); }
+
+/* horizontal mode: one strip for the whole groove */
+.strip-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; padding-top: 8px; }
+.addbar { display: block; margin: 4px auto 0; }
+
+/* views panel */
+.panel-bg { position: fixed; inset: 0; z-index: 60; background: rgba(10, 6, 20, .45); display: none; }
+.panel-bg.on { display: block; }
+.panel { position: fixed; left: 0; right: 0; bottom: 0; z-index: 61; background: var(--surface); border-radius: 18px 18px 0 0; padding: 14px 14px calc(18px + env(safe-area-inset-bottom));
+  transform: translateY(105%); transition: transform .22s ease; max-height: 85dvh; overflow-y: auto; box-shadow: 0 -10px 40px rgba(0,0,0,.3); }
+.panel.on { transform: none; }
+.panel h3 { margin: 0 0 4px; font-size: 16px; }
+.panel p { margin: 0 0 12px; color: var(--muted); font-size: 12px; }
+.opt { margin-bottom: 14px; }
+.opt .t { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 6px; }
+.seg-ctl { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg-ctl button { flex: 1; border: none; background: transparent; padding: 9px 6px; font-size: 13px; font-weight: 600; }
+.seg-ctl button + button { border-left: 1px solid var(--line); }
+.seg-ctl button.on { background: var(--brand); color: var(--brand-ink); }
+.opt small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 5px; }
+</style>
+</head>
+<body>
+<div class="top">
+  <b>Drum<span>sheet</span></b><span class="tag">lab · phone views</span>
+  <span class="grow"></span>
+  <button class="btn primary" id="viewsBtn" type="button">Views</button>
+</div>
+<div class="transport">
+  <button class="play" id="play" type="button" aria-label="Play">&#9654;</button>
+  <span class="bpm"><button type="button" id="slower" aria-label="Slower">&minus;</button><b id="bpm">90</b><button type="button" id="faster" aria-label="Faster">+</button> BPM</span>
+  <button class="btn on" id="follow" type="button" title="While playing, the editor and the sheet move along">Follow</button>
+  <span class="where" id="where">Bar 1 · beat 1</span>
+</div>
+
+<div class="sheet-wrap" id="sheetWrap">
+  <div class="pages" id="pages"></div>
+  <div class="sheet-tools">
+    <button class="btn" id="sheetMode" type="button">2 bars</button>
+    <button class="btn" id="fullBtn" type="button" aria-label="Sheet full screen">&#x2922; Full</button>
+  </div>
+  <div class="sheet" id="sheet"></div>
+</div>
+
+<div class="editor" id="editor"></div>
+
+<div class="full" id="full">
+  <div class="bar"><b>Sheet</b><span class="grow" style="flex:1"></span>
+    <button class="play" id="play2" type="button" aria-label="Play" style="width:34px;height:34px">&#9654;</button>
+    <button class="btn" id="fullClose" type="button">Close</button></div>
+  <div class="sheet" id="fullSheet"></div>
+</div>
+
+<div class="panel-bg" id="panelBg"></div>
+<div class="panel" id="panel" role="dialog" aria-label="Views">
+  <h3>Try a view</h3>
+  <p>A test page: nothing here touches the real editor. Your choices are remembered on this phone.</p>
+  <div class="opt"><div class="t">Moving through a bar</div>
+    <div class="seg-ctl" data-opt="beats"><button data-v="snap2">2 beats at a time</button><button data-v="snap1">Per beat</button><button data-v="free">Free</button></div>
+    <small>Swipe sideways in the grid. "2 beats" and "Per beat" click into place; "Free" glides through the whole bar.</small></div>
+  <div class="opt"><div class="t">Moving between bars</div>
+    <div class="seg-ctl" data-opt="bars"><button data-v="vertical">Up / down</button><button data-v="horizontal">One long strip</button></div>
+    <small>Up / down: bars below each other, scroll the page. One long strip: keep swiping sideways from bar to bar.</small></div>
+  <div class="opt"><div class="t">Sheet music</div>
+    <div class="seg-ctl" data-opt="sheet"><button data-v="lock2">2 bars, page by page</button><button data-v="all">All, free scroll</button></div>
+    <small>"Full" on the sheet shows the whole groove on the whole screen.</small></div>
+  <div class="opt"><div class="t">Drag to reorder bars (up / down view)</div>
+    <div class="seg-ctl" data-opt="reorder"><button data-v="off">Off</button><button data-v="on">On</button></div>
+    <small>On: hold the &#8801; handle of a bar and drag it up or down.</small></div>
+  <button class="btn primary" id="panelClose" type="button" style="width:100%;justify-content:center;height:42px">Done</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var STEPS = 16, BEAT = 4;
+  var ROWS = [['hh', 'Hi-hat'], ['sn', 'Snare'], ['kk', 'Kick']];
+  function pat(s) { return s.split('').map(function (c) { return c === 'x' ? 1 : 0; }); }
+  var bars = [
+    { hh: pat('x-x-x-x-x-x-x-x-'), sn: pat('----x-------x---'), kk: pat('x-------x-x-----') },
+    { hh: pat('x-x-x-x-x-x-x-x-'), sn: pat('----x-------x---'), kk: pat('x-----x-x-------') },
+    { hh: pat('xxxxxxxxxxxxxxxx'), sn: pat('----x--x-x--x---'), kk: pat('x-x-------x-----') },
+    { hh: pat('x-x-x-x-x-x-----'), sn: pat('----x-------xxxx'), kk: pat('x-------x-------') },
+  ];
+  bars.forEach(function (b, i) { b.id = i + 1; });
+
+  // ----- options -----
+  var opts = { beats: 'snap2', bars: 'vertical', sheet: 'lock2', reorder: 'off' };
+  try { Object.assign(opts, JSON.parse(localStorage.getItem('benLabPhone') || '{}')); } catch (e) { /* ignore */ }
+  function saveOpts() { try { localStorage.setItem('benLabPhone', JSON.stringify(opts)); } catch (e) { /* ignore */ } }
+
+  var $ = function (id) { return document.getElementById(id); };
+  var editor = $('editor'), sheet = $('sheet');
+  var cur = { bar: 0, step: -1 }; // playing position (step -1: stopped)
+  var selBar = 0; // the bar you are working on
+  var follow = true, followPaused = false;
+
+  // ----- sizes: two beats fill most of the width, so the next beat peeks in at the edge -----
+  function layoutVars() {
+    var w = editor.clientWidth - 16 - 50; // padding, label column
+    var beatW = (w * 0.86) / 2;
+    var cell = Math.max(30, Math.min(52, Math.floor((beatW - 10) / BEAT) - 2));
+    document.documentElement.style.setProperty('--cell', cell + 'px');
+  }
+
+  // ----- the grid -----
+  var COUNT = ['', 'e', '&', 'a'];
+  function beatsHTML(b, bi) {
+    var h = '<div class="beats">';
+    for (var bt = 0; bt < STEPS / BEAT; bt++) {
+      var snap = opts.beats === 'snap1' || (opts.beats === 'snap2' && bt % 2 === 0);
+      h += '<div class="beat' + (snap ? ' snap' : '') + '">';
+      for (var k = 0; k < BEAT; k++) {
+        var s = bt * BEAT + k;
+        h += '<div class="step" data-bar="' + bi + '" data-s="' + s + '"><div class="c' + (k ? '' : ' b') + '">' + (k ? COUNT[k] : bt + 1) + '</div>';
+        ROWS.forEach(function (r) {
+          h += '<div class="p ' + r[0] + (b[r[0]][s] ? ' on' : '') + '" data-r="' + r[0] + '"><i></i></div>';
+        });
+        h += '</div>';
+      }
+      h += '</div>';
+    }
+    return h + '</div>';
+  }
+  function labelsHTML(withHdr) {
+    return '<div class="labels">' + (withHdr ? '<div class="hdr"></div>' : '') + '<div class="cnt"></div>' +
+      ROWS.map(function (r) { return '<div>' + r[1] + '</div>'; }).join('') + '</div>';
+  }
+  function edgesHTML() {
+    return '<div class="edge l hide"><button type="button" aria-label="Back">&#8249;</button></div>' +
+      '<div class="edge r"><button type="button" aria-label="More this way">&#8250;</button></div>';
+  }
+  function mapHTML(list) {
+    // list: [[barIndex, ...]] → one segment per beat
+    var h = '';
+    list.forEach(function (bi) {
+      for (var bt = 0; bt < STEPS / BEAT; bt++) {
+        h += '<div class="seg' + (bt === 0 ? ' bar0' : '') + '">';
+        for (var k = 0; k < BEAT; k++) h += '<i class="st" data-bar="' + bi + '" data-s="' + (bt * BEAT + k) + '"></i>';
+        h += '</div>';
+      }
+    });
+    return h + '<div class="win"></div>';
+  }
+
+  function renderEditor() {
+    layoutVars();
+    var h = '';
+    editor.classList.toggle('reorder', opts.reorder === 'on' && opts.bars === 'vertical');
+    editor.classList.toggle('vsnap', opts.bars === 'vertical');
+    if (opts.bars === 'vertical') {
+      bars.forEach(function (b, bi) {
+        h += '<div class="card' + (bi === selBar ? ' cur' : '') + '" data-bar="' + bi + '">' +
+          '<div class="card-head"><button class="handle" type="button" aria-label="Drag to move this bar">&#8801;</button><span class="name">Bar ' + (bi + 1) + '</span>' +
+          '<div class="map" data-for="' + bi + '">' + mapHTML([bi]) + '</div></div>' +
+          '<div class="hwrap">' + edgesHTML() + '<div class="hscroll' + (opts.beats !== 'free' ? ' snap' : '') + '" data-bar="' + bi + '"><div class="track">' + labelsHTML(false) + beatsHTML(b, bi) + '</div></div></div>' +
+          '<div class="hint">' + hintText() + '</div></div>';
+      });
+      h += '<button class="btn addbar" type="button" id="addBar">+ Add bar</button>';
+    } else {
+      h += '<div class="global-map"><span class="lbl">Groove</span><div class="map" data-for="all">' + mapHTML(bars.map(function (b, i) { return i; })) + '</div></div>';
+      h += '<div class="strip-card"><div class="hwrap">' + edgesHTML() + '<div class="hscroll' + (opts.beats !== 'free' ? ' snap' : '') + '" data-bar="all"><div class="track">' + labelsHTML(true);
+      bars.forEach(function (b, bi) {
+        h += '<div class="bargroup' + (bi === selBar ? ' cur' : '') + '" data-bar="' + bi + '"><div class="hdr">Bar ' + (bi + 1) + ' of ' + bars.length + '</div>' + beatsHTML(b, bi) + '</div>';
+      });
+      h += '</div></div></div><div class="hint">' + hintText() + '</div></div>';
+      h += '<button class="btn addbar" type="button" id="addBar">+ Add bar</button>';
+    }
+    editor.innerHTML = h;
+    editor.querySelectorAll('.hscroll').forEach(function (sc) {
+      sc.addEventListener('scroll', function () { updateScrollCues(sc); }, { passive: true });
+      updateScrollCues(sc);
+    });
+    editor.querySelectorAll('.map').forEach(updateMapNotes);
+    markPlaying();
+  }
+  function hintText() {
+    var how = opts.beats === 'free' ? 'glide' : opts.beats === 'snap1' ? 'one beat at a time' : 'two beats at a time';
+    return '<b>&#8596;</b> Swipe sideways: ' + how + (opts.bars === 'horizontal' ? ', on into the next bar' : '');
+  }
+
+  // which scroller and which bar a map belongs to
+  function scrollerFor(map) {
+    var f = map.dataset.for;
+    return editor.querySelector('.hscroll[data-bar="' + f + '"]');
+  }
+  // edges, mini-map frame
+  function updateScrollCues(sc) {
+    var wrap = sc.parentNode;
+    var max = sc.scrollWidth - sc.clientWidth;
+    wrap.querySelector('.edge.r').classList.toggle('hide', max <= 2 || sc.scrollLeft >= max - 2);
+    wrap.querySelector('.edge.l').classList.toggle('hide', sc.scrollLeft <= 2);
+    var map = editor.querySelector('.map[data-for="' + sc.dataset.bar + '"]');
+    if (!map) return;
+    var win = map.querySelector('.win');
+    var labelW = 50;
+    var content = sc.scrollWidth - labelW;
+    var a = Math.max(0, sc.scrollLeft) / content, w = (sc.clientWidth - labelW) / content;
+    win.classList.toggle('full', w >= 0.999);
+    var inner = map.clientWidth - 6;
+    win.style.left = 3 + a * inner + 'px';
+    win.style.width = Math.min(1, w) * inner + 'px';
+    if (sc.dataset.bar === 'all') {
+      // the bar in the middle of the screen is the one you are on
+      var mid = sc.scrollLeft + labelW + (sc.clientWidth - labelW) / 3;
+      var groups = sc.querySelectorAll('.bargroup');
+      for (var i = 0; i < groups.length; i++) {
+        if (groups[i].offsetLeft + groups[i].offsetWidth > mid) { setSel(i, false); break; }
+      }
+    }
+  }
+  function updateMapNotes(map) {
+    map.querySelectorAll('.st').forEach(function (st) {
+      var b = bars[+st.dataset.bar], s = +st.dataset.s;
+      st.classList.toggle('has', !!(b.hh[s] || b.sn[s] || b.kk[s]));
+    });
+  }
+  function setSel(bi, scroll) {
+    if (bi === selBar && !scroll) return;
+    selBar = bi;
+    editor.querySelectorAll('.card, .bargroup').forEach(function (el) { el.classList.toggle('cur', +el.dataset.bar === bi); });
+    renderSheetHighlight();
+    if (scroll) showBar(bi, true);
+  }
+
+  // ----- tapping, swiping, the edge buttons, the mini-map -----
+  editor.addEventListener('click', function (e) {
+    var p = e.target.closest('.p');
+    if (p) {
+      var st = p.parentNode, b = bars[+st.dataset.bar], r = p.dataset.r, s = +st.dataset.s;
+      b[r][s] = b[r][s] ? 0 : 1;
+      p.classList.toggle('on', !!b[r][s]);
+      if (b[r][s]) hit(r, ctx() && ctx().currentTime);
+      editor.querySelectorAll('.map').forEach(updateMapNotes);
+      renderSheet();
+      setSel(+st.dataset.bar, false);
+      return;
+    }
+    var eb = e.target.closest('.edge button');
+    if (eb) {
+      var sc = eb.closest('.hwrap').querySelector('.hscroll');
+      var dir = eb.parentNode.classList.contains('r') ? 1 : -1;
+      sc.scrollBy({ left: dir * pageWidth(sc), behavior: 'smooth' });
+      return;
+    }
+    if (e.target.id === 'addBar') {
+      var last = bars[bars.length - 1];
+      bars.push({ id: bars.length + 1, hh: last.hh.slice(), sn: last.sn.slice(), kk: last.kk.slice() });
+      renderAll();
+      setSel(bars.length - 1, true);
+    }
+  });
+  function pageWidth(sc) {
+    var beat = sc.querySelector('.beat');
+    var bw = beat ? beat.offsetWidth : 140;
+    if (opts.beats === 'snap1') return bw;
+    if (opts.beats === 'snap2') return 2 * bw;
+    return sc.clientWidth - 50 - 20;
+  }
+  // mini-map: tap or drag to move the frame (the part on screen) there
+  editor.addEventListener('pointerdown', function (e) {
+    var map = e.target.closest('.map');
+    if (!map) return;
+    var sc = scrollerFor(map);
+    if (!sc) return;
+    pauseFollow();
+    map.setPointerCapture(e.pointerId);
+    var go = function (ev, smooth) {
+      var R = map.getBoundingClientRect();
+      var f = Math.max(0, Math.min(1, (ev.clientX - R.left - 3) / (R.width - 6)));
+      var content = sc.scrollWidth - 50, vis = sc.clientWidth - 50;
+      var left = f * content - vis / 2;
+      if (opts.beats !== 'free') sc.style.scrollSnapType = 'none';
+      sc.scrollTo({ left: left, behavior: smooth ? 'smooth' : 'auto' });
+    };
+    go(e, true);
+    var move = function (ev) { go(ev, false); };
+    var up = function () {
+      map.removeEventListener('pointermove', move);
+      map.removeEventListener('pointerup', up);
+      map.removeEventListener('pointercancel', up);
+      if (opts.beats !== 'free') {
+        // let it click into the nearest beat again
+        var l = sc.scrollLeft;
+        sc.style.scrollSnapType = '';
+        sc.scrollLeft = l;
+      }
+    };
+    map.addEventListener('pointermove', move);
+    map.addEventListener('pointerup', up);
+    map.addEventListener('pointercancel', up);
+  });
+  // you scroll by hand: following stops until you press Follow (or play again)
+  ['touchstart', 'wheel'].forEach(function (ev) {
+    editor.addEventListener(ev, function (e) { if (!e.target.closest('.edge')) pauseFollow(); }, { passive: true });
+    sheet.addEventListener(ev, pauseFollow, { passive: true });
+  });
+  function pauseFollow() { if (cur.step >= 0 && follow) { followPaused = true; updFollowBtn(); } }
+  function updFollowBtn() {
+    var b = $('follow');
+    b.classList.toggle('on', follow && !followPaused);
+    b.textContent = follow && !followPaused ? 'Follow' : 'Follow (paused)';
+    if (!follow) b.textContent = 'Stay';
+  }
+  $('follow').onclick = function () {
+    if (followPaused) followPaused = false; else follow = !follow;
+    updFollowBtn();
+  };
+
+  // show a bar in the editor (scroll to it)
+  function showBar(bi, smooth) {
+    if (opts.bars === 'vertical') {
+      var card = editor.querySelector('.card[data-bar="' + bi + '"]');
+      if (card) editor.scrollTo({ top: card.offsetTop - 8, behavior: smooth ? 'smooth' : 'auto' });
+    } else {
+      var sc = editor.querySelector('.hscroll');
+      var g = sc && sc.querySelector('.bargroup[data-bar="' + bi + '"]');
+      if (g) sc.scrollTo({ left: g.offsetLeft - 50, behavior: smooth ? 'smooth' : 'auto' });
+    }
+  }
+
+  // ----- drag to reorder (up / down view) -----
+  editor.addEventListener('pointerdown', function (e) {
+    var h = e.target.closest('.handle');
+    if (!h) return;
+    e.preventDefault();
+    var card = h.closest('.card');
+    var from = +card.dataset.bar;
+    var cards = Array.prototype.slice.call(editor.querySelectorAll('.card'));
+    var startY = e.clientY, startTop = editor.scrollTop;
+    var mids = cards.map(function (c) { return c.offsetTop + c.offsetHeight / 2; });
+    var hgt = card.offsetHeight + 10;
+    card.classList.add('lift');
+    editor.style.scrollSnapType = 'none'; // the page must not click into place while a bar is carried
+    h.setPointerCapture(e.pointerId);
+    var to = from, lastY = e.clientY, raf = 0;
+    var place = function () {
+      var dy = lastY - startY + (editor.scrollTop - startTop);
+      card.style.transform = 'translateY(' + dy + 'px)';
+      var center = card.offsetTop + card.offsetHeight / 2 + dy;
+      to = 0;
+      mids.forEach(function (m, i) { if (i !== from && center > m) to = i >= from ? i : i + 1; });
+      if (to > from) to = Math.min(to, cards.length - 1);
+      cards.forEach(function (c, i) {
+        if (c === card) return;
+        var shift = from < to && i > from && i <= to ? -hgt : from > to && i >= to && i < from ? hgt : 0;
+        c.style.transition = 'transform .15s';
+        c.style.transform = shift ? 'translateY(' + shift + 'px)' : '';
+      });
+    };
+    var edgeScroll = function () {
+      var R = editor.getBoundingClientRect();
+      var v = lastY < R.top + 40 && lastY < startY ? -8 : lastY > R.bottom - 40 && lastY > startY ? 8 : 0;
+      if (v) { editor.scrollTop += v; place(); }
+      raf = requestAnimationFrame(edgeScroll);
+    };
+    raf = requestAnimationFrame(edgeScroll);
+    var move = function (ev) { lastY = ev.clientY; place(); };
+    var up = function () {
+      cancelAnimationFrame(raf);
+      h.removeEventListener('pointermove', move);
+      h.removeEventListener('pointerup', up);
+      h.removeEventListener('pointercancel', up);
+      editor.style.scrollSnapType = '';
+      var moved = bars.splice(from, 1)[0];
+      bars.splice(to, 0, moved);
+      selBar = to;
+      renderAll();
+    };
+    h.addEventListener('pointermove', move);
+    h.addEventListener('pointerup', up);
+    h.addEventListener('pointercancel', up);
+  });
+
+  // ----- sheet music (a simple drawing, enough to try the layout) -----
+  var LINE_H = 96;
+  function perLine(w) { return w > 700 ? 4 : 2; }
+  function barSVG(b, bi, x0, w, first) {
+    var g = '';
+    var top = 34, sp = 7; // staff top, line spacing
+    for (var l = 0; l < 5; l++) g += '<line class="svg-staff" x1="' + x0 + '" x2="' + (x0 + w) + '" y1="' + (top + l * sp) + '" y2="' + (top + l * sp) + '"/>';
+    var pad = first ? 30 : 10;
+    if (first) g += '<text class="svg-ts" x="' + (x0 + 8) + '" y="' + (top + 13) + '">4</text><text class="svg-ts" x="' + (x0 + 8) + '" y="' + (top + 27) + '">4</text>';
+    g += '<text class="svg-num" x="' + (x0 + 2) + '" y="' + (top - 22) + '">' + (bi + 1) + '</text>';
+    var inner = w - pad - 8;
+    var sx = function (s) { return x0 + pad + ((s + 0.5) / STEPS) * inner + Math.floor(s / BEAT) * 2; };
+    var yHH = top - 4, ySN = top + 2.5 * sp, yKK = top + 4.5 * sp, yStem = top - 18;
+    for (var bt = 0; bt < STEPS / BEAT; bt++) {
+      var xs = [];
+      for (var k = 0; k < BEAT; k++) {
+        var s = bt * BEAT + k, x = sx(s), any = false;
+        if (b.hh[s]) { g += '<path class="svg-x" d="M' + (x - 3) + ' ' + (yHH - 3) + 'l6 6m0 -6l-6 6"/>'; any = true; }
+        if (b.sn[s]) { g += '<ellipse class="svg-note" cx="' + x + '" cy="' + ySN + '" rx="4" ry="3" transform="rotate(-20 ' + x + ' ' + ySN + ')"/>'; any = true; }
+        if (b.kk[s]) { g += '<ellipse class="svg-note" cx="' + x + '" cy="' + yKK + '" rx="4" ry="3" transform="rotate(-20 ' + x + ' ' + yKK + ')"/>'; any = true; }
+        if (any) {
+          var low = b.kk[s] ? yKK : b.sn[s] ? ySN : yHH;
+          g += '<line class="svg-bar" x1="' + (x + 3.5) + '" x2="' + (x + 3.5) + '" y1="' + low + '" y2="' + yStem + '"/>';
+          xs.push([x + 3.5, k]);
+        }
+      }
+      if (xs.length > 1) {
+        g += '<line class="svg-bar" stroke-width="3" x1="' + xs[0][0] + '" x2="' + xs[xs.length - 1][0] + '" y1="' + yStem + '" y2="' + yStem + '"/>';
+        if (xs.some(function (p) { return p[1] % 2; })) g += '<line class="svg-bar" stroke-width="3" x1="' + xs[0][0] + '" x2="' + xs[xs.length - 1][0] + '" y1="' + (yStem + 5) + '" y2="' + (yStem + 5) + '"/>';
+      }
+    }
+    g += '<line class="svg-bar" x1="' + (x0 + w) + '" x2="' + (x0 + w) + '" y1="' + top + '" y2="' + (top + 4 * sp) + '"/>';
+    g += '<rect class="svg-hit" data-bar="' + bi + '" x="' + x0 + '" y="0" width="' + w + '" height="' + LINE_H + '"/>';
+    g += '<line class="svg-play" data-bar="' + bi + '" x1="0" x2="0" y1="' + (top - 26) + '" y2="' + (top + 4 * sp + 8) + '" style="display:none" data-x0="' + (x0 + pad) + '" data-w="' + inner + '"/>';
+    return g;
+  }
+  function renderSheetInto(el) {
+    var W = Math.max(280, el.clientWidth || el.parentNode.clientWidth);
+    var n = perLine(W), h = '';
+    var bw = (W - 16) / n;
+    for (var i = 0; i < bars.length; i += n) {
+      var g = '';
+      for (var j = 0; j < n && i + j < bars.length; j++) g += barSVG(bars[i + j], i + j, 8 + j * bw, bw, i + j === 0);
+      h += '<svg class="line" data-line="' + i / n + '" viewBox="0 0 ' + W + ' ' + LINE_H + '" height="' + LINE_H + '">' + g + '</svg>';
+    }
+    el.innerHTML = h;
+    el._perLine = n;
+  }
+  function renderSheet() {
+    sheet.classList.toggle('locked', opts.sheet === 'lock2');
+    $('sheetMode').textContent = opts.sheet === 'lock2' ? '2 bars' : 'All';
+    renderSheetInto(sheet);
+    var lines = sheet.querySelectorAll('.line').length;
+    sheet.style.height = opts.sheet === 'lock2' ? LINE_H + 'px' : Math.min(lines * LINE_H, Math.round(window.innerHeight * 0.34)) + 'px';
+    if ($('full').classList.contains('on')) renderSheetInto($('fullSheet'));
+    renderSheetHighlight();
+    renderPages();
+  }
+  function renderPages() {
+    var lines = sheet.querySelectorAll('.line').length;
+    var page = Math.round(sheet.scrollTop / LINE_H);
+    var h = '';
+    if (opts.sheet === 'lock2' && lines > 1) for (var i = 0; i < lines; i++) h += '<i class="' + (i === page ? 'on' : '') + '"></i>';
+    $('pages').innerHTML = h;
+  }
+  sheet.addEventListener('scroll', function () { renderPages(); }, { passive: true });
+  function renderSheetHighlight() {
+    document.querySelectorAll('.svg-hit').forEach(function (r) { r.classList.toggle('cur', +r.dataset.bar === selBar); });
+  }
+  function sheetClick(e) {
+    var r = e.target.closest('.svg-hit');
+    if (!r) return;
+    setSel(+r.dataset.bar, true);
+    if ($('full').classList.contains('on') && e.currentTarget.id === 'fullSheet') return;
+  }
+  sheet.addEventListener('click', sheetClick);
+  $('fullSheet').addEventListener('click', sheetClick);
+  $('sheetMode').onclick = function () { opts.sheet = opts.sheet === 'lock2' ? 'all' : 'lock2'; saveOpts(); renderSheet(); syncPanel(); };
+  $('fullBtn').onclick = function () { $('full').classList.add('on'); renderSheetInto($('fullSheet')); renderSheetHighlight(); };
+  $('fullClose').onclick = function () { $('full').classList.remove('on'); };
+
+  // ----- sound (a small drum synth) and the play clock -----
+  var ac = null, bpm = 90, playing = false, startT = 0, nextStep = 0, timer = 0, noiseBuf = null;
+  function ctx() { return ac; }
+  function ensureAudio() {
+    if (!ac) {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      noiseBuf = ac.createBuffer(1, ac.sampleRate * 0.5, ac.sampleRate);
+      var d = noiseBuf.getChannelData(0);
+      for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (ac.state === 'suspended') ac.resume();
+  }
+  function hit(r, t) {
+    if (!ac) return;
+    t = t || ac.currentTime;
+    var g = ac.createGain();
+    g.connect(ac.destination);
+    if (r === 'kk') {
+      var o = ac.createOscillator();
+      o.frequency.setValueAtTime(140, t);
+      o.frequency.exponentialRampToValueAtTime(45, t + 0.15);
+      g.gain.setValueAtTime(0.9, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+      o.connect(g); o.start(t); o.stop(t + 0.3);
+    } else {
+      var n = ac.createBufferSource();
+      n.buffer = noiseBuf;
+      var f = ac.createBiquadFilter();
+      f.type = r === 'hh' ? 'highpass' : 'bandpass';
+      f.frequency.value = r === 'hh' ? 7000 : 1800;
+      var len = r === 'hh' ? 0.05 : 0.16;
+      g.gain.setValueAtTime(r === 'hh' ? 0.35 : 0.7, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + len);
+      n.connect(f); f.connect(g); n.start(t); n.stop(t + len + 0.02);
+    }
+  }
+  function stepDur() { return 60 / bpm / BEAT; }
+  function schedule() {
+    var total = bars.length * STEPS;
+    while (startT + nextStep * stepDur() < ac.currentTime + 0.12) {
+      var t = startT + nextStep * stepDur(), i = nextStep % total;
+      var b = bars[Math.floor(i / STEPS)], s = i % STEPS;
+      ROWS.forEach(function (r) { if (b[r[0]][s]) hit(r[0], t); });
+      nextStep++;
+    }
+  }
+  function togglePlay() {
+    ensureAudio();
+    playing = !playing;
+    $('play').innerHTML = $('play2').innerHTML = playing ? '&#10073;&#10073;' : '&#9654;';
+    if (playing) {
+      followPaused = false; updFollowBtn();
+      nextStep = selBar * STEPS;
+      startT = ac.currentTime + 0.06 - nextStep * stepDur();
+      timer = setInterval(schedule, 25);
+      schedule();
+      requestAnimationFrame(frame);
+    } else {
+      clearInterval(timer);
+      cur.step = -1;
+      markPlaying();
+    }
+  }
+  $('play').onclick = togglePlay;
+  $('play2').onclick = togglePlay;
+  $('slower').onclick = function () { setBpm(bpm - 5); };
+  $('faster').onclick = function () { setBpm(bpm + 5); };
+  function setBpm(v) {
+    v = Math.max(40, Math.min(220, v));
+    if (playing) { var pos = (ac.currentTime - startT) / stepDur(); bpm = v; startT = ac.currentTime - pos * stepDur(); } else bpm = v;
+    $('bpm').textContent = bpm;
+  }
+
+  var lastBar = -1;
+  function frame() {
+    if (!playing) return;
+    var total = bars.length * STEPS;
+    var pos = (ac.currentTime - startT) / stepDur(); // in steps, with the fraction
+    if (pos < 0) pos = 0;
+    var i = Math.floor(pos) % total, frac = pos - Math.floor(pos);
+    cur.bar = Math.floor(i / STEPS); cur.step = i % STEPS;
+    markPlaying();
+    sheetPlayhead(frac);
+    if (follow && !followPaused) followPlayhead(frac);
+    requestAnimationFrame(frame);
+  }
+  var lastMarked = '';
+  function markPlaying() {
+    var key = cur.step < 0 ? '' : cur.bar + ':' + cur.step;
+    if (key === lastMarked) return;
+    lastMarked = key;
+    document.querySelectorAll('.step.now, .st.now').forEach(function (el) { el.classList.remove('now'); });
+    if (cur.step < 0) {
+      document.querySelectorAll('.svg-play').forEach(function (l) { l.style.display = 'none'; });
+      $('where').textContent = 'Bar ' + (selBar + 1);
+      return;
+    }
+    document.querySelectorAll('[data-bar="' + cur.bar + '"][data-s="' + cur.step + '"]').forEach(function (el) {
+      if (el.classList.contains('step') || el.classList.contains('st')) el.classList.add('now');
+    });
+    $('where').textContent = 'Bar ' + (cur.bar + 1) + ' · beat ' + (Math.floor(cur.step / BEAT) + 1);
+  }
+  function sheetPlayhead(frac) {
+    document.querySelectorAll('.svg-play').forEach(function (l) {
+      if (+l.dataset.bar !== cur.bar) { l.style.display = 'none'; return; }
+      var x = +l.dataset.x0 + ((cur.step + frac) / STEPS) * +l.dataset.w + Math.floor(cur.step / BEAT) * 2;
+      l.setAttribute('x1', x); l.setAttribute('x2', x);
+      l.style.display = '';
+    });
+  }
+  function followPlayhead(frac) {
+    if (cur.bar !== lastBar) {
+      lastBar = cur.bar;
+      setSel(cur.bar, false);
+      if (opts.bars === 'vertical') showBar(cur.bar, true);
+      // sheet: the line (2 bars) with the playing bar
+      var line = Math.floor(cur.bar / (sheet._perLine || 2));
+      if (Math.abs(sheet.scrollTop - line * LINE_H) > 2) sheet.scrollTo({ top: line * LINE_H, behavior: 'smooth' });
+      var fs = $('fullSheet');
+      if ($('full').classList.contains('on')) {
+        var ln = fs.querySelector('.line[data-line="' + Math.floor(cur.bar / (fs._perLine || 2)) + '"]');
+        if (ln && (ln.offsetTop < fs.scrollTop || ln.offsetTop + LINE_H > fs.scrollTop + fs.clientHeight)) fs.scrollTo({ top: ln.offsetTop - 20, behavior: 'smooth' });
+      }
+    }
+    var sc = opts.bars === 'vertical' ? editor.querySelector('.hscroll[data-bar="' + cur.bar + '"]') : editor.querySelector('.hscroll');
+    if (!sc) return;
+    var st = sc.querySelector('.step[data-bar="' + cur.bar + '"][data-s="' + cur.step + '"]');
+    if (!st) return;
+    var x = st.offsetLeft + frac * (st.offsetWidth + 2); // playhead in the strip
+    var vis0 = sc.scrollLeft + 50, vis1 = sc.scrollLeft + sc.clientWidth;
+    if (opts.beats === 'free') {
+      // glide: the playhead stays a third into the screen, the grid slides under it
+      var target = x - 50 - (sc.clientWidth - 50) / 3;
+      sc.scrollLeft = Math.max(0, target);
+    } else if (x + st.offsetWidth > vis1 - 4 || x < vis0) {
+      // page by page: when the playhead reaches the edge, the next 2 beats (or beat) slide in
+      var beat = st.parentNode;
+      if (opts.beats === 'snap2') {
+        var beats = Array.prototype.slice.call(beat.parentNode.children);
+        var bi = beats.indexOf(beat);
+        if (bi % 2) beat = beats[bi - 1];
+      }
+      sc.scrollTo({ left: beat.offsetLeft + (beat.closest('.bargroup') ? 0 : 0) - 50, behavior: 'smooth' });
+    }
+  }
+
+  // ----- views panel -----
+  function syncPanel() {
+    document.querySelectorAll('.seg-ctl').forEach(function (c) {
+      c.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', opts[c.dataset.opt] === b.dataset.v); });
+    });
+  }
+  document.querySelectorAll('.seg-ctl').forEach(function (c) {
+    c.addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b) return;
+      opts[c.dataset.opt] = b.dataset.v;
+      saveOpts();
+      syncPanel();
+      renderAll();
+      showBar(selBar, false);
+    });
+  });
+  function openPanel(on) { $('panel').classList.toggle('on', on); $('panelBg').classList.toggle('on', on); }
+  $('viewsBtn').onclick = function () { openPanel(true); };
+  $('panelClose').onclick = $('panelBg').onclick = function () { openPanel(false); };
+
+  function renderAll() { renderSheet(); renderEditor(); lastMarked = ''; markPlaying(); }
+  var rt = 0;
+  window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(renderAll, 150); });
+  syncPanel();
+  renderAll();
+  updFollowBtn();
+  window.benLab = { opts: opts, bars: bars, renderAll: renderAll, togglePlay: togglePlay, state: function () { return { selBar: selBar, cur: cur, playing: playing }; } };
+})();
+</script>
+</body>
+</html>
