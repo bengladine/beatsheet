@@ -2,7 +2,7 @@
 // Used by the Library dialog (js/library.js) and by LibraryService.html, which draws and plays grooves for the
 // practice app Practime (its library lists ask over postMessage, js/libraryService.js).
 // GrooveUtils is passed in (the editor puts it on window; the service page imports it), so this file stays light.
-import { pickBars } from './barSelect.js?v=1797059248';
+import { pickBars } from './barSelect.js?v=1797061856';
 
 export const PREVIEW_BARS = 2; // a preview shows at most this many bars
 
