@@ -1882,3 +1882,192 @@ html.ben-popped #benSheetFollow { display: none; }
   html.ben-onebar #measureContainer #addMeasureButton.ben-bar-hidden { display: none !important; }
 }
 .ben-part-off { display: none !important; }
+
+/* =====================================================================
+   Grid rows: count (1 e & a), stickings and the instruments share one
+   label column and one cell column (js/viewHtml.js), so every cell lines up.
+   ===================================================================== */
+:root { --ben-stick-r: var(--ben-brand, #7c3aed); --ben-stick-l: #0f766e; --ben-stick-band: color-mix(in srgb, var(--ben-brand, #7c3aed) 9%, transparent); }
+html.ben-dark { --ben-stick-l: #5eead4; --ben-stick-band: color-mix(in srgb, var(--ben-brand, #a78bfa) 14%, transparent); }
+
+/* count row */
+.ben-counts-container { height: 20px; box-sizing: border-box; border: 1px solid transparent; white-space: nowrap; user-select: none; -webkit-user-select: none; }
+.ben-count {
+  display: inline-block; position: relative; vertical-align: top; box-sizing: content-box; width: 29px; height: 100%; margin: 0 2px;
+  border: 1px solid transparent; border-width: 0 1px; text-align: center; font: 500 11px/18px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--ben-muted); opacity: 0.8; pointer-events: none;
+}
+.ben-count.ben-count-beat { font-weight: 800; color: var(--ben-ink); opacity: 0.75; }
+.line-labels .ben-count-label { height: 20px; }
+
+/* stickings: a tinted band like a row of the grid; R and L in their own colours, centred in their cell */
+.staff-container .stickings-container { box-sizing: border-box; height: 34px; background: var(--ben-stick-band); border-radius: 0 8px 8px 0; }
+.staff-container .line-labels .stickings-label {
+  box-sizing: border-box; height: 34px; line-height: 34px; padding: 0; margin: 0; background: var(--ben-stick-band); border-radius: 8px 0 0 8px;
+  color: inherit; text-align: left; padding-left: 8px; text-transform: none; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.staff-container .sticking .note_part {
+  position: absolute; inset: 0; left: 0; top: 0; display: flex; align-items: center; justify-content: center;
+  font: 700 17px/1 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+.staff-container .sticking .sticking_both { font-size: 12px; }
+.staff-container .sticking .sticking_right[style*="36, 132, 192"] { color: var(--ben-stick-r) !important; }
+.staff-container .sticking .sticking_left[style*="57, 57, 57"] { color: var(--ben-stick-l) !important; }
+.staff-container .sticking .sticking_both[style*="57, 57, 57"], .staff-container .sticking .sticking_count[style*="57, 57, 57"] { color: var(--ben-ink) !important; }
+/* an empty sticking: one faint dot instead of a grey R and L on top of each other */
+.staff-container .sticking .sticking_left[style*="204, 204, 204"] { color: transparent !important; }
+.staff-container .sticking .sticking_right[style*="204, 204, 204"] { color: transparent !important; }
+.staff-container .sticking .sticking_right[style*="204, 204, 204"]::after { content: '\00b7'; position: absolute; color: var(--ben-muted); font-size: 22px; opacity: 0.7; }
+.staff-container .sticking:hover .sticking_right[style*="204, 204, 204"]::after { opacity: 1; color: var(--ben-ink); }
+
+/* row labels: one colour and one alignment (Kick used to sit dimmer and further right) */
+.staff-container .line-labels .hh-label, .staff-container .line-labels .snare-label, .staff-container .line-labels .kick-label,
+.staff-container .line-labels .tom-label, .staff-container .line-labels .ben-ride-label {
+  text-align: left; color: var(--ben-ink) !important; font-weight: 600; white-space: nowrap;
+}
+html.ben-pads .staff-container .line-labels .hh-label::before, html.ben-pads .staff-container .line-labels .snare-label::before,
+html.ben-pads .staff-container .line-labels .kick-label::before, html.ben-pads .staff-container .line-labels .tom-label::before {
+  content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; background: var(--pad-hh);
+}
+html.ben-pads .staff-container .line-labels .snare-label::before { background: var(--pad-sn); }
+html.ben-pads .staff-container .line-labels .kick-label::before { background: var(--pad-kick); }
+html.ben-pads .staff-container .line-labels .tom-label::before { background: var(--pad-tom); }
+.staff-container .line-labels .hh-label:hover, .staff-container .line-labels .snare-label:hover,
+.staff-container .line-labels .kick-label:hover, .staff-container .line-labels .tom-label:hover { color: var(--ben-brand) !important; }
+
+@media (max-width: 720px) {
+  .staff-container .ben-counts-container { font-size: 0; }
+  .staff-container .ben-count { width: var(--ben-cell-w, 36px); margin: 0 1px; font-size: calc(10px / var(--ben-z, 1)); }
+  .staff-container .stickings-container { height: 34px; }
+  .staff-container .sticking { height: 32px; }
+  .staff-container .line-labels .stickings-label { padding-left: 3px; font-size: calc(10px / var(--ben-z, 1)); }
+  .staff-container .line-labels .hh-label, .staff-container .line-labels .snare-label, .staff-container .line-labels .kick-label,
+  .staff-container .line-labels .tom-label { padding-left: 3px; }
+  html.ben-pads .staff-container .line-labels .hh-label::before, html.ben-pads .staff-container .line-labels .snare-label::before,
+  html.ben-pads .staff-container .line-labels .kick-label::before, html.ben-pads .staff-container .line-labels .tom-label::before { display: none; }
+}
+/* phones: no empty strip under the kick row */
+@media (max-width: 720px), (max-height: 520px) {
+  .staff-container .kick-container { height: 30px; }
+  .staff-container .kick { height: 30px !important; }
+}
+
+/* =====================================================================
+   Phones: header, pinned sheet, transport, bottom bar
+   ===================================================================== */
+/* notched / gesture-bar phones (viewport-fit=cover): keep content out of the unsafe edges */
+body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+
+/* bottom action bar: Clear all sits apart from the safe actions, and clear of the gesture bar */
+#bottomButtonRow .ben-bottom-sep { flex: 0 0 1px; align-self: stretch; margin: 8px 4px; background: var(--ben-line); }
+#bottomButtonRow #clearAllNotesButton { color: #dc2626; }
+html.ben-dark #bottomButtonRow #clearAllNotesButton { color: #f87171; }
+#bottomButtonRow #clearAllNotesButton:hover { background: color-mix(in srgb, #ef4444 12%, transparent); }
+#bottomButtonRow { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+@media (max-width: 720px), (max-height: 520px) {
+  #bottomButtonRow { margin-bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important; }
+  #benFooter { padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (max-width: 720px) {
+  #bottomButtonRow .pageBottomButton { flex: 1 1 0; min-width: 0; }
+  #bottomButtonRow .ben-bottom-sep { margin: 8px 2px; }
+}
+
+/* undo note after Clear all */
+#benUndoToast {
+  position: fixed; z-index: 2600; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+  display: flex; align-items: center; gap: 14px; padding: 8px 8px 8px 16px; border-radius: 12px; background: var(--ben-ink); color: var(--ben-surface);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.3); font: 500 14px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; transition: opacity 0.2s ease, transform 0.2s ease;
+  white-space: nowrap;
+}
+#benUndoToast.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+#benUndoToast button { border: none; border-radius: 8px; padding: 7px 12px; font: inherit; font-weight: 700; cursor: pointer; background: var(--ben-brand); color: var(--ben-brand-ink, #fff); }
+
+/* transport on phones: BPM and swing sliders start at the same x */
+@media (max-width: 720px) {
+  #midiPlayer .playerControlsRow { display: flex; align-items: center; }
+  #midiPlayer .midiPlayImage { flex: none; }
+  #midiPlayer .tempoAndProgress { display: grid !important; grid-template-columns: auto auto auto minmax(0, 1fr); grid-template-rows: 22px 22px; align-items: center;
+    row-gap: 0; height: auto !important; width: auto !important; flex: 1 1 auto; min-width: 0; margin-left: 8px; }
+  #midiPlayer .tempoRow, #midiPlayer .swingRow { display: contents; }
+  #midiPlayer .tempoLabel, #midiPlayer .swingLabel { grid-column: 1; text-align: left; width: auto; }
+  #midiPlayer .tempoTextField, #midiPlayer .swingOutput { grid-column: 2; margin: 0 6px; box-sizing: border-box; width: 36px; padding-left: 0; text-align: center; }
+  #midiPlayer #benTapTempo { grid-column: 3; grid-row: 1; margin: 0 8px 0 0; }
+  #midiPlayer .tempoInput { grid-column: 4; grid-row: 1; margin: 0 10px 0 0; width: auto; }
+  #midiPlayer .swingInput { grid-column: 4; grid-row: 2; margin: 0 10px 0 0; width: auto; }
+  #midiPlayer .tempoLabel, #midiPlayer .tempoTextField { grid-row: 1; }
+  #midiPlayer .swingLabel, #midiPlayer .swingOutput { grid-row: 2; }
+
+  /* pinned sheet: capped (it scrolls inside), and 12px between Loop/Follow and the first line */
+  #sheetMusicDiv.ben-pinned .svgTarget { max-height: min(var(--ben-sheet-maxh, 24vh), 32vh) !important; }
+  html:not(.ben-split):not(.ben-split-right) #sheetMusicDiv .svgTarget { padding-top: 32px; }
+}
+
+/* phone held sideways: the transport is one compact row, the pinned sheet stays small */
+@media (max-height: 520px) and (min-width: 721px) {
+  #midiPlayer .playerControlsRow { height: 40px !important; display: flex; align-items: center; padding-left: 8px; }
+  #midiPlayer .midiPlayImage { width: 32px !important; height: 32px !important; background-size: 14px !important; margin: 0 !important; flex: none; }
+  #midiPlayer [id^="MIDIPlayTime"] { font-size: 18px !important; line-height: 40px !important; height: 40px !important; margin: 0 10px !important; padding: 0 !important; flex: none; }
+  #midiPlayer .tempoAndProgress { display: flex !important; align-items: center; gap: 18px; height: 40px !important; width: auto !important; flex: 1 1 auto; min-width: 0; }
+  #midiPlayer .tempoRow, #midiPlayer .swingRow { flex: 1 1 0; min-width: 0; height: 40px; align-items: center; }
+  #midiPlayer .tempoLabel, #midiPlayer .swingLabel { width: auto; font-size: 13px; }
+  #midiPlayer .tempoTextField, #midiPlayer .swingOutput { font-size: 14px; }
+  #midiPlayer .tempoInput, #midiPlayer .swingInput { margin: 0 6px 0 4px; }
+  #sheetMusicDiv.ben-pinned .svgTarget { max-height: min(var(--ben-sheet-maxh, 26vh), 30vh) !important; }
+  html:not(.ben-split):not(.ben-split-right) #sheetMusicDiv .svgTarget { padding-top: 38px; }
+  #midiPlayer, #midiPlayer .playerControl { height: auto !important; }
+  #benSheetLoop, #benSheetFollow, #benSheetPin, #benBarsPerLine, #benSheetLayout { height: 28px !important; top: 6px !important; }
+  #sheetMusicDiv { padding-top: 6px; }
+}
+
+/* =====================================================================
+   Phones: bar toolbar labels, hold-to-explain, the bar's mini-map
+   ===================================================================== */
+.ben-tool-lbl { display: none; }
+.ben-bar-controls .ben-tools button.ben-tool-del:hover:not(:disabled) { color: #dc2626; }
+@media (max-width: 720px), (max-height: 520px) {
+  .ben-bar-controls .ben-tools button { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; min-width: 40px; padding: 5px 4px 3px !important; }
+  .ben-bar-controls .ben-tools .ben-tool-lbl { display: block; font: 600 9.5px/1.1 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; letter-spacing: 0.01em; }
+  .ben-bar-controls .ben-tools button.ben-tool-del { color: #dc2626; }
+  html.ben-dark .ben-bar-controls .ben-tools button.ben-tool-del { color: #f87171; }
+}
+@media (max-width: 720px) {
+  /* Toms / Cymbals / Stickings: on a line of their own, with their names */
+  .ben-bar-controls .ben-rows { order: 5; width: 100%; margin: 0; gap: 6px; }
+  .ben-bar-controls .ben-rows .ben-row-btn { flex: 1 1 0; justify-content: center; padding: 6px 4px; }
+  .ben-bar-controls .ben-rows .ben-row-btn span { display: inline; }
+  .ben-bar-controls .ben-tools { order: 6; }
+}
+.ben-hold-tip {
+  position: fixed; z-index: 3500; max-width: min(280px, calc(100vw - 16px)); padding: 7px 10px; border-radius: 8px; pointer-events: none;
+  background: var(--ben-ink); color: var(--ben-surface); font: 500 13px/1.35 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.3);
+}
+
+@media (max-width: 720px), (max-height: 520px) {
+  .ben-bar-nav .ben-nav-all { padding: 0 10px; font-size: 14px; }
+  .ben-bar-nav .ben-nav-map { display: flex; align-items: stretch; gap: 6px; width: 100%; }
+  .ben-bar-nav .ben-map { display: flex; flex: 1 1 auto; min-width: 0; gap: 4px; }
+  .ben-bar-nav .ben-map .ben-map-part {
+    flex: 1 1 0; min-width: 0; height: auto; display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 3px;
+    padding: 5px 6px 4px; border-radius: 8px; font-size: 11px; font-weight: 600; color: var(--ben-muted); background: transparent;
+  }
+  .ben-bar-nav .ben-map .ben-map-part.on { background: color-mix(in srgb, var(--ben-brand) 18%, transparent); border-color: var(--ben-brand); color: var(--ben-ink); }
+  .ben-bar-nav .ben-map-steps { display: flex; align-items: center; justify-content: space-between; gap: 2px; height: 8px; }
+  .ben-bar-nav .ben-map-step { display: block; flex: 1 1 0; height: 6px; border-radius: 2px; background: color-mix(in srgb, var(--ben-muted) 30%, transparent); transition: background 0.08s; }
+  .ben-bar-nav .ben-map-step.has { background: color-mix(in srgb, var(--ben-brand) 75%, transparent); }
+  .ben-bar-nav .ben-map-step.play { background: #f59e0b; height: 8px; }
+  .ben-bar-nav .ben-map-gap { display: block; flex: 0 0 3px; }
+  .ben-bar-nav .ben-map-cap { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.1; }
+  .ben-bar-nav .ben-map-btn { flex: none; height: auto !important; min-height: 40px; padding: 0 8px !important; font-size: 12px !important; font-weight: 600; white-space: nowrap; }
+  .ben-bar-nav .ben-map-btn.on { background: color-mix(in srgb, var(--ben-brand) 18%, transparent); border-color: var(--ben-brand); color: var(--ben-ink); }
+}
+
+/* phones: pads sit in the middle of their cell, and get narrower with the cell (Full bar) so they never touch */
+@media (max-width: 720px) {
+  .staff-container { --ben-pad-w: min(24px, calc(var(--ben-cell-w, 36px) - 4px)); }
+  html.ben-pads .staff-container .snare_circle, html.ben-pads .staff-container .kick_circle, html.ben-pads .staff-container .tom_circle {
+    width: var(--ben-pad-w) !important; left: calc((var(--ben-cell-w, 36px) - var(--ben-pad-w)) / 2) !important;
+  }
+  html.ben-pads .staff-container .hi-hat .note_part { width: var(--ben-pad-w) !important; left: calc((var(--ben-cell-w, 36px) - var(--ben-pad-w)) / 2) !important; }
+}

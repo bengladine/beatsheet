@@ -105,14 +105,20 @@ describe('HTMLforStaffContainer', () => {
       expect(html).toMatchSnapshot();
     });
 
-    it('contains one row-container per instrument plus the sticking labels row', async () => {
+    it('contains one row-container per instrument, the stickings and the count row in one grid', async () => {
       document.body.innerHTML = '';
       gw = await newGrooveWriter();
       const html = gw.HTMLforStaffContainer(1, 0);
 
       expect(html).toContain('class="staff-container" id="staff-container1"');
-      expect(html).toContain('class="stickings-row-container"');
+      expect(html).not.toContain('stickings-row-container');
+      expect(html).toContain('class="ben-counts-container"');
+      expect(html).toContain('id="ben-count0"');
       expect(html).toContain('class="stickings-container"');
+      // the stickings share the instruments' label column and cell column
+      const grid = html.slice(html.indexOf('class="notes-row-container"'));
+      expect(grid).toContain('class="stickings-label"');
+      expect(grid).toContain('class="stickings-container"');
       expect(html).toContain('class="hi-hat-container"');
       expect(html).toContain('id="tom1-container"');
       expect(html).toContain('class="snare-container"');
@@ -120,7 +126,7 @@ describe('HTMLforStaffContainer', () => {
       expect(html).toContain('class="kick-container"');
 
       // Row labels, each wired to noteLabelClick with this baseindex.
-      expect(html).toContain('>STICKINGS</div>');
+      expect(html).toContain('>Sticking</div>');
       expect(html).toContain('>Hi-hat</div>');
       expect(html).toContain('id="tom1-label"');
       expect(html).toContain('>Snare</div>');
@@ -304,7 +310,7 @@ describe('HTMLforStaffContainer', () => {
       const after = gw.HTMLforStaffContainer(1, 0);
       expect(after).toBe(before);
       // Both builds still contain the sticking and tom rows regardless.
-      expect(after).toContain('class="stickings-row-container"');
+      expect(after).toContain('class="stickings-container"');
       expect(after).toContain('id="tom1-container"');
       expect(after).toContain('id="tom4-container"');
     });

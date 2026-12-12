@@ -631,6 +631,7 @@ function GrooveWriter() {
 
     // turn this one on;
     class_cur_all_notes_highlight_id = id;
+    phonePlayhead(id);
     document.getElementById('bg-highlight' + class_cur_all_notes_highlight_id).style.background =
       'rgba(50, 126, 173, 0.2)';
   }
@@ -682,6 +683,7 @@ function GrooveWriter() {
 
   function clear_all_highlights(instrument) {
     class_followed_bar = -1;
+    phonePlayhead(-1);
     // now turn off  notes if necessary;
     if (class_cur_hh_highlight_id !== false) {
       document.getElementById('hi-hat' + class_cur_hh_highlight_id).style.borderColor =
@@ -2788,6 +2790,7 @@ function GrooveWriter() {
     renderSheetOverlay();
     renderRideRows();
     mirrorSheetToPopup();
+    renderMiniMap();
   };
 
   // A groove shorter than a line (one bar on a wide screen) is drawn at the left of its line.
@@ -3865,6 +3868,17 @@ function GrooveWriter() {
     return get_FullURLForPage(dest).replace(/\|/g, '%7C');
   }
   var PRACTIME = 'https://practime.app/';
+  // Practime (screens/write.js) picks the groove up from ?ds= and shows it in its Drumsheet screen
+  function openInPractime(count) {
+    var full = get_FullURLForPage();
+    var q = full.slice(full.indexOf('?') + 1);
+    window.open(PRACTIME + '?ds=' + encodeURIComponent(q) + '#/leraar/drumsheet', '_blank', 'noopener');
+    window.benCount && window.benCount(count);
+  }
+  // the Homework button next to Share
+  root.sendAsHomework = function () {
+    openInPractime('bottom-homework');
+  };
   function copyText(text, btn) {
     var done = function () {
       var was = btn.innerHTML;
@@ -3931,11 +3945,7 @@ function GrooveWriter() {
         window.benCount && window.benCount('share-native');
       };
       dlg.querySelector('.ben-share-practime').onclick = function () {
-        // Practime (screens/write.js) picks the groove up from ?ds= and shows it in its Drumsheet screen
-        var full = get_FullURLForPage();
-        var q = full.slice(full.indexOf('?') + 1);
-        window.open(PRACTIME + '?ds=' + encodeURIComponent(q) + '#/leraar/drumsheet', '_blank', 'noopener');
-        window.benCount && window.benCount('share-practime');
+        openInPractime('share-practime');
       };
     }
     function fill() {
@@ -4673,6 +4683,7 @@ function GrooveWriter() {
   var CELL_ID_PREFIXES = [
     'bg-highlight',
     'sticking',
+    'ben-count',
     'hi-hat',
     'tom1-',
     'tom2-',
@@ -4689,6 +4700,7 @@ function GrooveWriter() {
     for (var m = 0; m < class_number_of_measures; m++) {
       var cells = usedCells(m);
       var levels = {}; // beatLevel reads the beat's notes: once per beat, not once per cell
+      var shown = [];
       for (var j = 0; j < npm; j++) {
         var idx = m * npm + j;
         var show = j < cells;
@@ -4697,11 +4709,13 @@ function GrooveWriter() {
           var level = levels[bt] || (levels[bt] = beatLevel(m, bt));
           show = (j % cpq) % (cpq / LEVEL_CELLS[level]) === 0;
         }
+        if (show) shown.push(j);
         for (var p = 0; p < CELL_ID_PREFIXES.length; p++) {
           var el = document.getElementById(CELL_ID_PREFIXES[p] + idx);
           if (el) el.style.display = show ? '' : 'none';
         }
       }
+      fillCountRow(m, shown);
       var container = document.getElementById('staff-container' + (m + 1));
       if (!container) continue;
       var spacers = container.querySelectorAll('.space_between_note_groups');
@@ -4719,6 +4733,38 @@ function GrooveWriter() {
     if (!class_sheet_redraw_pending) renderSheetOverlay();
     fitBarsToScreen();
     updateTripletMetronomeButtons();
+  }
+
+  // the count row above the grid: 1 e & a (straight), 1 & a (triplets), 1 la li & la li (sextuplets)
+  var COUNT_WORDS = {
+    1: [],
+    2: ['&'],
+    3: ['&', 'a'],
+    4: ['e', '&', 'a'],
+    6: ['la', 'li', '&', 'la', 'li'],
+    8: ['', 'e', '', '&', '', 'a', ''],
+  };
+  function fillCountRow(m, shown) {
+    var npm = class_notes_per_measure;
+    var meter = meterFor(m);
+    var perBeat = parseInt(class_time_division, 10) / meter[1]; // cells in one beat of this bar's meter
+    if (!(perBeat >= 1) || !Number.isInteger(perBeat)) perBeat = 1;
+    var byBeat = {};
+    shown.forEach(function (j) {
+      var b = Math.floor(j / perBeat);
+      (byBeat[b] = byBeat[b] || []).push(j);
+    });
+    Object.keys(byBeat).forEach(function (b) {
+      var js = byBeat[b];
+      var words = COUNT_WORDS[js.length] || [];
+      js.forEach(function (j, k) {
+        var el = document.getElementById('ben-count' + (m * npm + j));
+        if (!el) return;
+        var t = k === 0 ? String(+b + 1) : words[k - 1] || '';
+        if (el.textContent !== t) el.textContent = t;
+        el.classList.toggle('ben-count-beat', k === 0);
+      });
+    });
   }
 
   // Ben: triplet / sextuplet metronome only makes sense (and only works) on a triplet-based grid
@@ -4790,17 +4836,16 @@ function GrooveWriter() {
       }
       // every bar fits the screen width (no sideways scrolling): the cells get narrower but keep
       // their full height, so they stay easy to tap; only a very long bar shrinks as a whole
+      // narrower cells when the bar is too wide; wider ones (up to PHONE_CELL_MAX) when there is room left
       var cw = 36;
-      if (it.natural > it.avail && it.cells) {
+      if (it.cells) {
         var other = it.natural - it.cells * 36;
-        cw = Math.max(14, Math.floor((it.avail - other) / it.cells));
+        cw = Math.max(14, Math.min(PHONE_CELL_MAX, Math.floor((it.avail - other) / it.cells)));
       }
       it.card.style.setProperty('--ben-cell-w', cw + 'px');
       var rest = it.natural - it.cells * (36 - cw);
       var z = rest > it.avail ? it.avail / rest : 1;
       it.grid.style.zoom = z;
-      var stick = it.card.querySelector('.stickings-row-container');
-      if (stick) stick.style.zoom = z === 1 ? '' : z;
       it.card.style.setProperty('--ben-z', z);
       it.card.classList.add('ben-fits');
     });
@@ -4815,24 +4860,25 @@ function GrooveWriter() {
         while (parts < groups && other + (cur.cells / parts) * 30 > cur.avail) parts *= 2;
         parts = Math.min(parts, groups);
       }
+      class_phone_natural_parts = parts;
+      // "Full bar": the whole bar at once, with smaller cells
+      if (class_phone_fullbar) parts = 1;
       class_phone_parts = parts;
       if (class_phone_part >= parts) class_phone_part = parts - 1;
       if (parts > 1 && cur) {
         applyBarPart(class_phone_bar, parts, class_phone_part);
         cur.card.style.setProperty('--ben-cell-w', '36px');
         cur.grid.style.zoom = '';
-        var stk = cur.card.querySelector('.stickings-row-container');
-        if (stk) stk.style.zoom = '';
         cur.card.style.setProperty('--ben-z', 1);
         var rowEl2 = cur.grid.querySelector('.background-highlight-container') || cur.grid.querySelector('.hi-hat-container');
         var nat2 = (rowEl2 ? rowEl2.scrollWidth : cur.grid.scrollWidth) + 6;
         var cells2 = cur.grid.querySelectorAll('.hi-hat-container:not(.ben-ride-container) .hi-hat:not([style*="none"]):not(.ben-part-off)').length;
-        if (nat2 > cur.avail && cells2) {
-          var cw2 = Math.max(14, Math.floor((cur.avail - (nat2 - cells2 * 36)) / cells2));
+        if (cells2) {
+          var cw2 = Math.max(14, Math.min(PHONE_CELL_MAX, Math.floor((cur.avail - (nat2 - cells2 * 36)) / cells2)));
           cur.card.style.setProperty('--ben-cell-w', cw2 + 'px');
         }
       }
-    } else class_phone_parts = 1;
+    } else class_phone_parts = class_phone_natural_parts = 1;
     renderBarNav();
     // phones: whatever still sticks out (a wide label, padding) shrinks the bar a little more
     if (phone)
@@ -4842,8 +4888,6 @@ function GrooveWriter() {
         var z0 = parseFloat(it.grid.style.zoom) || 1;
         var z1 = z0 * (it.card.clientWidth - 4) / it.card.scrollWidth;
         it.grid.style.zoom = z1;
-        var st = it.card.querySelector('.stickings-row-container');
-        if (st) st.style.zoom = z1;
         it.card.style.setProperty('--ben-z', z1);
       });
     // now that the cards have their final width, put the "+" right after the last one
@@ -4862,6 +4906,14 @@ function GrooveWriter() {
   var class_phone_part = 0; // which part of that bar
   var class_phone_parts = 1; // how many parts the shown bar has
   var class_phone_all = false; // "All bars": the normal list of cards
+  var class_phone_natural_parts = 1; // how many parts the shown bar would need for full-size cells
+  var class_phone_fullbar = false; // "Full bar": never cut the bar, smaller cells instead
+  var PHONE_CELL_MAX = 48; // cells grow to use the width, up to this
+  try {
+    class_phone_fullbar = localStorage.getItem('benPhoneFullBar') === '1';
+  } catch (e) {
+    /* ignore */
+  }
   var PHONE_QUERY = '(max-width: 720px), (max-height: 520px)';
 
   function onPhone() {
@@ -4902,6 +4954,22 @@ function GrooveWriter() {
     return nav;
   }
 
+  // the beats a part of the shown bar covers, e.g. [1, 2] for the first half of a 4/4 bar
+  function partBeats(p) {
+    var g = Math.ceil(usedCells(class_phone_bar) / phoneGroupSize());
+    var per = Math.ceil(g / class_phone_natural_parts);
+    return [p * per + 1, Math.min(g, (p + 1) * per)];
+  }
+  function beatsText(p) {
+    var ab = partBeats(p);
+    return ab[0] === ab[1] ? 'Beat ' + ab[0] : 'Beats ' + ab[0] + '–' + ab[1];
+  }
+  // the part the copy button copies to: the next one (from the last part: the one before)
+  function copyTargetPart() {
+    var from = class_phone_fullbar ? 0 : class_phone_part;
+    return from + 1 < class_phone_natural_parts ? from + 1 : from - 1;
+  }
+
   function renderBarNav() {
     var nav = barNav();
     if (!nav) return;
@@ -4913,7 +4981,7 @@ function GrooveWriter() {
     var html = '';
     if (class_phone_all) {
       html += '<span class="ben-nav-title">All ' + n + ' bars</span>' +
-        '<button type="button" class="ben-nav-all on" onclick="myGrooveWriter.phoneShowAll(false)">One bar</button>';
+        '<button type="button" class="ben-nav-all on" onclick="myGrooveWriter.phoneShowAll(false)" title="Edit one bar at a time">One bar</button>';
     } else {
       var first = class_phone_bar === 0 && class_phone_part === 0;
       var last = class_phone_bar === n - 1 && class_phone_part >= class_phone_parts - 1;
@@ -4921,24 +4989,128 @@ function GrooveWriter() {
       for (var m = 0; m < n; m++)
         opts += '<option value="' + m + '"' + (m === class_phone_bar ? ' selected' : '') + '>Bar ' + (m + 1) + ' of ' + n + '</option>';
       html +=
-        '<button type="button" class="ben-nav-step" aria-label="Previous" onclick="myGrooveWriter.phoneStep(-1)"' + (first ? ' disabled' : '') + '><i class="fa fa-chevron-left"></i></button>' +
+        '<button type="button" class="ben-nav-step" aria-label="Previous" title="Previous" onclick="myGrooveWriter.phoneStep(-1)"' + (first ? ' disabled' : '') + '><i class="fa fa-chevron-left"></i></button>' +
         '<select class="ben-nav-bar" aria-label="Bar" onchange="myGrooveWriter.phoneGoToBar(parseInt(this.value, 10))">' + opts + '</select>' +
-        '<button type="button" class="ben-nav-step" aria-label="Next" onclick="myGrooveWriter.phoneStep(1)"' + (last ? ' disabled' : '') + '><i class="fa fa-chevron-right"></i></button>';
-      if (class_phone_parts > 1) {
-        var g = Math.ceil(usedCells(class_phone_bar) / phoneGroupSize());
-        var per = Math.ceil(g / class_phone_parts);
-        html += '<span class="ben-nav-parts" role="group" aria-label="Beats">';
-        for (var p = 0; p < class_phone_parts; p++) {
-          var a = p * per + 1, b = Math.min(g, (p + 1) * per);
-          html += '<button type="button" class="' + (p === class_phone_part ? 'on' : '') + '" onclick="myGrooveWriter.phoneGoToBar(' + class_phone_bar + ',' + p + ')">' +
-            (a === b ? a : a + '–' + b) + '</button>';
+        '<button type="button" class="ben-nav-step" aria-label="Next" title="Next" onclick="myGrooveWriter.phoneStep(1)"' + (last ? ' disabled' : '') + '><i class="fa fa-chevron-right"></i></button>' +
+        '<button type="button" class="ben-nav-all" onclick="myGrooveWriter.phoneShowAll(true)" title="Show every bar of the groove below each other">All bars</button>';
+      if (class_phone_natural_parts > 1) {
+        // the whole bar in miniature: the part on screen is highlighted, tap a part to go there
+        html += '<div class="ben-nav-map">' + '<div class="ben-map" role="group" aria-label="Parts of this bar">';
+        for (var p = 0; p < class_phone_natural_parts; p++) {
+          var on = !class_phone_fullbar && p === class_phone_part;
+          html += '<button type="button" class="ben-map-part' + (on ? ' on' : '') + '" data-part="' + p + '" aria-pressed="' + on + '" title="Show ' + beatsText(p).toLowerCase() +
+            '" onclick="myGrooveWriter.phoneGoToPart(' + p + ')"><span class="ben-map-steps"></span><span class="ben-map-cap">' + beatsText(p) + '</span></button>';
         }
-        html += '</span>';
+        html += '</div>';
+        var tgt = copyTargetPart();
+        html += '<button type="button" class="ben-map-btn ben-map-copy" onclick="myGrooveWriter.copyBarPart()" title="Copy ' + beatsText(class_phone_fullbar ? 0 : class_phone_part).toLowerCase() +
+          ' onto ' + beatsText(tgt).toLowerCase() + '"><i class="fa fa-clone"></i> to ' + partBeats(tgt).join('–').replace(/^(\d+)–\1$/, '$1') + '</button>';
+        html += '<button type="button" class="ben-map-btn ben-map-full' + (class_phone_fullbar ? ' on' : '') + '" aria-pressed="' + class_phone_fullbar +
+          '" onclick="myGrooveWriter.phoneFullBar(' + !class_phone_fullbar + ')" title="' +
+          (class_phone_fullbar ? 'Cut the bar in parts with bigger cells' : 'Show the whole bar at once, with smaller cells') + '">' +
+          (class_phone_fullbar ? '<i class="fa fa-columns"></i> Split' : '<i class="fa fa-arrows-h"></i> Full bar') + '</button>';
+        html += '</div>';
       }
-      html += '<button type="button" class="ben-nav-all" onclick="myGrooveWriter.phoneShowAll(true)" title="Show every bar">All</button>';
     }
     nav.innerHTML = html;
+    renderMiniMap();
   }
+
+  // the steps in the mini-map: a dot per cell, filled when something plays there; the cell being played lights up
+  var NOTE_INSTRUMENTS = ['H', 'S', 'K', 'T1', 'T2', 'T3', 'T4'];
+  function renderMiniMap() {
+    var nav = document.getElementById('benBarNav');
+    var parts = nav && nav.querySelectorAll('.ben-map-part');
+    if (!parts || !parts.length) return;
+    var m = class_phone_bar;
+    var npm = class_notes_per_measure;
+    var gs = phoneGroupSize();
+    var per = Math.ceil(Math.ceil(usedCells(m) / gs) / class_phone_natural_parts) * gs;
+    var cells = usedCells(m);
+    parts.forEach(function (btn, p) {
+      var html = '';
+      for (var j = p * per; j < Math.min(cells, (p + 1) * per); j++) {
+        var idx = m * npm + j;
+        var hh = document.getElementById('hi-hat' + idx);
+        if (hh && hh.style.display === 'none') continue;
+        if (j > p * per && j % gs === 0) html += '<i class="ben-map-gap"></i>';
+        var has = NOTE_INSTRUMENTS.some(function (inst) {
+          var c = noteChar(inst, idx);
+          return c && c !== '-';
+        });
+        html += '<i class="ben-map-step' + (has ? ' has' : '') + (idx === class_map_playing ? ' play' : '') + '" data-i="' + idx + '"></i>';
+      }
+      var steps = btn.querySelector('.ben-map-steps');
+      if (steps.innerHTML !== html) steps.innerHTML = html;
+    });
+  }
+
+  // during playback: light up the playing cell in the mini-map, and show the part of the bar that plays
+  var class_map_playing = -1;
+  function phonePlayhead(idx) {
+    if (idx === class_map_playing) return;
+    var nav = document.getElementById('benBarNav');
+    if (nav) {
+      var old = nav.querySelector('.ben-map-step.play');
+      if (old) old.classList.remove('play');
+      var now = idx >= 0 ? nav.querySelector('.ben-map-step[data-i="' + idx + '"]') : null;
+      if (now) now.classList.add('play');
+    }
+    class_map_playing = idx;
+    if (idx < 0 || !oneBarMode() || class_phone_parts < 2 || !class_follow_on || class_follow_paused) return;
+    var m = Math.floor(idx / class_notes_per_measure);
+    if (m !== class_phone_bar) return;
+    var gs = phoneGroupSize();
+    var per = Math.ceil(Math.ceil(usedCells(m) / gs) / class_phone_parts) * gs;
+    var part = Math.min(class_phone_parts - 1, Math.floor((idx % class_notes_per_measure) / per));
+    if (part !== class_phone_part) root.phoneGoToBar(m, part);
+  }
+
+  root.phoneGoToPart = function (p) {
+    if (class_phone_fullbar) {
+      class_phone_fullbar = false;
+      saveFullBar();
+    }
+    root.phoneGoToBar(class_phone_bar, p);
+  };
+  function saveFullBar() {
+    try {
+      localStorage.setItem('benPhoneFullBar', class_phone_fullbar ? '1' : '0');
+    } catch (e) {
+      /* ignore */
+    }
+  }
+  root.phoneFullBar = function (on) {
+    class_phone_fullbar = !!on;
+    saveFullBar();
+    root.phoneGoToBar(class_phone_bar, on ? 0 : class_phone_part);
+  };
+
+  // copy the part on screen (beats 1–2) onto the next part (beats 3–4) of the same bar, grid and all
+  root.copyBarPart = function () {
+    if (class_phone_natural_parts < 2) return;
+    var m = class_phone_bar;
+    var from = class_phone_fullbar ? 0 : class_phone_part;
+    var to = copyTargetPart();
+    var gs = phoneGroupSize();
+    var per = Math.ceil(Math.ceil(usedCells(m) / gs) / class_phone_natural_parts) * gs;
+    var cells = usedCells(m);
+    var bars = readBars();
+    var bar = bars[m];
+    var len = Math.min(per, cells - from * per, cells - to * per);
+    BAR_INSTRUMENTS.forEach(function (inst) {
+      for (var k = 0; k < len; k++) bar.notes[inst][to * per + k] = bar.notes[inst][from * per + k];
+    });
+    // the beats keep their own grid (1/16, triplets…): take the grid of the copied beats along
+    var cpq = cellsPerQuarter();
+    if (bar.levels.length && Number.isInteger(per / cpq))
+      for (var b = 0; b < len / cpq; b++) {
+        var sb = (from * per) / cpq + b, tb = (to * per) / cpq + b;
+        if (bar.levels[sb] !== undefined && tb < bar.levels.length) bar.levels[tb] = bar.levels[sb];
+      }
+    class_bar_stash = {};
+    if (commitBars(bars, undefined, true) && !class_phone_fullbar) root.phoneGoToBar(m, to);
+  };
 
   // show only the chosen bar (and the chosen part of it)
   function applyOneBar() {
@@ -5067,25 +5239,70 @@ function GrooveWriter() {
       }
     }
     html += barRowButtonsHTML(m);
+    // icon buttons with a short label (the label shows on phones, where there is no hover tooltip)
+    var tool = function (title, icon, label, onclick, extra) {
+      return '<button type="button" title="' + title + '" onclick="' + onclick + '"' + (extra || '') + '><i class="fa ' + icon + '"></i><span class="ben-tool-lbl">' + label + '</span></button>';
+    };
     html += '<span class="ben-tools">';
-    html +=
-      '<button title="Play from this bar" class="' + (class_play_from === m ? 'on' : '') + '" onclick="myGrooveWriter.playFromBar(' + m + ')"><i class="fa fa-play"></i></button>';
-    html +=
-      '<button title="Loop this bar (select several bars to loop them together)" class="' + (class_loop_bars[m] ? 'on' : '') + '" onclick="myGrooveWriter.toggleLoopBar(' + m + ')"><i class="fa fa-repeat"></i></button>';
-    html += '<button title="Move bar left" onclick="myGrooveWriter.moveBar(' + m + ',-1)"' + (m === 0 ? ' disabled' : '') + '><i class="fa fa-arrow-left"></i></button>';
-    html +=
-      '<button title="Move bar right" onclick="myGrooveWriter.moveBar(' + m + ',1)"' + (m === class_number_of_measures - 1 ? ' disabled' : '') + '><i class="fa fa-arrow-right"></i></button>';
-    html += '<button title="Insert an empty bar after this one" onclick="myGrooveWriter.insertEmptyBar(' + m + ')"><i class="fa fa-plus-square-o"></i></button>';
-    html += '<button title="Duplicate this bar (the copy goes right after it)" onclick="myGrooveWriter.duplicateBar(' + m + ')"><i class="fa fa-clone"></i></button>';
-    html += '<button title="Clear this bar" onclick="myGrooveWriter.clearBar(' + m + ')"><i class="fa fa-eraser"></i></button>';
+    html += tool('Play from this bar', 'fa-play', 'Play', 'myGrooveWriter.playFromBar(' + m + ')', class_play_from === m ? ' class="on"' : '');
+    html += tool('Loop this bar (select several bars to loop them together)', 'fa-repeat', 'Loop', 'myGrooveWriter.toggleLoopBar(' + m + ')', class_loop_bars[m] ? ' class="on"' : '');
+    html += tool('Move bar left', 'fa-arrow-left', 'Left', 'myGrooveWriter.moveBar(' + m + ',-1)', m === 0 ? ' disabled' : '');
+    html += tool('Move bar right', 'fa-arrow-right', 'Right', 'myGrooveWriter.moveBar(' + m + ',1)', m === class_number_of_measures - 1 ? ' disabled' : '');
+    html += tool('Insert an empty bar after this one', 'fa-plus-square-o', 'Insert', 'myGrooveWriter.insertEmptyBar(' + m + ')');
+    html += tool('Duplicate this bar (the copy goes right after it)', 'fa-clone', 'Copy', 'myGrooveWriter.duplicateBar(' + m + ')');
+    html += tool('Clear this bar (empties its notes, the bar stays)', 'fa-eraser', 'Clear', 'myGrooveWriter.clearBar(' + m + ')');
     if (class_number_of_measures > 1)
-      html += '<button title="Delete this bar" onclick="myGrooveWriter.deleteBar(' + m + ')"><i class="fa fa-trash"></i></button>';
+      html += tool('Delete this bar', 'fa-trash', 'Delete', 'myGrooveWriter.deleteBar(' + m + ')', ' class="ben-tool-del"');
     html += '</span>';
     bar.innerHTML = html;
     bar.classList.toggle('ben-grid-open', !!class_grid_open[m]);
     // icon-only buttons: screen readers read the tooltip
     bar.querySelectorAll('button[title]').forEach((b) => b.setAttribute('aria-label', b.title));
   }
+
+  // touch screens: hold a toolbar button to see what it does (instead of a hover tooltip)
+  (function () {
+    var timer = 0, tip = null, held = null;
+    function hide() {
+      clearTimeout(timer);
+      if (tip) tip.remove();
+      tip = null;
+    }
+    document.addEventListener('touchstart', function (e) {
+      var b = e.target.closest && e.target.closest('.ben-tools button[title], .ben-nav-map button[title], .ben-bar-nav button[title]');
+      hide();
+      held = null;
+      if (!b || e.touches.length !== 1) return;
+      timer = setTimeout(function () {
+        held = b;
+        tip = document.createElement('div');
+        tip.className = 'ben-hold-tip';
+        tip.textContent = b.title;
+        document.body.appendChild(tip);
+        var R = b.getBoundingClientRect();
+        var w = tip.offsetWidth;
+        tip.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, R.left + R.width / 2 - w / 2)) + 'px';
+        tip.style.top = Math.max(8, R.top - tip.offsetHeight - 8) + 'px';
+      }, 450);
+    }, { passive: true });
+    ['touchend', 'touchcancel', 'touchmove', 'scroll'].forEach(function (ev) {
+      document.addEventListener(ev, function () {
+        clearTimeout(timer);
+        if (tip) setTimeout(hide, ev === 'touchend' ? 1200 : 0);
+      }, { passive: true, capture: true });
+    });
+    // a hold only explains the button: it does not also press it
+    document.addEventListener('click', function (e) {
+      if (held && e.target.closest && e.target.closest('button') === held) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      held = null;
+    }, true);
+    document.addEventListener('contextmenu', function (e) {
+      if (e.target.closest && e.target.closest('.ben-tools button, .ben-nav-map button')) e.preventDefault();
+    });
+  })();
   // which bars show their grid choices on a phone (bar index → true)
   var class_grid_open = {};
   root.toggleBarGrid = function (m) {
@@ -5356,19 +5573,44 @@ function GrooveWriter() {
     commitBars([one]);
   };
 
+  // a short note at the bottom of the screen with an Undo button (after Clear all)
+  function showUndoToast(text) {
+    var t = document.getElementById('benUndoToast');
+    if (!t) {
+      t = document.createElement('div');
+      t.id = 'benUndoToast';
+      t.setAttribute('role', 'status');
+      document.body.appendChild(t);
+    }
+    t.innerHTML = '<span></span><button type="button"><i class="fa fa-undo"></i> Undo</button>';
+    t.firstChild.textContent = text;
+    t.querySelector('button').onclick = function () {
+      root.undoCommand();
+      t.classList.remove('on');
+    };
+    t.classList.add('on');
+    clearTimeout(showUndoToast._t);
+    showUndoToast._t = setTimeout(function () {
+      t.classList.remove('on');
+    }, 7000);
+  }
+
   // the Clear all button asks first: a second tap within a few seconds clears
   root.clearAllAsk = function (btn) {
     var label = btn && btn.querySelector('.bottomButtonLabel');
     if (btn && btn.classList.contains('ben-confirm')) {
       clearTimeout(btn._benT);
       btn.classList.remove('ben-confirm');
+      btn.removeAttribute('aria-label');
       if (label) label.textContent = 'CLEAR ALL';
       root.clearAllNotes();
+      showUndoToast('All notes cleared');
       return;
     }
     if (!btn) return root.clearAllNotes();
     btn.classList.add('ben-confirm');
     if (label) label.textContent = 'TAP AGAIN';
+    btn.setAttribute('aria-label', 'Tap again to clear every note');
     btn._benT = setTimeout(function () {
       btn.classList.remove('ben-confirm');
       if (label) label.textContent = 'CLEAR ALL';

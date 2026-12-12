@@ -9,7 +9,7 @@
 		<link rel="canonical" href="https://drumsheet.app/">
 		<meta name="description" content="Drumsheet is a free online drum notation editor: write grooves, hear them, loop bars, mix time signatures, triplets and sextuplets, 4 toms and ride. Share, print or download.">
 
-		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 		<script>
 			(function () {
 				var t = null;
@@ -108,9 +108,9 @@
 
 
 		<link rel="stylesheet" type="text/css" href="font-awesome/4.7.0/css/font-awesome.min.css">
-	    <link rel="stylesheet" type="text/css" href="css/groove_writer_orange.css?v=1796929587">
-		<link rel="stylesheet" type="text/css" href="css/groove_display_orange.css?v=1796929587">
-		<link rel="stylesheet" type="text/css" href="css/groove_ben_modern.css?v=1796929587">
+	    <link rel="stylesheet" type="text/css" href="css/groove_writer_orange.css?v=1797034127">
+		<link rel="stylesheet" type="text/css" href="css/groove_display_orange.css?v=1797034127">
+		<link rel="stylesheet" type="text/css" href="css/groove_ben_modern.css?v=1797034127">
 
 		<!--   Other peoples JS libraries    -->
 		<!-- <script src="./MIDI.js/js/MIDI/MIDI.JS.min.js" type="text/javascript"></script> -->
@@ -260,10 +260,12 @@
 
 
 				<div id="bottomButtonRow" class="fullWidthEle">
-					<span class="pageBottomButton edit-block" id="clearAllNotesButton" onclick="event.preventDefault(); myGrooveWriter.clearAllAsk(this);"><span class="bottomButtonIcon"><i class="fa fa-trash fa-2x"></i></span><span class="bottomButtonLabel">CLEAR ALL</span></span>
 					<span class=" grooveDB_hidden pageBottomButton" id="downloadButton" onclick="myGrooveWriter.DownloadAnchorClick();"><span class="bottomButtonIcon"><i class="fa fa-download fa-2x"></i></span><span class="bottomButtonLabel">DOWNLOAD</span></span>
 					<span class=" grooveDB_hidden pageBottomButton" id="printButton" onclick="myGrooveWriter.printMusic();"><span class="bottomButtonIcon"><i class="fa fa-print fa-2x"></i></span><span class="bottomButtonLabel">PRINT</span></span>
 					<span class=" grooveDB_hidden pageBottomButton" id="shareSaveButton" onclick="event.preventDefault(); myGrooveWriter.show_FullURLPopup();"><span class="bottomButtonIcon"><i class="fa fa-share fa-2x"></i></span><span class="bottomButtonLabel">SHARE</span></span>
+					<span class=" grooveDB_hidden pageBottomButton" id="benHomeworkButton" title="Send this groove as homework with Practime" onclick="event.preventDefault(); myGrooveWriter.sendAsHomework();"><span class="bottomButtonIcon"><i class="fa fa-graduation-cap fa-2x"></i></span><span class="bottomButtonLabel">HOMEWORK</span></span>
+					<span class="ben-bottom-sep" aria-hidden="true"></span>
+					<span class="pageBottomButton edit-block" id="clearAllNotesButton" title="Clear every note (tap twice; Undo brings them back)" onclick="event.preventDefault(); myGrooveWriter.clearAllAsk(this);"><span class="bottomButtonIcon"><i class="fa fa-eraser fa-2x"></i></span><span class="bottomButtonLabel">CLEAR ALL</span></span>
 				</div>
 				<button id="benSuggestTab" type="button" title="Suggestions: post an idea or vote for others" onclick="window.benOpenSuggestions && window.benOpenSuggestions()"><i class="fa fa-lightbulb-o"></i><span>Suggestions</span></button>
 				<div id="benFooter">
@@ -609,7 +611,7 @@
 
 
 		<!-- App entry point: ES module that boots the app and runs page-load init. -->
-		<script type="module" src="js/main.js?v=1796929587"></script>
+		<script type="module" src="js/main.js?v=1797034127"></script>
 
 
 	</div>

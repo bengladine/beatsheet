@@ -63,8 +63,28 @@ exports[`HTMLforPermutationOptions > "kick_16ths" permutation type (straight 4/4
 `;
 
 exports[`HTMLforStaffContainer > canonical default grid (4/4, 16th notes, 1 measure, baseindex 1, indexStart 0) > pins the exact generated markup 1`] = `
-"						<div class="staff-container" id="staff-container1">							<div class="stickings-row-container">								<div class="line-labels">									<div class="stickings-label" onClick="myGrooveWriter.noteLabelClick(event, 'stickings', 1)" oncontextmenu="event.preventDefault(); myGrooveWriter.noteLabelClick(event, 'stickings', 1)">STICKINGS</div>								</div>								<div class="music-line-container">
-																		<div class="notes-container">
+"						<div class="staff-container" id="staff-container1">							<span class="notes-row-container">								<div class="line-labels">									<div class="ben-count-label" aria-hidden="true"></div>									<div class="stickings-label" onClick="myGrooveWriter.noteLabelClick(event, 'stickings', 1)" oncontextmenu="event.preventDefault(); myGrooveWriter.noteLabelClick(event, 'stickings', 1)">Sticking</div>									<div class="hh-label" onClick="myGrooveWriter.noteLabelClick(event, 'hh', 1)" oncontextmenu="event.preventDefault(); myGrooveWriter.noteLabelClick(event, 'hh', 1)">Hi-hat</div>									<div class="tom-label" id="tom1-label" onClick="myGrooveWriter.noteLabelClick(event, 'tom1', 1)" oncontextmenu="event.preventDefault(); myGrooveWriter.noteLabelClick(event, 'tom1', 1)">Tom 1</div>									<div class="tom-label" id="tom2-label" onClick="myGrooveWriter.noteLabelClick(event, 'tom2', 1)" oncontextmenu="event.preventDefault(); myGrooveWriter.noteLabelClick(event, 'tom2', 1)">Tom 2</div>									<div class="snare-label" onClick="myGrooveWriter.noteLabelClick(event, 'snare', 1)" oncontextmenu="event.preventDefault(); myGrooveWriter.noteLabelClick(event, 'snare', 1)">Snare</div>									<div class="tom-label" id="tom3-label" onClick="myGrooveWriter.noteLabelClick(event, 'tom3', 1)" oncontextmenu="event.preventDefault(); myGrooveWriter.noteLabelClick(event, 'tom3', 1)">Tom 3</div>									<div class="tom-label" id="tom4-label" onClick="myGrooveWriter.noteLabelClick(event, 'tom4', 1)" oncontextmenu="event.preventDefault(); myGrooveWriter.noteLabelClick(event, 'tom4', 1)">Tom 4</div>									<div class="kick-label" onClick="myGrooveWriter.noteLabelClick(event, 'kick', 1)" oncontextmenu="event.preventDefault(); myGrooveWriter.noteLabelClick(event, 'kick', 1)">Kick</div>								</div>								<div class="music-line-container">																		<div class="notes-container">									<div class="staff-line-1"></div>									<div class="staff-line-2"></div>									<div class="staff-line-3"></div>									<div class="staff-line-4"></div>									<div class="staff-line-5"></div>
+										<div class="ben-counts-container" aria-hidden="true">											<div class="opening_note_space"> </div> <div id="ben-count0" class="ben-count"></div>
+ <div id="ben-count1" class="ben-count"></div>
+ <div id="ben-count2" class="ben-count"></div>
+ <div id="ben-count3" class="ben-count"></div>
+<div class="space_between_note_groups"> </div> 
+ <div id="ben-count4" class="ben-count"></div>
+ <div id="ben-count5" class="ben-count"></div>
+ <div id="ben-count6" class="ben-count"></div>
+ <div id="ben-count7" class="ben-count"></div>
+<div class="space_between_note_groups"> </div> 
+ <div id="ben-count8" class="ben-count"></div>
+ <div id="ben-count9" class="ben-count"></div>
+ <div id="ben-count10" class="ben-count"></div>
+ <div id="ben-count11" class="ben-count"></div>
+<div class="space_between_note_groups"> </div> 
+ <div id="ben-count12" class="ben-count"></div>
+ <div id="ben-count13" class="ben-count"></div>
+ <div id="ben-count14" class="ben-count"></div>
+ <div id="ben-count15" class="ben-count"></div>
+<div class="end_note_space"></div>
+</div>
 										<div class="stickings-container">											<div class="opening_note_space"> </div>														<div id="sticking0" class="sticking">
 															<div class="sticking_right note_part"  id="sticking_right0"  onClick="myGrooveWriter.noteLeftClick(event, 'sticking', 0)" oncontextmenu="event.preventDefault(); myGrooveWriter.noteRightClick(event, 'sticking', 0)" onmouseenter="myGrooveWriter.noteOnMouseEnter(event, 'sticking', 0)">R</div>
 															<div class="sticking_left note_part"   id="sticking_left0"   onClick="myGrooveWriter.noteLeftClick(event, 'sticking', 0)" oncontextmenu="event.preventDefault(); myGrooveWriter.noteRightClick(event, 'sticking', 0)">L</div>
@@ -166,8 +186,6 @@ exports[`HTMLforStaffContainer > canonical default grid (4/4, 16th notes, 1 meas
 														</div>
 													<div class="end_note_space"></div>
 </div>
-									</div>								</div>							</div>
-							<span class="notes-row-container">								<div class="line-labels">									<div class="hh-label" onClick="myGrooveWriter.noteLabelClick(event, 'hh', 1)" oncontextmenu="event.preventDefault(); myGrooveWriter.noteLabelClick(event, 'hh', 1)">Hi-hat</div>									<div class="tom-label" id="tom1-label" onClick="myGrooveWriter.noteLabelClick(event, 'tom1', 1)" oncontextmenu="event.preventDefault(); myGrooveWriter.noteLabelClick(event, 'tom1', 1)">Tom 1</div>									<div class="tom-label" id="tom2-label" onClick="myGrooveWriter.noteLabelClick(event, 'tom2', 1)" oncontextmenu="event.preventDefault(); myGrooveWriter.noteLabelClick(event, 'tom2', 1)">Tom 2</div>									<div class="snare-label" onClick="myGrooveWriter.noteLabelClick(event, 'snare', 1)" oncontextmenu="event.preventDefault(); myGrooveWriter.noteLabelClick(event, 'snare', 1)">Snare</div>									<div class="tom-label" id="tom3-label" onClick="myGrooveWriter.noteLabelClick(event, 'tom3', 1)" oncontextmenu="event.preventDefault(); myGrooveWriter.noteLabelClick(event, 'tom3', 1)">Tom 3</div>									<div class="tom-label" id="tom4-label" onClick="myGrooveWriter.noteLabelClick(event, 'tom4', 1)" oncontextmenu="event.preventDefault(); myGrooveWriter.noteLabelClick(event, 'tom4', 1)">Tom 4</div>									<div class="kick-label" onClick="myGrooveWriter.noteLabelClick(event, 'kick', 1)" oncontextmenu="event.preventDefault(); myGrooveWriter.noteLabelClick(event, 'kick', 1)">Kick</div>								</div>								<div class="music-line-container">																		<div class="notes-container">									<div class="staff-line-1"></div>									<div class="staff-line-2"></div>									<div class="staff-line-3"></div>									<div class="staff-line-4"></div>									<div class="staff-line-5"></div>
 										<div class="background-highlight-container">											<div class="opening_note_space"> </div>						<div id="bg-highlight0" class="bg-highlight" >												</div>
 						<div id="bg-highlight1" class="bg-highlight" >												</div>
 						<div id="bg-highlight2" class="bg-highlight" >												</div>

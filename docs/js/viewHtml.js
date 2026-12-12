@@ -7,28 +7,88 @@
 // its HTMLforStaffContainer / HTMLforPermutationOptions methods here.
 
 export function buildStaffContainerHTML(baseindex, indexStartForNotes, ctx) {
+  // Every row lives in one grid (one label column, one cell column), so the cells of every
+  // row line up: the count row (1 e & a), the stickings, then the instruments.
   var newHTML =
     '\
 						<div class="staff-container" id="staff-container' +
     baseindex +
     '">\
-							<div class="stickings-row-container">\
+							<span class="notes-row-container">\
 								<div class="line-labels">\
+									<div class="ben-count-label" aria-hidden="true"></div>\
 									<div class="stickings-label" onClick="myGrooveWriter.noteLabelClick(event, \'stickings\', ' +
     baseindex +
     ')" oncontextmenu="event.preventDefault(); myGrooveWriter.noteLabelClick(event, \'stickings\', ' +
     baseindex +
-    ')">STICKINGS</div>\
+    ')">Sticking</div>\
+									<div class="hh-label" onClick="myGrooveWriter.noteLabelClick(event, \'hh\', ' +
+    baseindex +
+    ')" oncontextmenu="event.preventDefault(); myGrooveWriter.noteLabelClick(event, \'hh\', ' +
+    baseindex +
+    ')">Hi-hat</div>\
+									<div class="tom-label" id="tom1-label" onClick="myGrooveWriter.noteLabelClick(event, \'tom1\', ' +
+    baseindex +
+    ')" oncontextmenu="event.preventDefault(); myGrooveWriter.noteLabelClick(event, \'tom1\', ' +
+    baseindex +
+    ')">Tom 1</div>\
+									<div class="tom-label" id="tom2-label" onClick="myGrooveWriter.noteLabelClick(event, \'tom2\', ' +
+    baseindex +
+    ')" oncontextmenu="event.preventDefault(); myGrooveWriter.noteLabelClick(event, \'tom2\', ' +
+    baseindex +
+    ')">Tom 2</div>\
+									<div class="snare-label" onClick="myGrooveWriter.noteLabelClick(event, \'snare\', ' +
+    baseindex +
+    ')" oncontextmenu="event.preventDefault(); myGrooveWriter.noteLabelClick(event, \'snare\', ' +
+    baseindex +
+    ')">Snare</div>\
+									<div class="tom-label" id="tom3-label" onClick="myGrooveWriter.noteLabelClick(event, \'tom3\', ' +
+    baseindex +
+    ')" oncontextmenu="event.preventDefault(); myGrooveWriter.noteLabelClick(event, \'tom3\', ' +
+    baseindex +
+    ')">Tom 3</div>\
+									<div class="tom-label" id="tom4-label" onClick="myGrooveWriter.noteLabelClick(event, \'tom4\', ' +
+    baseindex +
+    ')" oncontextmenu="event.preventDefault(); myGrooveWriter.noteLabelClick(event, \'tom4\', ' +
+    baseindex +
+    ')">Tom 4</div>\
+									<div class="kick-label" onClick="myGrooveWriter.noteLabelClick(event, \'kick\', ' +
+    baseindex +
+    ')" oncontextmenu="event.preventDefault(); myGrooveWriter.noteLabelClick(event, \'kick\', ' +
+    baseindex +
+    ')">Kick</div>\
 								</div>\
-								<div class="music-line-container">\n\
+								<div class="music-line-container">\
 									\
-									<div class="notes-container">\n';
+									<div class="notes-container">\
+									<div class="staff-line-1"></div>\
+									<div class="staff-line-2"></div>\
+									<div class="staff-line-3"></div>\
+									<div class="staff-line-4"></div>\
+									<div class="staff-line-5"></div>\n';
+
+  // count row: 1 e & a (the text is filled in by the editor, it depends on each beat's grid)
+  newHTML +=
+    '\
+										<div class="ben-counts-container" aria-hidden="true">\
+											<div class="opening_note_space"> </div>';
+  for (var i = indexStartForNotes; i < ctx.notesPerMeasure + indexStartForNotes; i++) {
+    // the spaces between the cells are part of the layout of every row: keep them the same here
+    newHTML += ' <div id="ben-count' + i + '" class="ben-count"></div>\n';
+    if (
+      (i - (indexStartForNotes - 1)) % ctx.noteGrouping === 0 &&
+      i < ctx.notesPerMeasure + indexStartForNotes - 1
+    ) {
+      newHTML += '<div class="space_between_note_groups"> </div> \n';
+    }
+  }
+  newHTML += '<div class="end_note_space"></div>\n</div>\n';
 
   newHTML +=
     '\
 										<div class="stickings-container">\
 											<div class="opening_note_space"> </div>';
-  for (var i = indexStartForNotes; i < ctx.notesPerMeasure + indexStartForNotes; i++) {
+  for (i = indexStartForNotes; i < ctx.notesPerMeasure + indexStartForNotes; i++) {
     newHTML +=
       '\
 														<div id="sticking' +
@@ -76,61 +136,6 @@ export function buildStaffContainerHTML(baseindex, indexStartForNotes, ctx) {
     }
   }
   newHTML += '<div class="end_note_space"></div>\n</div>\n';
-
-  newHTML +=
-    '\
-									</div>\
-								</div>\
-							</div>\n';
-
-  newHTML +=
-    '\
-							<span class="notes-row-container">\
-								<div class="line-labels">\
-									<div class="hh-label" onClick="myGrooveWriter.noteLabelClick(event, \'hh\', ' +
-    baseindex +
-    ')" oncontextmenu="event.preventDefault(); myGrooveWriter.noteLabelClick(event, \'hh\', ' +
-    baseindex +
-    ')">Hi-hat</div>\
-									<div class="tom-label" id="tom1-label" onClick="myGrooveWriter.noteLabelClick(event, \'tom1\', ' +
-    baseindex +
-    ')" oncontextmenu="event.preventDefault(); myGrooveWriter.noteLabelClick(event, \'tom1\', ' +
-    baseindex +
-    ')">Tom 1</div>\
-									<div class="tom-label" id="tom2-label" onClick="myGrooveWriter.noteLabelClick(event, \'tom2\', ' +
-    baseindex +
-    ')" oncontextmenu="event.preventDefault(); myGrooveWriter.noteLabelClick(event, \'tom2\', ' +
-    baseindex +
-    ')">Tom 2</div>\
-									<div class="snare-label" onClick="myGrooveWriter.noteLabelClick(event, \'snare\', ' +
-    baseindex +
-    ')" oncontextmenu="event.preventDefault(); myGrooveWriter.noteLabelClick(event, \'snare\', ' +
-    baseindex +
-    ')">Snare</div>\
-									<div class="tom-label" id="tom3-label" onClick="myGrooveWriter.noteLabelClick(event, \'tom3\', ' +
-    baseindex +
-    ')" oncontextmenu="event.preventDefault(); myGrooveWriter.noteLabelClick(event, \'tom3\', ' +
-    baseindex +
-    ')">Tom 3</div>\
-									<div class="tom-label" id="tom4-label" onClick="myGrooveWriter.noteLabelClick(event, \'tom4\', ' +
-    baseindex +
-    ')" oncontextmenu="event.preventDefault(); myGrooveWriter.noteLabelClick(event, \'tom4\', ' +
-    baseindex +
-    ')">Tom 4</div>\
-									<div class="kick-label" onClick="myGrooveWriter.noteLabelClick(event, \'kick\', ' +
-    baseindex +
-    ')" oncontextmenu="event.preventDefault(); myGrooveWriter.noteLabelClick(event, \'kick\', ' +
-    baseindex +
-    ')">Kick</div>\
-								</div>\
-								<div class="music-line-container">\
-									\
-									<div class="notes-container">\
-									<div class="staff-line-1"></div>\
-									<div class="staff-line-2"></div>\
-									<div class="staff-line-3"></div>\
-									<div class="staff-line-4"></div>\
-									<div class="staff-line-5"></div>\n';
 
   // backgrounds for highlighting.  Evenly spaced cols of space
   newHTML +=
