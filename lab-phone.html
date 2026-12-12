@@ -48,6 +48,10 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
 /* sheet */
 .sheet-wrap { position: relative; flex: none; background: var(--surface); border-bottom: 1px solid var(--line); }
 .sheet-bar { display: flex; align-items: center; gap: 6px; padding: 5px 8px 3px; }
+.sheet-bar .title { flex: 1; min-width: 0; height: 28px; border: 1px solid transparent; border-radius: 8px; background: transparent; padding: 0 6px; margin-left: -6px;
+  font: 700 15px/1 inherit; font-family: inherit; color: var(--ink); text-overflow: ellipsis; }
+.sheet-bar .title::placeholder { color: var(--muted); font-weight: 600; }
+.sheet-bar .title:hover, .sheet-bar .title:focus { border-color: var(--line); background: var(--bg); outline: none; }
 .sheet-bar .lbl { font-size: 11px; color: var(--muted); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sheet-bar .btn { height: 26px; padding: 0 8px; font-size: 12px; }
 .sheet { position: relative; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -140,6 +144,17 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
 .step.now { background: color-mix(in srgb, var(--play) 22%, transparent); }
 .step .c { height: 20px; text-align: center; font-size: 11px; color: var(--muted); line-height: 20px; overflow: hidden; }
 .step .c.b { color: var(--ink); font-weight: 800; }
+.step .bnum { width: 100%; border: none; padding: 0; background: color-mix(in srgb, var(--brand) 10%, transparent); border-radius: 6px; font: 800 12px/20px inherit; font-family: inherit; display: flex; align-items: center; justify-content: center; gap: 2px; white-space: nowrap; }
+.step .bnum::after { content: ''; border: 3px solid transparent; border-top-color: var(--muted); margin-top: 3px; }
+.beat { position: relative; }
+.beat.odd { background: color-mix(in srgb, var(--brand) 7%, transparent); border-radius: 8px; }
+.beat .btag { position: absolute; right: 12px; top: -19px; font-size: 10px; font-weight: 700; color: var(--brand); background: var(--brand-soft); border-radius: 5px; padding: 1px 5px; pointer-events: none; }
+#beatMenu { position: fixed; z-index: 90; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px; box-shadow: 0 12px 34px rgba(0,0,0,.35); max-width: calc(100vw - 16px); }
+#beatMenu .bm-t { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin: 2px 2px 5px; }
+#beatMenu .bm-t + .bm-row + .bm-t { margin-top: 10px; }
+#beatMenu .bm-row { display: flex; gap: 3px; }
+#beatMenu button { border: 1px solid var(--line); background: transparent; border-radius: 8px; padding: 7px 7px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+#beatMenu button.on { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); }
 .step .p { height: var(--row-h); display: grid; place-items: center; }
 .step .p i { width: min(26px, calc(var(--cell) - 4px)); height: min(26px, calc(var(--row-h) - 6px)); border-radius: 7px; background: var(--pad-off); display: block; transition: background .1s, transform .08s; }
 .step .p:active i { transform: scale(0.9); }
@@ -204,7 +219,10 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
   body { display: block; height: auto; overflow: visible; background: #fff; padding: 0; }
   body > *:not(.sheet-wrap) { display: none !important; }
   .sheet-wrap { border: none; }
-  .sheet-bar { display: none; }
+  .sheet-bar { display: block; padding: 0 0 12px; }
+  .sheet-bar > *:not(.title) { display: none; }
+  .sheet-bar .title { font-size: 22px; text-align: center; width: 100%; border: none; }
+  .sheet-bar .title:placeholder-shown { display: none; }
   .sheet { height: auto !important; overflow: visible; }
   :root { --ink: #000; --muted: #444; --surface: #fff; }
   .svg-hit, .svg-play { display: none; }
@@ -226,7 +244,7 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
 
 <div class="sheet-wrap" id="sheetWrap">
   <div class="sheet-bar">
-    <span class="lbl" id="sheetLbl">Tap a bar to edit it · hold it to move it</span>
+    <input class="title" id="title" type="text" placeholder="Groove title" aria-label="Title of the groove" maxlength="60" enterkeyhint="done" title="Tap a bar in the sheet to edit it · hold it to move it">
     <span class="pages" id="pages"></span>
     <button class="btn" id="sheetMode" type="button">All</button>
     <button class="btn" id="fullBtn" type="button" aria-label="Sheet full screen">&#x2922; Full</button>
@@ -290,12 +308,19 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
     { k: 'kk', name: 'Kick' },
   ];
   var KEYS = ROWS.map(function (r) { return r.k; });
-  var GRIDS = { 2: '8ths', 4: '16ths', 3: 'Triplets', 6: 'Sextuplets' };
+  var GRIDS = { 1: 'Quarters', 2: '8ths', 4: '16ths', 3: 'Triplets', 6: 'Sextuplets' };
+  var GRID_ORDER = [1, 2, 4, 3, 6];
+  var GRID_SHORT = { 1: '1/4', 2: '1/8', 4: '1/16', 3: 'Trip.', 6: 'Sext.' };
 
-  var per = 4; // steps per beat: 2 = 8ths, 3 = triplets, 4 = 16ths, 6 = sextuplets
-  function steps() { return per * BEATS; }
-  function pat(s) { return s.split('').map(function (c) { return c === 'x' ? 1 : 0; }); }
-  function emptyBar() { var b = {}; KEYS.forEach(function (k) { b[k] = new Array(steps()).fill(0); }); return b; }
+  // Notes sit on a fine grid of 12 places per beat (room for 4ths, 8ths, 16ths, triplets and
+  // sextuplets). Each beat has its own grid (bar.dv[beat] = cells in that beat) and shows only
+  // its own places, like the real editor's per-beat grid.
+  var RES = 12;
+  var per = 4; // the grid for new bars (and the whole-groove selector)
+  function steps() { return RES * BEATS; }
+  function cellsOf(b, bt) { var d = b.dv[bt], st = RES / d, out = []; for (var j = 0; j < d; j++) out.push(bt * RES + j * st); return out; }
+  function pat(s) { var out = new Array(RES * BEATS).fill(0); s.split('').forEach(function (c, i) { if (c === 'x') out[i * 3] = 1; }); return out; }
+  function emptyBar() { var b = { dv: [per, per, per, per] }; KEYS.forEach(function (k) { b[k] = new Array(steps()).fill(0); }); return b; }
   function mk(hh, sn, kk, extra) {
     var b = emptyBar();
     b.hh = pat(hh); b.sn = pat(sn); b.kk = pat(kk);
@@ -334,8 +359,8 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
   function layoutVars() {
     var w = editor.clientWidth - 16 - 54;
     var beatW = (w * 0.86) / 2;
-    var cell = Math.max(30, Math.min(52, Math.floor((beatW - 10) / per) - 2));
-    document.documentElement.style.setProperty('--cell', cell + 'px');
+    beatPx = beatW;
+    document.documentElement.style.setProperty('--cell', cellFor(4) + 'px');
     // the strip's rows share the height that is left (editor minus map, bar title, counts, hint)
     var n = visibleRows().length;
     var avail = editor.clientHeight - 16 - 34 - 8 - 24 - 20 - 26 - 46;
@@ -343,22 +368,26 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
     document.documentElement.style.setProperty('--row-h', rowH + 'px');
   }
 
+  var beatPx = 140;
+  function cellFor(d) { return Math.max(d >= 6 ? 26 : 30, Math.min(52, Math.floor((beatPx - 10) / d) - 2)); }
+
   // ----- counting: 1 e & a, 1 & a, 1 la li & la li -----
-  var WORDS = { 2: ['&'], 3: ['&', 'a'], 4: ['e', '&', 'a'], 6: ['la', 'li', '&', 'la', 'li'] };
+  var WORDS = { 1: [], 2: ['&'], 3: ['&', 'a'], 4: ['e', '&', 'a'], 6: ['la', 'li', '&', 'la', 'li'] };
   function beatsHTML(b, bi, rows) {
     var h = '<div class="beats">';
     for (var bt = 0; bt < BEATS; bt++) {
       var snap = opts.beats === 'snap1' || (opts.beats === 'snap2' && bt % 2 === 0);
-      h += '<div class="beat' + (snap ? ' snap' : '') + '">';
-      for (var k = 0; k < per; k++) {
-        var s = bt * per + k;
-        h += '<div class="step" data-bar="' + bi + '" data-s="' + s + '"><div class="c' + (k ? '' : ' b') + '">' + (k ? WORDS[per][k - 1] : bt + 1) + '</div>';
+      var d = b.dv[bt];
+      h += '<div class="beat' + (snap ? ' snap' : '') + (d !== per ? ' odd' : '') + '" style="--cell:' + cellFor(d) + 'px">' + (d !== per ? '<span class="btag">' + GRIDS[d] + '</span>' : '');
+      cellsOf(b, bt).forEach(function (s, k) {
+        h += '<div class="step" data-bar="' + bi + '" data-s="' + s + '">' + (k ? '<div class="c">' + WORDS[d][k - 1] + '</div>' :
+          '<button type="button" class="c b bnum" data-bar="' + bi + '" data-bt="' + bt + '" title="Grid for this beat">' + (bt + 1) + '</button>');
         rows.forEach(function (r) {
           var v = b[r.k][s];
           h += '<div class="p ' + r.k + (v ? ' on' : '') + (r.k === 'sk' && v === 2 ? ' left' : '') + '" data-r="' + r.k + '"><i>' + (r.k === 'sk' && v ? (v === 1 ? 'R' : 'L') : '') + '</i></div>';
         });
         h += '</div>';
-      }
+      });
       h += '</div>';
     }
     return h + '</div>';
@@ -376,7 +405,7 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
     list.forEach(function (bi) {
       for (var bt = 0; bt < BEATS; bt++) {
         h += '<div class="seg' + (bt === 0 ? ' bar0' : '') + '">';
-        for (var k = 0; k < per; k++) h += '<i class="st" data-bar="' + bi + '" data-s="' + (bt * per + k) + '"></i>';
+        cellsOf(bars[bi], bt).forEach(function (s) { h += '<i class="st" data-bar="' + bi + '" data-s="' + s + '"></i>'; });
         h += '</div>';
       }
     });
@@ -384,7 +413,9 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
   }
   function toolsHTML() {
     var g = '<select id="gridSel" aria-label="Grid for the whole groove" title="Grid for the whole groove">';
-    [2, 4, 3, 6].forEach(function (d) { g += '<option value="' + d + '"' + (d === per ? ' selected' : '') + '>' + GRIDS[d] + '</option>'; });
+    var mixed = bars.some(function (b) { return b.dv.some(function (d) { return d !== per; }); });
+    GRID_ORDER.forEach(function (d) { g += '<option value="' + d + '"' + (d === per && !mixed ? ' selected' : '') + '>' + GRIDS[d] + '</option>'; });
+    if (mixed) g += '<option value="mixed" selected disabled>Mixed</option>';
     g += '</select>';
     var t = function (grp) {
       var on = showGrp[grp], has = hasGrp(grp);
@@ -426,7 +457,7 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
       updateScrollCues(sc);
     });
     editor.querySelectorAll('.map').forEach(updateMapNotes);
-    $('gridSel').onchange = function () { setGrid(+this.value); };
+    $('gridSel').onchange = function () { if (this.value !== 'mixed') setGrid(+this.value); };
     lastMarked = '';
     markPlaying();
   }
@@ -472,31 +503,72 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
   }
 
   // ----- the whole groove on another grid (8ths, 16ths, triplets, sextuplets) -----
-  function setGrid(np) {
-    if (np === per) return;
-    var moved = 0, lost = 0;
-    var snap = snapshot();
-    bars.forEach(function (b) {
-      KEYS.forEach(function (k) {
-        var out = new Array(np * BEATS).fill(0);
-        b[k].forEach(function (v, s) {
-          if (!v) return;
-          var t = (s / per) * np, ns = Math.round(t);
-          if (Math.abs(t - ns) > 1e-9) moved++;
-          if (ns >= out.length) ns = out.length - 1;
-          if (out[ns]) lost++;
-          out[ns] = v;
-        });
-        b[k] = out;
-      });
+  // one beat onto another grid: notes that fall between the new places move to the nearest one
+  function convertBeat(b, bt, nd, count) {
+    var st = RES / nd, lo = bt * RES, hi = lo + RES;
+    KEYS.forEach(function (k) {
+      for (var p = lo; p < hi; p++) {
+        var v = b[k][p];
+        if (!v || (p - lo) % st === 0) continue;
+        var np = lo + Math.round((p - lo) / st) * st;
+        if (np >= hi) np = bt < BEATS - 1 ? hi : lo + (nd - 1) * st; // onto the next beat's 1 (or the last place of the bar)
+        b[k][p] = 0;
+        count.moved++;
+        if (b[k][np]) count.merged++;
+        b[k][np] = v;
+      }
     });
-    per = np;
-    renderAll();
-    if (moved) toast(moved + ' note' + (moved > 1 ? 's' : '') + ' moved to the nearest step' + (lost ? ' (' + lost + ' merged)' : ''), 'Undo', function () { restore(snap); });
+    b.dv[bt] = nd;
   }
+  function regrid(list, nd, what) {
+    var snap = snapshot(), count = { moved: 0, merged: 0 };
+    list.forEach(function (it) { convertBeat(bars[it[0]], it[1], nd, count); });
+    renderAll();
+    var msg = what + ': ' + GRIDS[nd].toLowerCase() + (count.moved ? ' · ' + count.moved + ' note' + (count.moved > 1 ? 's' : '') + ' moved to the nearest place' + (count.merged ? ' (' + count.merged + ' merged)' : '') : '');
+    toast(msg, 'Undo', function () { restore(snap); });
+  }
+  function setGrid(np) {
+    var list = [];
+    bars.forEach(function (b, bi) { for (var bt = 0; bt < BEATS; bt++) list.push([bi, bt]); });
+    per = np;
+    regrid(list, np, 'Whole groove');
+  }
+  function setBeatGrid(bi, bt, nd) { regrid([[bi, bt]], nd, 'Bar ' + (bi + 1) + ', beat ' + (bt + 1)); }
+  function setBarGrid(bi, nd) { regrid([0, 1, 2, 3].map(function (bt) { return [bi, bt]; }), nd, 'Bar ' + (bi + 1)); }
+
+  // tap a beat's number: a small menu to put that beat (or its bar) on another grid
+  function beatMenu(btn) {
+    closeBeatMenu();
+    var bi = +btn.dataset.bar, bt = +btn.dataset.bt, b = bars[bi];
+    var m = document.createElement('div');
+    m.id = 'beatMenu';
+    var row = function (label, cur, fn) {
+      return '<div class="bm-t">' + label + '</div><div class="bm-row">' + GRID_ORDER.map(function (d) {
+        return '<button type="button" class="' + (d === cur ? 'on' : '') + '" data-fn="' + fn + '" data-d="' + d + '">' + GRIDS[d] + '</button>';
+      }).join('') + '</div>';
+    };
+    var barSame = b.dv.every(function (d) { return d === b.dv[0]; }) ? b.dv[0] : 0;
+    m.innerHTML = row('Beat ' + (bt + 1) + ' of bar ' + (bi + 1), b.dv[bt], 'beat') + row('Whole bar ' + (bi + 1), barSame, 'bar');
+    document.body.appendChild(m);
+    var R = btn.getBoundingClientRect();
+    m.style.left = Math.max(8, Math.min(window.innerWidth - m.offsetWidth - 8, R.left - 20)) + 'px';
+    m.style.top = R.bottom + 6 + 'px';
+    m.addEventListener('click', function (e) {
+      var o = e.target.closest('button');
+      if (!o) return;
+      closeBeatMenu();
+      var d = +o.dataset.d;
+      if (o.dataset.fn === 'beat') { if (d !== b.dv[bt]) setBeatGrid(bi, bt, d); } else setBarGrid(bi, d);
+    });
+    setTimeout(function () { document.addEventListener('pointerdown', outside, true); }, 0);
+  }
+  function outside(e) { var m = $('beatMenu'); if (m && !m.contains(e.target) && !e.target.closest('.bnum')) closeBeatMenu(); }
+  function closeBeatMenu() { var m = $('beatMenu'); if (m) m.remove(); document.removeEventListener('pointerdown', outside, true); }
 
   // ----- tapping, swiping, edge buttons, mini-map -----
   editor.addEventListener('click', function (e) {
+    var bn = e.target.closest('.bnum');
+    if (bn) { if ($('beatMenu')) closeBeatMenu(); else beatMenu(bn); return; }
     var p = e.target.closest('.p');
     if (p) {
       var st = p.parentNode, b = bars[+st.dataset.bar], r = p.dataset.r, s = +st.dataset.s;
@@ -529,7 +601,7 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
       return;
     }
     if (e.target.id === 'addBar') {
-      var last = bars[bars.length - 1], nb = {};
+      var last = bars[bars.length - 1], nb = { dv: last.dv.slice() };
       KEYS.forEach(function (k) { nb[k] = last[k].slice(); });
       bars.push(nb);
       renderAll();
@@ -740,16 +812,17 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
     var pad = first ? 30 : 10;
     if (first) g += '<text class="svg-ts" x="' + (x0 + 8) + '" y="' + (top + 13) + '">4</text><text class="svg-ts" x="' + (x0 + 8) + '" y="' + (top + 27) + '">4</text>';
     g += '<text class="svg-num" x="' + (x0 + 2) + '" y="' + (top - 26) + '">' + (bi + 1) + '</text>';
-    var inner = w - pad - 8, n = steps();
-    var sx = function (s) { return x0 + pad + ((s + 0.5) / n) * inner + Math.floor(s / per) * 2; };
+    var inner = w - pad - 8, bw = inner / BEATS;
+    // a place in the bar -> x: each beat's own cells spread over the beat
+    var sx = function (s) { var bt = Math.floor(s / RES), d = b.dv[bt], j = Math.round((s % RES) / (RES / d)); return x0 + pad + bt * bw + ((j + 0.5) / d) * bw; };
     // where each instrument sits on the staff (drum notation)
     var Y = { cr: top - sp, hh: top - 0.5 * sp, rd: top, t1: top + 0.5 * sp, t2: top + sp, sn: top + 1.5 * sp, t3: top + 2 * sp, t4: top + 2.5 * sp, kk: top + 3.5 * sp };
     var X = { hh: 1, rd: 1, cr: 1 };
     var yStem = top - 20;
     for (var bt = 0; bt < BEATS; bt++) {
-      var xs = [];
-      for (var k = 0; k < per; k++) {
-        var s = bt * per + k, x = sx(s), low = null;
+      var xs = [], d = b.dv[bt], cells = cellsOf(b, bt);
+      for (var k = 0; k < cells.length; k++) {
+        var s = cells[k], x = sx(s), low = null;
         if (b.sk[s]) g += '<text class="svg-num" text-anchor="middle" x="' + x + '" y="' + (top + 4 * sp + 14) + '">' + (b.sk[s] === 1 ? 'R' : 'L') + '</text>';
         KEYS.forEach(function (key) {
           if (!b[key][s] || key === 'sk') return;
@@ -767,10 +840,14 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
       if (xs.length > 1) {
         var x1 = xs[0][0], x2 = xs[xs.length - 1][0];
         g += '<line class="svg-bar" stroke-width="3" x1="' + x1 + '" x2="' + x2 + '" y1="' + yStem + '" y2="' + yStem + '"/>';
-        var second = per === 6 || (per === 4 && xs.some(function (p) { return p[1] % 2; }));
+        var second = d === 6 || (d === 4 && xs.some(function (p) { return p[1] % 2; }));
         if (second) g += '<line class="svg-bar" stroke-width="3" x1="' + x1 + '" x2="' + x2 + '" y1="' + (yStem + 5) + '" y2="' + (yStem + 5) + '"/>';
       }
-      if ((per === 3 || per === 6) && xs.length) g += '<text class="svg-tup" text-anchor="middle" x="' + (sx(bt * per) + sx(bt * per + per - 1)) / 2 + '" y="' + (yStem - 4) + '">' + per + '</text>';
+      if (xs.length === 1 && d > 1) { // a single note in a beat gets its own flag(s)
+        var fx = xs[0][0];
+        g += '<path class="svg-x" d="M' + fx + ' ' + yStem + 'q6 5 4 12"/>' + (d === 4 || d === 6 ? '<path class="svg-x" d="M' + fx + ' ' + (yStem + 5) + 'q6 5 4 12"/>' : '');
+      }
+      if ((d === 3 || d === 6) && xs.length) g += '<text class="svg-tup" text-anchor="middle" x="' + (sx(cells[0]) + sx(cells[d - 1])) / 2 + '" y="' + (yStem - 4) + '">' + d + '</text>';
     }
     g += '<line class="svg-bar" x1="' + (x0 + w) + '" x2="' + (x0 + w) + '" y1="' + top + '" y2="' + (top + 4 * sp) + '"/>';
     g += '<rect class="svg-hit" data-bar="' + bi + '" x="' + x0 + '" y="0" width="' + w + '" height="' + LINE_H + '"/>';
@@ -835,6 +912,7 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
 
   // ----- bottom bar: Download, Print, Share, Clear all -----
   function snapshot() { return { per: per, bars: JSON.parse(JSON.stringify(bars)) }; }
+  function title() { return $('title').value.trim(); }
   function restore(s) { per = s.per; bars.length = 0; s.bars.forEach(function (b) { bars.push(b); }); renderAll(); }
   var toastT = 0;
   function toast(text, btn, fn) {
@@ -849,32 +927,44 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
   }
   // the link in Drumsheet's own format, so Share opens the groove in the real editor
   function grooveLink() {
-    var n = steps();
-    var row = function (key, on) { return '|' + bars.map(function (b) { return b[key].map(function (v) { return v ? on : '-'; }).join(''); }).join('|') + '|'; };
-    var H = '|' + bars.map(function (b) { return b.hh.map(function (v, s) { return b.cr[s] ? 'c' : b.rd[s] ? 'r' : v ? 'x' : '-'; }).join(''); }).join('|') + '|';
+    var gcd = function (a, b) { return b ? gcd(b, a % b) : a; };
+    var L = 1, mixed = false;
+    bars.forEach(function (b) { b.dv.forEach(function (d) { L = (L * d) / gcd(L, d); if (d !== bars[0].dv[0]) mixed = true; }); });
+    var n = L * BEATS, st = RES / L;
+    var places = function (b, fn) { var o = ''; for (var j = 0; j < n; j++) o += fn(b, j * st); return o; };
+    var row = function (key, on) { return '|' + bars.map(function (b) { return places(b, function (b, p) { return b[key][p] ? on : '-'; }); }).join('|') + '|'; };
+    var H = '|' + bars.map(function (b) { return places(b, function (b, s) { return b.cr[s] ? 'c' : b.rd[s] ? 'r' : b.hh[s] ? 'x' : '-'; }); }).join('|') + '|';
     var q = 'TimeSig=4/4&Div=' + n + '&Tempo=' + bpm + '&Measures=' + bars.length + '&H=' + H + '&S=' + row('sn', 'O') + '&K=' + row('kk', 'o');
     ['t1', 't2', 't3', 't4'].forEach(function (k, i) { if (bars.some(function (b) { return b[k].some(Boolean); })) q += '&T' + (i + 1) + '=' + row(k, 'x'); });
     if (bars.some(function (b) { return b.sk.some(Boolean); }))
-      q += '&Stickings=|' + bars.map(function (b) { return b.sk.map(function (v) { return v === 1 ? 'R' : v === 2 ? 'L' : '-'; }).join(''); }).join('|') + '|';
+      q += '&Stickings=|' + bars.map(function (b) { return places(b, function (b, p) { var v = b.sk[p]; return v === 1 ? 'R' : v === 2 ? 'L' : '-'; }); }).join('|') + '|';
+    var LEVEL = { 1: '4', 2: '8', 4: '16', 3: '8t', 6: '16t' };
+    if (mixed) q += '&Grid=' + bars.map(function (b) { return b.dv.map(function (d) { return LEVEL[d]; }).join('.'); }).join(',');
+    if (title()) q += '&Title=' + encodeURIComponent(title());
     return location.origin + '/?' + q.replace(/\|/g, '%7C');
   }
   $('shareBtn').onclick = function () {
     var url = grooveLink();
-    if (navigator.share) navigator.share({ title: 'Drum groove · Drumsheet', url: url }).catch(function () {});
+    if (navigator.share) navigator.share({ title: (title() || 'Drum groove') + ' · Drumsheet', url: url }).catch(function () {});
     else if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { toast('Link copied: it opens in the Drumsheet editor', '', null); });
     else prompt('Link to this groove', url);
   };
-  $('printBtn').onclick = function () { window.print(); };
+  $('printBtn').onclick = function () { document.title = title() || 'Drum groove'; window.print(); };
+  $('title').addEventListener('keydown', function (e) { if (e.key === 'Enter') this.blur(); });
+  $('title').addEventListener('change', function () { try { localStorage.setItem('benLabTitle', this.value); } catch (err) { /* ignore */ } });
+  try { $('title').value = localStorage.getItem('benLabTitle') || ''; } catch (err) { /* ignore */ }
   $('dlBtn').onclick = function () {
     // the sheet as one picture (SVG), black on white
-    var s = sheetLines(760), H = s.html.length * LINE_H;
-    var body = s.html.map(function (l, i) { return l.replace('<svg class="line"', '<svg y="' + i * LINE_H + '" width="760"'); }).join('');
+    var s = sheetLines(760), T = title() ? 44 : 0, H = s.html.length * LINE_H + T;
+    var esc = function (t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
+    var body = (T ? '<text x="380" y="30" text-anchor="middle" style="font:700 20px sans-serif;fill:#000">' + esc(title()) + '</text>' : '') +
+      s.html.map(function (l, i) { return l.replace('<svg class="line"', '<svg y="' + (T + i * LINE_H) + '" width="760"'); }).join('');
     var css = '.svg-staff{stroke:#555;stroke-width:1}.svg-note{fill:#000}.svg-x{stroke:#000;stroke-width:1.6;fill:none}.svg-bar{stroke:#000;stroke-width:1.2}' +
       '.svg-num{fill:#555;font:10px sans-serif}.svg-tup{fill:#000;font:italic 700 9px Georgia,serif}.svg-ts{fill:#000;font:700 15px Georgia,serif}.svg-hit,.svg-play{display:none}';
     var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="760" height="' + H + '" viewBox="0 0 760 ' + H + '"><style>' + css + '</style><rect width="100%" height="100%" fill="#fff"/>' + body + '</svg>';
     var a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
-    a.download = 'drum-groove.svg';
+    a.download = (title() || 'drum-groove').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') + '.svg';
     document.body.appendChild(a);
     a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
@@ -938,7 +1028,7 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
       n.connect(f); f.connect(g); n.start(t); n.stop(t + len + 0.02);
     }
   }
-  function stepDur() { return 60 / bpm / per; }
+  function stepDur() { return 60 / bpm / RES; }
   function schedule() {
     var total = bars.length * steps();
     while (startT + nextStep * stepDur() < ac.currentTime + 0.12) {
@@ -982,10 +1072,13 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
     var total = bars.length * steps();
     var pos = Math.max(0, (ac.currentTime - startT) / stepDur());
     var i = Math.floor(pos) % total, frac = pos - Math.floor(pos);
-    cur.bar = Math.floor(i / steps()); cur.step = i % steps();
+    cur.bar = Math.floor(i / steps());
+    var p = i % steps(), bt = Math.floor(p / RES), cw = RES / (bars[cur.bar] ? bars[cur.bar].dv[bt] : per);
+    cur.step = bt * RES + Math.floor((p % RES) / cw) * cw; // the beat's own cell that holds this moment
+    cur.pos = p + frac;
     markPlaying();
-    sheetPlayhead(frac);
-    if (follow && !followPaused) followPlayhead(frac);
+    sheetPlayhead();
+    if (follow && !followPaused) followPlayhead((p - cur.step + frac) / cw);
     requestAnimationFrame(frame);
   }
   var lastMarked = '';
@@ -1000,12 +1093,12 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
       return;
     }
     document.querySelectorAll('.step[data-bar="' + cur.bar + '"][data-s="' + cur.step + '"], .st[data-bar="' + cur.bar + '"][data-s="' + cur.step + '"]').forEach(function (el) { el.classList.add('now'); });
-    $('where').textContent = 'Bar ' + (cur.bar + 1) + ' · beat ' + (Math.floor(cur.step / per) + 1);
+    $('where').textContent = 'Bar ' + (cur.bar + 1) + ' · beat ' + (Math.floor(cur.step / RES) + 1);
   }
-  function sheetPlayhead(frac) {
+  function sheetPlayhead() {
     document.querySelectorAll('.svg-play').forEach(function (l) {
       if (+l.dataset.bar !== cur.bar) { l.style.display = 'none'; return; }
-      var x = +l.dataset.x0 + ((cur.step + frac) / steps()) * +l.dataset.w + Math.floor(cur.step / per) * 2;
+      var x = +l.dataset.x0 + (cur.pos / steps()) * +l.dataset.w;
       l.setAttribute('x1', x); l.setAttribute('x2', x);
       l.style.display = '';
     });
@@ -1070,7 +1163,7 @@ button, select { font: inherit; color: inherit; cursor: pointer; -webkit-tap-hig
   renderAll();
   updFollowBtn();
   window.benLab = { opts: opts, bars: bars, renderAll: renderAll, togglePlay: togglePlay, setGrid: setGrid, link: grooveLink,
-    state: function () { return { selBar: selBar, cur: cur, playing: playing, per: per }; } };
+    setBeatGrid: setBeatGrid, state: function () { return { selBar: selBar, cur: cur, playing: playing, per: per }; } };
 })();
 </script>
 </body>
