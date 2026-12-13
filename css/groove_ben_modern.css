@@ -1368,14 +1368,14 @@ html.ben-pads .notes-row-container .tom:hover .tom_circle.note_part[style*="255,
 #benSheetLayout { right: 160px; width: 140px; }
 @media (min-width: 721px) { html.ben-split #benSheetLayout { right: 124px; } }
 
-/* pads: crash colour, flams/buzz/xstick/drag fill the snare pad, hi-hat foot */
+/* pads: crash colour, flams/buzz/xstick/rim/drag fill the snare pad, hi-hat foot */
 :root { --pad-crash: #f59e0b; }
 html.ben-dark { --pad-crash: #fbbf24; }
 html.ben-pads .ben-cym-crash .hi-hat:has(.note_part[style*="color: rgb(0, 0, 0)"]) .hh_cross { background: var(--pad-crash); }
 html.ben-pads .ben-label-crash { color: var(--pad-crash); }
-html.ben-pads .notes-row-container .snare:has(.snare_flam[style*="color: rgb(0, 0, 0)"], .snare_buzz[style*="color: rgb(0, 0, 0)"], .snare_xstick[style*="color: rgb(0, 0, 0)"], .snare_drag[style*="color: rgb(0, 0, 0)"]) .snare_circle.note_part[style] { background: var(--pad-sn) !important; }
+html.ben-pads .notes-row-container .snare:has(.snare_flam[style*="color: rgb(0, 0, 0)"], .snare_buzz[style*="color: rgb(0, 0, 0)"], .snare_xstick[style*="color: rgb(0, 0, 0)"], .snare_rim[style*="color: rgb(0, 0, 0)"], .snare_drag[style*="color: rgb(0, 0, 0)"]) .snare_circle.note_part[style] { background: var(--pad-sn) !important; }
 html.ben-pads .snare .snare_flam[style*="color: rgb(0, 0, 0)"], html.ben-pads .snare .snare_buzz[style*="color: rgb(0, 0, 0)"],
-html.ben-pads .snare .snare_xstick[style*="color: rgb(0, 0, 0)"], html.ben-pads .snare .snare_drag[style*="color: rgb(0, 0, 0)"] {
+html.ben-pads .snare .snare_xstick[style*="color: rgb(0, 0, 0)"], html.ben-pads .snare .snare_rim[style*="color: rgb(0, 0, 0)"], html.ben-pads .snare .snare_drag[style*="color: rgb(0, 0, 0)"] {
   left: 2px !important; top: 0 !important; width: 22px !important; height: 22px !important; display: flex !important;
   align-items: center; justify-content: center; font-size: 13px !important; line-height: 1 !important; z-index: 2; color: #fff !important;
 }

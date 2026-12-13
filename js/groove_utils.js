@@ -47,6 +47,7 @@ import {
   constant_OUR_MIDI_SNARE_ACCENT,
   constant_OUR_MIDI_SNARE_GHOST,
   constant_OUR_MIDI_SNARE_XSTICK,
+  constant_OUR_MIDI_SNARE_RIM,
   constant_OUR_MIDI_SNARE_BUZZ,
   constant_OUR_MIDI_SNARE_FLAM,
   constant_OUR_MIDI_SNARE_DRAG,
@@ -423,6 +424,7 @@ function GrooveUtils() {
   //		O: accent
   //		g: ghost
   //		x: cross stick
+  //		r: rim click
   //		f: flam
   //		-: off
   //
@@ -1343,6 +1345,7 @@ function GrooveUtils() {
         data.note == constant_OUR_MIDI_SNARE_ACCENT ||
         data.note == constant_OUR_MIDI_SNARE_GHOST ||
         data.note == constant_OUR_MIDI_SNARE_XSTICK ||
+        data.note == constant_OUR_MIDI_SNARE_RIM ||
         data.note == constant_OUR_MIDI_SNARE_FLAM ||
         data.note == constant_OUR_MIDI_SNARE_DRAG ||
         data.note == constant_OUR_MIDI_SNARE_BUZZ
