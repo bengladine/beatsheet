@@ -135,7 +135,7 @@ describe('GrooveUtils ABC notation generation', () => {
           "%%map drum ^B' heads=Diamhead print=f % Ride Bell (diamond on the ride line, PAS/Weinberg)\n" +
           "%%map drum ^D' heads=Trifill print=g   % Cow Bell (filled triangle)\n" +
           '%%map drum ^c heads=Xhead print=c  % Cross Stick\n' +
-          '%%map drum ^b heads=Rimhead print=c  % Rim click (circled x on the snare line)\n' +
+          '%%map drum ^e heads=Rimhead print=c  % Rim click (circled x on the snare line)\n' +
           '%%map drum ^d, heads=Xhead print=d,  % Foot Splash\n' +
           '%%staves (Stickings Hands Feet)\n' +
           'K:C clef=perc\n'
@@ -351,7 +351,7 @@ describe('GrooveUtils ABC notation generation', () => {
           "%%map drum ^B' heads=Diamhead print=f % Ride Bell (diamond on the ride line, PAS/Weinberg)\n" +
           "%%map drum ^D' heads=Trifill print=g   % Cow Bell (filled triangle)\n" +
           '%%map drum ^c heads=Xhead print=c  % Cross Stick\n' +
-          '%%map drum ^b heads=Rimhead print=c  % Rim click (circled x on the snare line)\n' +
+          '%%map drum ^e heads=Rimhead print=c  % Rim click (circled x on the snare line)\n' +
           '%%map drum ^d, heads=Xhead print=d,  % Foot Splash\n' +
           '%%staves (Stickings Hands Feet)\n' +
           'K:C clef=perc\n' +
