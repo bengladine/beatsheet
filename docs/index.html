@@ -110,10 +110,10 @@
 
 
 		<link rel="stylesheet" type="text/css" href="font-awesome/4.7.0/css/font-awesome.min.css">
-	    <link rel="stylesheet" type="text/css" href="css/groove_writer_orange.css?v=1797118716">
-		<link rel="stylesheet" type="text/css" href="css/groove_display_orange.css?v=1797118716">
-		<link rel="stylesheet" type="text/css" href="css/groove_ben_modern.css?v=1797118716">
-		<link rel="stylesheet" type="text/css" href="css/phone_view.css?v=1797118716">
+	    <link rel="stylesheet" type="text/css" href="css/groove_writer_orange.css?v=1797121595">
+		<link rel="stylesheet" type="text/css" href="css/groove_display_orange.css?v=1797121595">
+		<link rel="stylesheet" type="text/css" href="css/groove_ben_modern.css?v=1797121595">
+		<link rel="stylesheet" type="text/css" href="css/phone_view.css?v=1797121595">
 
 		<!--   Other peoples JS libraries    -->
 		<!-- <script src="./MIDI.js/js/MIDI/MIDI.JS.min.js" type="text/javascript"></script> -->
@@ -410,6 +410,7 @@
 				<li onclick='myGrooveWriter.notePopupClick("snare", "accent");'>Snare Accent</li>
 				<li onclick='myGrooveWriter.notePopupClick("snare", "ghost");'>Ghost Note</li>
 				<li onclick='myGrooveWriter.notePopupClick("snare", "xstick");'>Cross Stick</li>
+				<li onclick='myGrooveWriter.notePopupClick("snare", "rim");'>Rim Click</li>
 				<li onclick='myGrooveWriter.notePopupClick("snare", "buzz");'>Buzz Stroke</li>
 				<li onclick='myGrooveWriter.notePopupClick("snare", "flam");'>Flam</li>
 			</ul>
@@ -495,6 +496,7 @@
 				<li class="ben-convert" onclick='myGrooveWriter.noteLabelPopupClick("snare", "convert_flam");'>→ convert to <b>Flam</b></li>
 				<li class="ben-convert" onclick='myGrooveWriter.noteLabelPopupClick("snare", "convert_drag");'>→ convert to <b>Drag</b></li>
 				<li class="ben-convert" onclick='myGrooveWriter.noteLabelPopupClick("snare", "convert_xstick");'>→ convert to <b>Cross-stick</b></li>
+				<li class="ben-convert" onclick='myGrooveWriter.noteLabelPopupClick("snare", "convert_rim");'>→ convert to <b>Rim</b></li>
 				<li class="ben-convert" onclick='myGrooveWriter.noteLabelPopupClick("snare", "convert_buzz");'>→ convert to <b>Buzz</b></li>
 				<li id='mute_snare_menu_item' onclick='myGrooveWriter.noteLabelPopupClick("snare", "mute");'>mute snare sound</li>
 				<li onclick='myGrooveWriter.noteLabelPopupClick("snare", "cancel");'>cancel</li>
@@ -615,7 +617,7 @@
 
 
 		<!-- App entry point: ES module that boots the app and runs page-load init. -->
-		<script type="module" src="js/main.js?v=1797118716"></script>
+		<script type="module" src="js/main.js?v=1797121595"></script>
 
 
 	</div>

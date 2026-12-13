@@ -24,8 +24,8 @@
 // GrooveUtils and the drum-notation / MIDI constants come from groove_utils.js.
 // Vendored libraries (Midi, MIDI, Pablo, ShareButton) remain window globals
 // provided by the classic <script> tags loaded before this module.
-import { addInlineMeter, barFraction, chooseBaseMeter } from './meters.js?v=1797118716';
-import { GrooveUtils } from './groove_utils.js?v=1797118716';
+import { addInlineMeter, barFraction, chooseBaseMeter } from './meters.js?v=1797121595';
+import { GrooveUtils } from './groove_utils.js?v=1797121595';
 import {
   constant_ABC_HH_Accent,
   constant_ABC_HH_Close,
@@ -49,6 +49,7 @@ import {
   constant_ABC_SN_Ghost,
   constant_ABC_SN_Normal,
   constant_ABC_SN_XStick,
+  constant_ABC_SN_Rim,
   constant_ABC_STICK_BOTH,
   constant_ABC_STICK_COUNT,
   constant_ABC_STICK_L,
@@ -78,6 +79,7 @@ import {
   constant_OUR_MIDI_SNARE_GHOST,
   constant_OUR_MIDI_SNARE_NORMAL,
   constant_OUR_MIDI_SNARE_XSTICK,
+  constant_OUR_MIDI_SNARE_RIM,
   constant_OUR_MIDI_TOM1_NORMAL,
   constant_OUR_MIDI_TOM2_NORMAL,
   constant_OUR_MIDI_TOM3_NORMAL,
@@ -87,10 +89,10 @@ import {
   constant_sticking_left_on_color_rgb,
   constant_sticking_both_on_color_rgb,
   constant_sticking_count_on_color_rgb,
-} from './constants.js?v=1797118716';
-import * as _perm from './permutations.js?v=1797118716';
-import * as _view from './viewHtml.js?v=1797118716';
-import * as _grid from './gridState.js?v=1797118716';
+} from './constants.js?v=1797121595';
+import * as _perm from './permutations.js?v=1797121595';
+import * as _view from './viewHtml.js?v=1797121595';
+import * as _grid from './gridState.js?v=1797121595';
 
 // GrooveWriter class.   The only one in this file.
 
@@ -381,6 +383,8 @@ function GrooveWriter() {
     document.getElementById('snare_ghost' + id).style.color = constant_note_hidden_color_rgb;
     document.getElementById('snare_accent' + id).style.color = constant_note_hidden_color_rgb;
     document.getElementById('snare_xstick' + id).style.color = constant_note_hidden_color_rgb;
+    var rimEl = document.getElementById('snare_rim' + id);
+    if (rimEl) rimEl.style.color = constant_note_hidden_color_rgb;
     document.getElementById('snare_buzz' + id).style.color = constant_note_hidden_color_rgb;
     document.getElementById('snare_flam' + id).style.color = constant_note_hidden_color_rgb;
     document.getElementById('snare_drag' + id).style.color = constant_note_hidden_color_rgb;
@@ -424,6 +428,10 @@ function GrooveWriter() {
       case 'xstick':
         document.getElementById('snare_xstick' + id).style.color = constant_note_on_color_hex;
         if (make_sound) play_single_note_for_note_setting(constant_OUR_MIDI_SNARE_XSTICK);
+        break;
+      case 'rim':
+        document.getElementById('snare_rim' + id).style.color = constant_note_on_color_hex;
+        if (make_sound) play_single_note_for_note_setting(constant_OUR_MIDI_SNARE_RIM);
         break;
       case 'buzz':
         document.getElementById('snare_buzz' + id).style.color = constant_note_on_color_hex;
@@ -1527,7 +1535,7 @@ function GrooveWriter() {
     t.id = 'benTip';
     t.setAttribute('role', 'status');
     t.innerHTML =
-      '<span><b>Tip:</b> ' + (touch ? 'hold' : 'right-click') + ' a note for an accent, ghost note, flam, cross-stick… ' +
+      '<span><b>Tip:</b> ' + (touch ? 'hold' : 'right-click') + ' a note for an accent, ghost note, flam, cross-stick, rim… ' +
       (touch ? 'Hold' : 'Right-click') + ' the word <b>Snare</b> to choose what a ' + (touch ? 'tap' : 'click') + ' adds.</span>' +
       '<button type="button" aria-label="Close">&times;</button>';
     t.querySelector('button').onclick = function () {
@@ -3429,6 +3437,7 @@ function GrooveWriter() {
   //      d: drag
   //      g: ghost
   //      x: cross stick
+  //      r: rim click
   //      -: off
   //
   //   Kick support:
@@ -3550,6 +3559,7 @@ function GrooveWriter() {
         case 'R':
           if (drumType == 'H') setFunction(displayIndex, 'ride', false);
           else if (drumType == 'Stickings') setFunction(displayIndex, 'right', false);
+          else if (drumType == 'S') setFunction(displayIndex, 'rim', false);
           break;
         case 's':
           setFunction(displayIndex, 'stacker', false);
@@ -3702,6 +3712,9 @@ function GrooveWriter() {
           break;
         case constant_ABC_SN_XStick:
           setFunction(displayIndex, 'xstick', false);
+          break;
+        case constant_ABC_SN_Rim:
+          setFunction(displayIndex, 'rim', false);
           break;
         case constant_ABC_SN_Buzz:
           setFunction(displayIndex, 'buzz', false);
@@ -7487,7 +7500,7 @@ function GrooveWriter() {
   var MY_KEY = 'benMyGrooves';
   var acct = null; // the account module, loaded only when needed
   function loadAccount() {
-    if (!acct) acct = import('./account.js?v=1797118716');
+    if (!acct) acct = import('./account.js?v=1797121595');
     return acct;
   }
   function localLoad() {
@@ -7993,7 +8006,7 @@ function GrooveWriter() {
       var ok = card.querySelector('.ben-wn-ok');
       if (ok) ok.onclick = close;
     }
-    import('./updates.js?v=1797118716')
+    import('./updates.js?v=1797121595')
       .then(function (m) {
         root.showWhatsNew = function () {
           show(m.UPDATES, true);

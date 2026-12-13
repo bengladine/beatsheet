@@ -331,6 +331,9 @@ export function buildStaffContainerHTML(baseindex, indexStartForNotes, ctx) {
       '<div class="snare_xstick note_part" id="snare_xstick' +
       i +
       '"><i class="fa fa-times"></i></div>' +
+      '<div class="snare_rim note_part" id="snare_rim' +
+      i +
+      '"><i class="fa fa-times-circle-o"></i></div>' +
       '<div class="snare_buzz note_part" id="snare_buzz' +
       i +
       '"><i class="fa fa-bars"></i></div>' +
