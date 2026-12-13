@@ -41,8 +41,25 @@ service cloud.firestore {
     match /admins/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
     }
-    // Everyone may read approved suggestions; the author and admins also see waiting ones.
-    // Signed-in users with a confirmed email may post; it stays hidden until an admin approves it.
+    // Monthly limit: suggestLimits/{uid} holds { month, count } (month = year * 12 + month, UTC).
+    // A post must raise that count by one in the same write, and the count may not pass 3.
+    function monthNow() {
+      return request.time.year() * 12 + request.time.month();
+    }
+    function postedThisMonth() {
+      let p = /databases/$(database)/documents/suggestLimits/$(request.auth.uid);
+      return exists(p) && get(p).data.month == monthNow() ? get(p).data.count : 0;
+    }
+    match /suggestLimits/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['month', 'count'])
+        && request.resource.data.month == monthNow()
+        && request.resource.data.count == postedThisMonth() + 1
+        && request.resource.data.count <= 3;
+    }
+    // Everyone may read approved suggestions (older ones may still wait; the author and admins see those).
+    // Signed-in users with a confirmed email may post, shown right away, at most 3 a month (admins: no limit).
     // Votes: one per user (votes/{uid}), and the counter may only move by 1 together with that vote.
     match /suggestions/{sid} {
       allow read: if resource.data.approved == true
@@ -58,7 +75,10 @@ service cloud.firestore {
         && request.resource.data.votes == 0
         && request.resource.data.reply == ''
         && request.resource.data.created == request.time
-        && (request.resource.data.approved == false || (request.resource.data.approved == true && isAdmin()));
+        && request.resource.data.approved == true
+        && (isAdmin()
+          || getAfter(/databases/$(database)/documents/suggestLimits/$(request.auth.uid)).data.count
+            == postedThisMonth() + 1);
       allow update: if isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'body', 'status', 'approved', 'reply'])
         && request.resource.data.title is string
@@ -78,7 +98,8 @@ service cloud.firestore {
             && !existsAfter(/databases/$(database)/documents/suggestions/$(sid)/votes/$(request.auth.uid)))
         );
       allow delete: if isAdmin()
-        || (request.auth != null && resource.data.uid == request.auth.uid && resource.data.approved == false);
+        || (request.auth != null && resource.data.uid == request.auth.uid
+          && (resource.data.approved == false || resource.data.votes == 0));
 
       match /votes/{uid} {
         allow read: if request.auth != null && request.auth.uid == uid;
