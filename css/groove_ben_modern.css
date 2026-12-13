@@ -970,6 +970,8 @@ html.ben-dark { --ben-staff: #2b3850; }
 .staff-container .notes-container { position: relative; }
 .staff-container .background-highlight-container { height: auto !important; top: 0; bottom: 0; }
 .staff-container .bg-highlight { height: 100% !important; }
+/* the playback columns are only a picture: clicks go through to the cells (the sticking row sat under them) */
+.staff-container .background-highlight-container, .staff-container .bg-highlight { pointer-events: none; }
 
 /* bars-per-line setting, next to the pin */
 #benBarsPerLine {
