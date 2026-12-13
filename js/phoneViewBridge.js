@@ -194,7 +194,8 @@ export function setupPhoneView(gw) {
     // (on its side the top bar scrolls away, so the editor gets the whole screen under the player)
     chromeHeight: () => {
       const side = window.innerHeight <= 520 && window.innerWidth > window.innerHeight;
-      return (side ? 0 : h('TopNav')) + h('midiPlayer') + h('bottomButtonRow') + (side ? 6 : 14);
+      // on its side the top bar's buttons sit on the player row and the bottom buttons are a fixed dock (phone_view.css)
+      return (side ? 0 : h('TopNav')) + h('midiPlayer') + h('bottomButtonRow') + (side ? 4 : 14);
     },
     setEditor(v) {
       try {

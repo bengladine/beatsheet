@@ -283,6 +283,9 @@ html.ben-dark .pv-embed {
   display: block;
   scroll-snap-align: start;
 }
+.pv .sheet .line.nosnap {
+  scroll-snap-align: none;
+}
 .pv .sheet svg {
   display: block;
   width: 100%;
@@ -912,8 +915,9 @@ html.ben-dark .pv-embed {
   place-items: center;
 }
 .pv .step .p i {
-  width: min(26px, calc(var(--cell) - 4px));
-  height: min(26px, calc(var(--row-h) - 6px));
+  /* the pads fill their cell, with a small gap between them */
+  width: min(40px, calc(var(--cell) - 6px));
+  height: min(40px, calc(var(--row-h) - 6px));
   border-radius: 7px;
   background: var(--pad-off);
   display: block;
@@ -1027,6 +1031,9 @@ html.ben-dark .pv-embed {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+.pv.pv-tight .hint {
+  display: none;
 }
 .pv .hint b {
   color: var(--brand);
@@ -1259,6 +1266,15 @@ html.ben-dark .pv-embed {
   .pv .strip-card {
     padding-top: 4px;
   }
+  .pv .bargroup .hdr,
+  .pv .labels .hdr {
+    height: 20px;
+  }
+  .pv .step .c,
+  .pv .labels .cnt {
+    height: 16px;
+    line-height: 16px;
+  }
   .pv .strip-card .tools {
     padding-bottom: 2px;
   }
@@ -1353,16 +1369,77 @@ html:not(.ben-pv) #benPV {
     order: 1;
   } /* phones order this column (groove_ben_modern.css) */
 }
-/* a phone on its side: the top bar scrolls away, the bottom buttons get thinner */
+/* a phone on its side: nothing scrolls. The top bar's buttons (undo, redo, menu) sit at the right end of the
+   player row, the bottom buttons are a thin dock on the bottom edge, and the sheet's title and buttons sit in the
+   editor's tool row (js/phone_view.js) */
 @media screen and (orientation: landscape) and (max-height: 520px) {
+  html.ben-pv #TopNav {
+    position: fixed !important;
+    top: 0 !important;
+    right: env(safe-area-inset-right, 0px) !important;
+    left: auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    height: 40px !important;
+    padding: 0 6px !important;
+    margin: 0 !important;
+    z-index: 40;
+    display: flex !important;
+    align-items: center;
+    gap: 2px;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+  html.ben-pv #logoTextUpperLeft {
+    display: none !important;
+  }
+  html.ben-pv #midiPlayer {
+    box-sizing: border-box;
+    padding-right: 140px;
+  }
+  html.ben-pv #MIDIPlayTime1 {
+    width: auto !important;
+    min-width: 0 !important;
+    padding: 0 6px !important;
+  }
   html.ben-pv #bottomButtonRow {
-    bottom: 4px;
-    padding: 3px !important;
+    position: fixed !important;
+    bottom: 2px;
+    left: 50%;
+    transform: translateX(-50%);
+    margin: 0 !important;
+    padding: 2px !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    width: max-content !important;
+    max-width: calc(100% - 8px) !important;
   }
   html.ben-pv #bottomButtonRow > .pageBottomButton {
-    height: 32px !important;
+    height: 30px !important;
     flex-direction: row;
     gap: 6px;
     padding: 2px 10px !important;
+  }
+  .pv-embed .tools .sheet-bar {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    gap: 4px;
+  }
+  .pv-embed .tools .sheet-bar .title {
+    font-size: 14px;
+    height: 28px;
+  }
+  .pv-embed .tools .sheet-bar .btn {
+    height: 28px;
+  }
+  .pv-embed .sheet-wrap {
+    border-top: 1px solid var(--line);
+  }
+}
+@media screen and (orientation: landscape) and (max-height: 520px) and (max-width: 720px) {
+  .pv-embed .rowbtn span {
+    display: none;
   }
 }

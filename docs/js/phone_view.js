@@ -37,8 +37,8 @@
     '    <div class="seg-ctl" data-opt="bars"><button data-v="vertical">Up / down</button><button data-v="horizontal">One long strip</button></div>',
     '    <small>Up / down: bars below each other, scroll the page. One long strip: keep swiping sideways from bar to bar.</small></div>',
     '  <div class="opt"><div class="t">Sheet music</div>',
-    '    <div class="seg-ctl" data-opt="sheet"><button data-v="lock2">2 bars, page by page</button><button data-v="all">All, free scroll</button></div>',
-    '    <small>"Full" shows the whole groove on the whole screen. Hold a bar in the sheet to move it.</small></div>',
+    '    <div class="seg-ctl" data-opt="sheet"><button data-v="lock1">1 bar</button><button data-v="lock2">2 bars</button><button data-v="all">All</button></div>',
+    '    <small>"1 bar" and "2 bars" go page by page, "All" scrolls freely. The sheet grows into any room the editor leaves. "Full" shows the whole groove on the whole screen. Hold a bar in the sheet to move it.</small></div>',
     '  <div class="opt"><div class="t">Drag to reorder bars in the editor (up / down view)</div>',
     '    <div class="seg-ctl" data-opt="reorder"><button data-v="off">Off</button><button data-v="on">On</button></div>',
     '    <small>On: hold the &#8801; handle of a bar and drag it up or down.</small></div>',
@@ -101,8 +101,8 @@
     '    <div class="seg-ctl" data-opt="bars"><button data-v="vertical">Up / down</button><button data-v="horizontal">One long strip</button></div>',
     '    <small>Up / down: bars below each other, scroll the page. One long strip: keep swiping sideways from bar to bar.</small></div>',
     '  <div class="opt"><div class="t">Sheet music</div>',
-    '    <div class="seg-ctl" data-opt="sheet"><button data-v="lock2">2 bars, page by page</button><button data-v="all">All, free scroll</button></div>',
-    '    <small>"Full" shows the whole groove on the whole screen. Hold a bar in the sheet to move it.</small></div>',
+    '    <div class="seg-ctl" data-opt="sheet"><button data-v="lock1">1 bar</button><button data-v="lock2">2 bars</button><button data-v="all">All</button></div>',
+    '    <small>"1 bar" and "2 bars" go page by page, "All" scrolls freely. The sheet grows into any room the editor leaves. "Full" shows the whole groove on the whole screen. Hold a bar in the sheet to move it.</small></div>',
     '  <div class="opt"><div class="t">Drag to reorder bars in the editor (up / down view)</div>',
     '    <div class="seg-ctl" data-opt="reorder"><button data-v="off">Off</button><button data-v="on">On</button></div>',
     '    <small>On: hold the &#8801; handle of a bar and drag it up or down.</small></div>',
@@ -194,6 +194,7 @@
     function saveOpts() { try { localStorage.setItem('benLabPhone2', JSON.stringify(opts)); } catch (e) { /* ignore */ } }
 
     var $ = function (id) { return document.getElementById('pv-' + id); };
+    var landMQ = window.matchMedia('(orientation: landscape) and (max-height: 520px)');
     var editor = $('editor'), sheet = $('sheet');
     var cur = { bar: 0, step: -1 };
     var selBar = 0;
@@ -202,19 +203,17 @@
     function hasGrp(g) { return bars.some(function (b) { return ROWS.some(function (r) { return r.grp === g && b[r.k].some(Boolean); }); }); }
     function visibleRows() { return ROWS.filter(function (r) { return !r.grp || showGrp[r.grp]; }); }
 
-    // ----- sizes: two beats fill most of the width, so the next beat peeks in at the edge -----
+    // ----- sizes: upright, two beats fill most of the width, so the next beat peeks in at the edge;
+    // on its side, a whole bar of four beats fits across -----
     function layoutVars() {
       var w = editor.clientWidth - 16 - 54;
-      var beatW = (w * 0.86) / 2;
+      var beatW = landMQ.matches ? (w - 4 * 10) / 4 : (w * 0.86) / 2;
       beatPx = beatW;
       visPx = w - 6;
       root.style.setProperty('--cell', cellFor(4) + 'px');
-      // the strip's rows share the height that is left (editor minus map, bar title, counts, hint)
-      var n = visibleRows().length;
-      var avail = editor.clientHeight - 16 - 34 - 8 - 24 - 20 - 26 - 46;
-      var rowH = Math.max(24, Math.min(40, Math.floor(avail / n)));
-      root.style.setProperty('--row-h', rowH + 'px');
     }
+    // row heights: what the editor gets at least (so it never shrinks for the sheet), at most and at the very least
+    function rowSizes() { return landMQ.matches ? { nat: 32, max: 36, min: 20 } : { nat: 40, max: 52, min: 21 }; }
 
     var beatPx = 140, visPx = 320;
     // two beats on the screen; a beat that would not fit with comfortable cells (sextuplets, 32nds)
@@ -283,8 +282,10 @@
       return '<div class="tools">' + g + '<span class="rowbtns">' + t('toms') + t('cym') + t('stick') + '</span></div>';
     }
 
-    function renderEditor() {
+    function renderEditor(noFit) {
       layoutVars();
+      var sb = root.querySelector('.sheet-bar');
+      if (sb && editor.contains(sb)) $('sheetWrap').insertBefore(sb, sheet); // keep it out of the rebuild
       var rows = visibleRows();
       var h = opts.bars === 'vertical' ? '<div class="strip-card tools-card">' + toolsHTML() + '</div>' : '';
       editor.classList.toggle('reorder', opts.reorder === 'on' && opts.bars === 'vertical');
@@ -315,27 +316,76 @@
         updateScrollCues(sc);
       });
       editor.querySelectorAll('.map').forEach(updateMapNotes);
-      fitRows();
+      placeSheetBarInTools();
+      if (!noFit) fitRows();
       $('gridSel').onchange = function () { if (this.value !== 'mixed') setGrid(this.value); };
       lastMarked = '';
       markPlaying();
     }
-    // shrink (or grow) the rows until the whole strip, kick row included, is on screen
+    // the height the editor's content takes at the current row height
+    function editorNeed() {
+      editor.style.flex = 'none';
+      editor.style.height = 'auto';
+      var h = editor.offsetHeight;
+      editor.style.flex = '';
+      editor.style.height = '';
+      return h;
+    }
+    function rowH() { return parseFloat(root.style.getPropertyValue('--row-h')) || 36; }
+    // grow or shrink the rows so the strip, kick row, hint and Add bar included, fills the editor exactly
     function fitRows() {
-      var lab = editor.querySelector('.labels');
-      if (!lab || opts.bars === 'vertical') return;
-      var n = visibleRows().length, de = root;
-      for (var i = 0; i < 2; i++) {
-        var hint = editor.querySelector('.hint');
-        // in the editor's own coordinates, so it works when the editor is scrolled too
-        var edTop = editor.getBoundingClientRect().top;
-        var room = editor.clientHeight - 6 - (hint ? hint.offsetHeight : 0);
-        var cur = parseFloat(getComputedStyle(de).getPropertyValue('--row-h')) || 36;
-        var over = lab.getBoundingClientRect().bottom - edTop + editor.scrollTop - room;
-        var h = Math.max(22, Math.min(40, Math.floor(cur - over / n)));
-        if (h === cur) break;
-        de.style.setProperty('--row-h', h + 'px');
+      if (opts.bars === 'vertical') return;
+      var n = visibleRows().length, R = rowSizes();
+      for (var i = 0; i < 3; i++) {
+        var cur = rowH(), over = editorNeed() - editor.clientHeight;
+        var h = Math.max(R.min, Math.min(R.max, Math.floor(cur - over / n)));
+        if (h === cur) { if (over > 0 && h > R.min) h--; else break; }
+        root.style.setProperty('--row-h', h + 'px');
       }
+    }
+    // the height the sheet and the editor share: the view minus its other parts
+    function sharedHeight() {
+      var h = root.clientHeight - ($('sheetWrap').offsetHeight - sheet.offsetHeight);
+      Array.prototype.forEach.call(root.children, function (c) {
+        if (c === editor || c.id === 'pv-sheetWrap') return;
+        var cs = getComputedStyle(c);
+        if (cs.display === 'none' || cs.position === 'fixed' || cs.position === 'absolute') return;
+        h -= c.offsetHeight;
+      });
+      return h;
+    }
+    // the whole view: the editor first gets the room it needs (rows at their natural height), the sheet gets the
+    // rest (it draws bigger to fill it), and what the sheet cannot use goes back to the editor's rows
+    function layout() {
+      placeSheetBar();
+      var R = rowSizes(), land = landMQ.matches;
+      root.style.setProperty('--row-h', R.nat + 'px');
+      root.classList.remove('pv-tight');
+      $('sheetWrap').style.display = '';
+      renderEditor(true);
+      var total = sharedHeight(), minSheet = land ? 52 : 70; // the smallest sheet still shows a whole line
+      var need = editorNeed();
+      // a small screen: the swipe hint goes before the rows would get smaller
+      if (total - need < minSheet && opts.bars !== 'vertical') { root.classList.add('pv-tight'); need = editorNeed(); }
+      if (opts.bars === 'vertical') sheetRoom = land ? minSheet : LINE_H;
+      else sheetRoom = Math.max(minSheet, total - need);
+      // on its side with many rows open, even the smallest rows leave no room for the sheet: the editor gets it all
+      // ("Full" still shows the sheet; it comes back when rows close)
+      if (land && opts.bars !== 'vertical' && !root.querySelector('#pv-sheetWrap .sheet-bar')) {
+        root.style.setProperty('--row-h', R.min + 'px');
+        if (total - editorNeed() < minSheet) sheetRoom = 0;
+        root.style.setProperty('--row-h', R.nat + 'px');
+      }
+      renderSheet();
+      fitRows();
+      markPlaying();
+    }
+    // a phone on its side (main page): the sheet's title and buttons sit in the editor's tool row
+    function placeSheetBarInTools() {
+      if (!HOST) return;
+      var sb = root.querySelector('.sheet-bar'), tools = editor.querySelector('.tools');
+      if (landMQ.matches && tools) tools.insertBefore(sb, tools.querySelector('.rowbtns'));
+      else if (sb.parentNode !== $('sheetWrap')) $('sheetWrap').insertBefore(sb, sheet);
     }
     function hintText() {
       var how = opts.beats === 'free' ? 'glide' : opts.beats === 'snap1' ? 'one beat at a time' : 'two beats at a time';
@@ -551,8 +601,7 @@
         var g = gb.dataset.grp;
         showGrp[g] = !showGrp[g];
         if (!showGrp[g] && hasGrp(g)) toast(GRP[g].name + ' closed: their notes still play and stay on the sheet', '', null);
-        renderSheet();
-        renderEditor();
+        layout();
         return;
       }
       if (e.target.id === 'pv-addBar') {
@@ -898,8 +947,37 @@
     }
 
     // ----- sheet music (a simple drawing, enough to try the layout) -----
-    var LINE_H = 100;
+    var LINE_H = 100; // one line of the drawing, at scale 1
+    var MIN_BAR_VB = 220, S_MAX = 1.8, S_MIN = 0.5; // a bar is drawn at least this wide (drawing units) when scaled up
     function perLine(w) { return w > 700 ? 4 : 2; }
+    function locked() { return opts.sheet === 'lock1' || opts.sheet === 'lock2'; }
+    // how big a scale p bars side by side in W pixels allow (never below 1 for that reason)
+    function capFor(W, p) { return Math.min(S_MAX, Math.max(1, W / (p * MIN_BAR_VB + 16))); }
+    // bars per line, scale and how many lines show, so the sheet fills its room without leaving the width empty
+    function sheetPlan(W, room) {
+      var n = bars.length, maxP = Math.min(perLine(W), n);
+      if (locked()) {
+        // a page of 1 or 2 bars; 2 bars go side by side, or one above the other when that draws them bigger
+        var per = Math.min(opts.sheet === 'lock1' ? 1 : 2, n), pick = null;
+        [[per, 1], [1, per]].forEach(function (o) {
+          var sl = Math.max(S_MIN, Math.min(room / (o[1] * LINE_H), capFor(W, o[0])));
+          if (!pick || sl > pick.s + 0.05) pick = { p: o[0], k: o[1], s: sl, h: Math.round(o[1] * LINE_H * sl) };
+        });
+        return pick;
+      }
+      var best = null;
+      for (var p = 1; p <= maxP; p++) {
+        var lines = Math.ceil(n / p), fit = room / (lines * LINE_H);
+        if (fit < 1) continue; // with p bars a line, the groove does not fit at full size
+        var sc = Math.min(fit, capFor(W, p));
+        if (!best || sc > best.s + 0.01) best = { p: p, s: sc, h: Math.round(lines * LINE_H * sc) };
+      }
+      if (best) return best;
+      // too long for the room: the widest lines, as many whole lines as fit, scrolled
+      var lns = Math.ceil(n / maxP), k = Math.max(1, Math.min(lns, Math.floor(room / LINE_H)));
+      var s2 = Math.max(S_MIN, Math.min(room / (k * LINE_H), capFor(W, maxP)));
+      return { p: maxP, s: s2, h: Math.round(k * LINE_H * s2) }; // whole lines only, the rest scrolls
+    }
     function barSVG(b, bi, x0, w, first) {
       var g = '';
       var top = 38, sp = 7;
@@ -983,39 +1061,46 @@
       g += '<line class="svg-play" data-bar="' + bi + '" x1="0" x2="0" y1="' + (top - 28) + '" y2="' + (top + 4 * sp + 8) + '" style="display:none" data-x0="' + (x0 + pad) + '" data-w="' + inner + '"/>';
       return g;
     }
-    function sheetLines(W) {
-      var n = perLine(W), out = [];
-      var bw = (W - 16) / n;
+    // the sheet as lines of n bars; scale > 1 draws bigger (the drawing is W / scale units wide)
+    function sheetLines(W, n, scale, k) {
+      n = n || perLine(W);
+      scale = scale || 1;
+      k = k || 1; // lines per page: only a page's first line is a snap point
+      var out = [], VW = W / scale, H = LINE_H * scale;
+      var bw = (VW - 16) / n;
       for (var i = 0; i < bars.length; i += n) {
         var g = '';
         for (var j = 0; j < n && i + j < bars.length; j++) g += barSVG(bars[i + j], i + j, 8 + j * bw, bw, i + j === 0);
-        out.push('<svg class="line" data-line="' + i / n + '" viewBox="0 0 ' + W + ' ' + LINE_H + '" height="' + LINE_H + '" xmlns="http://www.w3.org/2000/svg">' + g + '</svg>');
+        out.push('<svg class="line' + ((i / n) % k ? ' nosnap' : '') + '" data-line="' + i / n + '" viewBox="0 0 ' + VW.toFixed(1) + ' ' + LINE_H + '" height="' + H.toFixed(1) + '" xmlns="http://www.w3.org/2000/svg">' + g + '</svg>');
       }
-      return { html: out, n: n };
+      return { html: out, n: n, h: H };
     }
-    function renderSheetInto(el) {
+    function renderSheetInto(el, plan) {
       var W = Math.max(280, el.clientWidth || el.parentNode.clientWidth);
-      var s = sheetLines(W);
+      var s = plan ? sheetLines(W, plan.p, plan.s, plan.k) : sheetLines(W, Math.min(perLine(W), bars.length), 1);
       var mark = el.querySelector('.drop-mark');
       el.innerHTML = s.html.join('');
       if (mark) el.appendChild(mark);
       el._perLine = s.n;
+      el._lineH = s.h;
+      el._k = (plan && plan.k) || 1;
     }
+    var SHEET_LABEL = { lock1: '1 bar', lock2: '2 bars', all: 'All' };
+    var sheetRoom = LINE_H;
+    // draws the sheet in sheetRoom pixels of height (layout() works that out); returns the height it uses
     function renderSheet() {
-      sheet.classList.toggle('locked', opts.sheet === 'lock2');
-      $('sheetMode').textContent = opts.sheet === 'lock2' ? '2 bars' : 'All';
-      renderSheetInto(sheet);
-      var lines = sheet.querySelectorAll('.line').length;
-      // the editor needs room for its rows (at least 26px each); the sheet gets what is left, at least one line
-      var fixed = HOST ? HOST.chromeHeight() + root.querySelector('.sheet-bar').offsetHeight
-        : root.querySelector('.top').offsetHeight + root.querySelector('.transport').offsetHeight + (landMQ.matches ? 0 : root.querySelector('.sheet-bar').offsetHeight) + $('actions').offsetHeight;
-      var need = 16 + 34 + 8 + 48 + 20 + 26 + visibleRows().length * 26 + 8;
-      var minH = window.innerHeight < 500 ? 64 : LINE_H; // a phone on its side: the editor needs the room more
-      var room = Math.max(minH, Math.min(window.innerHeight * 0.34, window.innerHeight - fixed - need));
-      sheet.style.height = opts.sheet === 'lock2' ? Math.min(LINE_H, room) + 'px' : Math.round(Math.min(lines * LINE_H, room)) + 'px';
+      if (!SHEET_LABEL[opts.sheet]) opts.sheet = 'all';
+      sheet.classList.toggle('locked', locked());
+      $('sheetMode').textContent = SHEET_LABEL[opts.sheet];
+      var W = Math.max(280, sheet.clientWidth || sheet.parentNode.clientWidth);
+      var plan = sheetPlan(W, sheetRoom || LINE_H);
+      renderSheetInto(sheet, plan);
+      sheet.style.height = (sheetRoom ? plan.h : 0) + 'px';
+      $('sheetWrap').style.display = sheetRoom ? '' : 'none';
       if ($('full').classList.contains('on')) renderSheetInto($('fullSheet'));
       renderSheetHighlight();
       renderPages();
+      return plan.h;
     }
     // scroll the sheet to a bar's line when that line is (partly) out of view
     // where a line sits inside its sheet (SVG elements have no offsetTop)
@@ -1023,18 +1108,22 @@
     function sheetShowBar(bi) {
       [sheet, $('fullSheet')].forEach(function (el) {
         if (el !== sheet && !$('full').classList.contains('on')) return;
-        var ln = el.querySelector('.line[data-line="' + Math.floor(bi / (el._perLine || 2)) + '"]');
+        var li = Math.floor(bi / (el._perLine || 2));
+        if (el === sheet && locked()) li -= li % (el._k || 1); // page by page: the page's first line
+        var ln = el.querySelector('.line[data-line="' + li + '"]');
         if (!ln) return;
-        var top = lineTop(el, ln), bottom = top + LINE_H;
+        var lh = el._lineH || LINE_H, top = lineTop(el, ln), bottom = top + lh;
         if (top >= el.scrollTop - 1 && bottom <= el.scrollTop + el.clientHeight + 1) return;
-        el.scrollTo({ top: el === sheet && opts.sheet === 'lock2' ? top : Math.max(0, top - (bottom > el.scrollTop + el.clientHeight ? el.clientHeight - LINE_H : 0)), behavior: 'smooth' });
+        el.scrollTo({ top: el === sheet && locked() ? top : Math.max(0, top - (bottom > el.scrollTop + el.clientHeight ? el.clientHeight - lh : 0)), behavior: 'smooth' });
       });
     }
     function renderPages() {
       var lines = sheet.querySelectorAll('.line').length;
-      var page = Math.round(sheet.scrollTop / LINE_H);
+      var k = sheet._k || 1;
+      lines = Math.ceil(lines / k);
+      var page = Math.round(sheet.scrollTop / ((sheet._lineH || LINE_H) * k));
       var h = '';
-      if (opts.sheet === 'lock2' && lines > 1) for (var i = 0; i < lines; i++) h += '<i class="' + (i === page ? 'on' : '') + '"></i>';
+      if (locked() && lines > 1) for (var i = 0; i < lines; i++) h += '<i class="' + (i === page ? 'on' : '') + '"></i>';
       $('pages').innerHTML = h;
     }
     sheet.addEventListener('scroll', renderPages, { passive: true });
@@ -1050,7 +1139,7 @@
     $('fullSheet').addEventListener('click', sheetClick);
     sheetDrag(sheet);
     sheetDrag($('fullSheet'));
-    $('sheetMode').onclick = function () { opts.sheet = opts.sheet === 'lock2' ? 'all' : 'lock2'; saveOpts(); renderSheet(); syncPanel(); };
+    $('sheetMode').onclick = function () { opts.sheet = { all: 'lock1', lock1: 'lock2', lock2: 'all' }[opts.sheet] || 'all'; saveOpts(); layout(); syncPanel(); };
     $('fullBtn').onclick = function () { $('full').classList.add('on'); renderSheetInto($('fullSheet')); renderSheetHighlight(); };
     $('fullClose').onclick = function () { $('full').classList.remove('on'); };
 
@@ -1382,11 +1471,13 @@
         if (opts.bars === 'vertical') showBar(cur.bar, true);
         [sheet, $('fullSheet')].forEach(function (el) {
           if (el === $('fullSheet') && !$('full').classList.contains('on')) return;
-          var ln = el.querySelector('.line[data-line="' + Math.floor(cur.bar / (el._perLine || 2)) + '"]');
+          var li = Math.floor(cur.bar / (el._perLine || 2));
+          if (el === sheet && locked()) li -= li % (el._k || 1);
+          var ln = el.querySelector('.line[data-line="' + li + '"]');
           if (!ln) return;
           var lt = lineTop(el, ln);
-          if (el === sheet && opts.sheet === 'lock2') { el.scrollTo({ top: lt, behavior: 'smooth' }); return; }
-          if (lt < el.scrollTop || lt + LINE_H > el.scrollTop + el.clientHeight) el.scrollTo({ top: Math.max(0, lt - 10), behavior: 'smooth' });
+          if (el === sheet && locked()) { el.scrollTo({ top: lt, behavior: 'smooth' }); return; }
+          if (lt < el.scrollTop || lt + (el._lineH || LINE_H) > el.scrollTop + el.clientHeight) el.scrollTo({ top: Math.max(0, lt - 10), behavior: 'smooth' });
         });
       }
       var sc = opts.bars === 'vertical' ? editor.querySelector('.hscroll[data-bar="' + cur.bar + '"]') : editor.querySelector('.hscroll');
@@ -1445,14 +1536,13 @@
     });
     $('panelClose').onclick = $('panelBg').onclick = function () { openPanel(false); };
 
-    var landMQ = window.matchMedia('(orientation: landscape) and (max-height: 520px)');
     function placeSheetBar() {
-      if (HOST) { root.style.height = Math.max(200, window.innerHeight - HOST.chromeHeight()) + 'px'; return; }
+      if (HOST) { root.style.height = Math.max(160, window.innerHeight - HOST.chromeHeight()) + 'px'; return; }
       var bar = root.querySelector('.sheet-bar'), mid = $('transportMid');
       if (landMQ.matches) { if (bar.parentNode !== mid) mid.appendChild(bar); }
       else if (bar.parentNode !== $('sheetWrap')) $('sheetWrap').insertBefore(bar, sheet);
     }
-    function renderAll() { placeSheetBar(); renderSheet(); renderEditor(); }
+    function renderAll() { layout(); }
     var rt = 0;
     window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(renderAll, 150); });
     // ----- the main page: its groove in, every change out -----
