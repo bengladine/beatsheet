@@ -1,7 +1,7 @@
 // Drumsheet: optional accounts (Google sign-in) with grooves saved online (Firebase Firestore, EU).
 // This module is only loaded when someone signs in, or was signed in before, so visitors
 // without an account make no requests to Google at all.
-import { firebaseConfig } from './firebase-config.js?v=1797121595';
+import { firebaseConfig } from './firebase-config.js?v=1797122074';
 
 const V = '11.0.2';
 const BASE = 'https://www.gstatic.com/firebasejs/' + V + '/';
@@ -173,7 +173,7 @@ export function message(e) {
 export async function signOut() {
   if (!auth) return;
   await A.signOut(auth);
-  import('./library.js?v=1797121595')
+  import('./library.js?v=1797122074')
     .then((m) => m.signOut())
     .catch(() => {});
 }
@@ -184,7 +184,7 @@ function passOnToLibrary(result) {
   try {
     const c = A.GoogleAuthProvider.credentialFromResult(result);
     if (c && (c.idToken || c.accessToken))
-      import('./library.js?v=1797121595')
+      import('./library.js?v=1797122074')
         .then((m) => m.linkGoogle(c.idToken, c.accessToken))
         .catch(() => {});
   } catch (e) {
@@ -231,9 +231,9 @@ export async function savePrefs(prefs) {
   await F.setDoc(prefsDoc(), { snareTap: String(prefs.snareTap), updated: Date.now() });
 }
 
-// --- Suggestions board (js/suggestions.js). Anyone can read approved suggestions; signed-in users
-// post (hidden until approved) and upvote. Admins are listed in admins/{uid}, set by hand in the
-// Firebase console. No names are stored with a suggestion or a vote.
+// --- Suggestions board (js/suggestions.js). Anyone can read suggestions; signed-in users post
+// (shown right away, at most MONTHLY_SUGGESTIONS a month) and upvote. Admins are listed in
+// admins/{uid}, set by hand in the Firebase console. No names are stored with a suggestion or a vote.
 function sugCol() {
   return F.collection(db, 'suggestions');
 }
@@ -242,6 +242,28 @@ function sugDoc(id) {
 }
 function voteDoc(id) {
   return F.doc(db, 'suggestions', id, 'votes', currentUser.uid);
+}
+// how many suggestions you posted this month: { month, count }, checked by the rules on every post
+function limitDoc() {
+  return F.doc(db, 'suggestLimits', currentUser.uid);
+}
+export const MONTHLY_SUGGESTIONS = 3;
+// the month as one number, the same way the rules count it (UTC, months 1-12)
+function monthNow() {
+  const d = new Date();
+  return d.getUTCFullYear() * 12 + d.getUTCMonth() + 1;
+}
+async function postedThisMonth() {
+  const snap = await F.getDoc(limitDoc());
+  const x = snap.exists() ? snap.data() : null;
+  return x && x.month === monthNow() ? x.count || 0 : 0;
+}
+
+// how many more you may post this month (admins: no limit)
+export async function suggestionsLeft() {
+  if (!currentUser) return 0;
+  if (await isAdmin()) return Infinity;
+  return Math.max(0, MONTHLY_SUGGESTIONS - (await postedThisMonth()));
 }
 
 // load Firebase without signing in (only when someone opens the suggestions)
@@ -304,13 +326,8 @@ export async function listSuggestions() {
   return out;
 }
 
-// for the badge on the Suggestions tab: how many wait for approval (admin only) ...
-export async function countWaiting() {
-  const snap = await F.getCountFromServer(F.query(sugCol(), F.where('approved', '==', false)));
-  return snap.data().count;
-}
-
-// ... and when each approved suggestion was posted (to count the ones newer than your last look)
+// for the badge on the Suggestions tab: when each approved suggestion was posted (to count the
+// ones newer than your last look)
 export async function approvedDates() {
   const snap = await F.getDocs(F.query(sugCol(), F.where('approved', '==', true)));
   const out = [];
@@ -321,20 +338,32 @@ export async function approvedDates() {
   return out;
 }
 
+// posts right away; the suggestion and your monthly counter are written together, so the rules can
+// refuse a 4th one in a month. Throws an error with code 'limit' when the month is used up.
 export async function addSuggestion(title, body) {
   const admin = await isAdmin();
-  const ref = await F.addDoc(sugCol(), {
+  const ref = F.doc(sugCol());
+  const b = F.writeBatch(db);
+  if (!admin) {
+    const count = (await postedThisMonth()) + 1;
+    if (count > MONTHLY_SUGGESTIONS) {
+      throw Object.assign(new Error('Monthly suggestion limit reached'), { code: 'limit' });
+    }
+    b.set(limitDoc(), { month: monthNow(), count });
+  }
+  b.set(ref, {
     title: String(title).trim().slice(0, 120),
     body: String(body || '')
       .trim()
       .slice(0, 1000),
     uid: currentUser.uid,
     status: 'open',
-    approved: admin,
+    approved: true,
     votes: 0,
     reply: '',
     created: F.serverTimestamp(),
   });
+  await b.commit();
   return ref.id;
 }
 
@@ -347,7 +376,8 @@ export async function setVote(id, on) {
   await b.commit();
 }
 
-// admin: change status, approve, reply or edit the text
+// admin: change status, reply, edit the text, or approve an older suggestion (from when they
+// waited for approval)
 export async function updateSuggestion(id, fields) {
   const ok = {};
   ['title', 'body', 'status', 'approved', 'reply'].forEach((k) => {
@@ -356,17 +386,20 @@ export async function updateSuggestion(id, fields) {
   await F.updateDoc(sugDoc(id), ok);
 }
 
-// admin: any suggestion; others: only their own that is not approved yet
+// admin: any suggestion; others: only their own, while nobody voted for it
 export async function deleteSuggestion(id) {
   await F.deleteDoc(sugDoc(id));
 }
 
-// on account deletion: take back your votes and remove your suggestions that were never approved
+// on account deletion: take back your votes and remove your suggestions nobody else voted for
 async function removeSuggestionData() {
   const all = await listSuggestions();
   for (const s of all) {
-    if (s.voted) await setVote(s.id, false);
-    if (s.mine && !s.approved) await deleteSuggestion(s.id);
+    if (s.voted) {
+      await setVote(s.id, false);
+      s.votes--;
+    }
+    if (s.mine && (!s.approved || s.votes === 0)) await deleteSuggestion(s.id);
   }
 }
 
