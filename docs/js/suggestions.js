@@ -25,7 +25,7 @@ let hooked = false;
 let left = Infinity; // how many more this person may post this month
 
 async function loadApi() {
-  if (!api) api = await import('./account.js?v=1797184331');
+  if (!api) api = await import('./account.js?v=1797188996');
   return api;
 }
 

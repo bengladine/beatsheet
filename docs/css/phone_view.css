@@ -917,7 +917,7 @@ html.ben-dark .pv-embed {
 .pv .step .p i {
   /* the pads fill their cell, with a small gap between them */
   width: min(40px, calc(var(--cell) - 6px));
-  height: min(40px, calc(var(--row-h) - 6px));
+  height: min(40px, calc(var(--row-h) - 6px), calc(var(--cell) - 6px)); /* never taller than wide */
   border-radius: 7px;
   background: var(--pad-off);
   display: block;
@@ -1436,6 +1436,31 @@ html:not(.ben-pv) #benPV {
   }
   .pv-embed .sheet-wrap {
     border-top: 1px solid var(--line);
+  }
+}
+@media screen and (orientation: landscape) and (max-height: 520px) {
+  html.ben-pv.ben-pv-nodock #bottomButtonRow {
+    display: none !important;
+  }
+  .pv-embed .land-only {
+    display: inline-flex !important;
+  }
+  .pv-embed .tools .sheet-bar .fsbtn {
+    padding: 0 6px;
+  }
+  .pv.pv-tight .editor {
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+  .pv.pv-tight .strip-card {
+    padding-top: 2px;
+  }
+  .pv.pv-tight .strip-card .tools {
+    padding-bottom: 0;
+  }
+  .pv-embed .fsbtn.on {
+    background: var(--brand-soft);
+    color: var(--brand);
   }
 }
 @media screen and (orientation: landscape) and (max-height: 520px) and (max-width: 720px) {

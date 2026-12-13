@@ -13,6 +13,7 @@
     '    <button class="btn" id="pv-follow" type="button" title="While playing, the editor and the sheet move along">Follow</button>',
     '    <button class="btn" id="pv-sheetMode" type="button">All</button>',
     '    <button class="btn" id="pv-fullBtn" type="button" aria-label="Sheet full screen">&#x2922; Full</button>',
+    '    <button class="btn fsbtn land-only" type="button" aria-label="Full screen" title="Full screen (hides the browser bars)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>',
     '  </div>',
     '  <div class="sheet" id="pv-sheet"></div>',
     '</div>',
@@ -39,6 +40,9 @@
     '  <div class="opt"><div class="t">Sheet music</div>',
     '    <div class="seg-ctl" data-opt="sheet"><button data-v="lock1">1 bar</button><button data-v="lock2">2 bars</button><button data-v="all">All</button></div>',
     '    <small>"1 bar" and "2 bars" go page by page, "All" scrolls freely. The sheet grows into any room the editor leaves. "Full" shows the whole groove on the whole screen. Hold a bar in the sheet to move it.</small></div>',
+    '  <div class="opt"><div class="t">Phone on its side</div>',
+    '    <div class="seg-ctl" data-opt="land"><button data-v="both">Sheet + editor</button><button data-v="editor">Editor only</button></div>',
+    '    <small>Sheet + editor: the sheet always shows; on a short screen the rows get smaller and the bottom buttons move into the menu. The &#x26F6; button (Android) hides the browser bars for more room.</small></div>',
     '  <div class="opt"><div class="t">Drag to reorder bars in the editor (up / down view)</div>',
     '    <div class="seg-ctl" data-opt="reorder"><button data-v="off">Off</button><button data-v="on">On</button></div>',
     '    <small>On: hold the &#8801; handle of a bar and drag it up or down.</small></div>',
@@ -103,6 +107,9 @@
     '  <div class="opt"><div class="t">Sheet music</div>',
     '    <div class="seg-ctl" data-opt="sheet"><button data-v="lock1">1 bar</button><button data-v="lock2">2 bars</button><button data-v="all">All</button></div>',
     '    <small>"1 bar" and "2 bars" go page by page, "All" scrolls freely. The sheet grows into any room the editor leaves. "Full" shows the whole groove on the whole screen. Hold a bar in the sheet to move it.</small></div>',
+    '  <div class="opt"><div class="t">Phone on its side</div>',
+    '    <div class="seg-ctl" data-opt="land"><button data-v="both">Sheet + editor</button><button data-v="editor">Editor only</button></div>',
+    '    <small>Sheet + editor: the sheet always shows; on a short screen the rows get smaller and the bottom buttons move into the menu. The &#x26F6; button (Android) hides the browser bars for more room.</small></div>',
     '  <div class="opt"><div class="t">Drag to reorder bars in the editor (up / down view)</div>',
     '    <div class="seg-ctl" data-opt="reorder"><button data-v="off">Off</button><button data-v="on">On</button></div>',
     '    <small>On: hold the &#8801; handle of a bar and drag it up or down.</small></div>',
@@ -189,7 +196,7 @@
     };
 
     // ----- options (default: the view you liked: one long strip, free glide, whole sheet) -----
-    var opts = { beats: 'free', bars: 'horizontal', sheet: 'all', reorder: 'off' };
+    var opts = { beats: 'free', bars: 'horizontal', sheet: 'all', reorder: 'off', land: 'both' };
     try { Object.assign(opts, JSON.parse(localStorage.getItem('benLabPhone2') || '{}')); } catch (e) { /* ignore */ }
     function saveOpts() { try { localStorage.setItem('benLabPhone2', JSON.stringify(opts)); } catch (e) { /* ignore */ } }
 
@@ -213,7 +220,14 @@
       root.style.setProperty('--cell', cellFor(4) + 'px');
     }
     // row heights: what the editor gets at least (so it never shrinks for the sheet), at most and at the very least
-    function rowSizes() { return landMQ.matches ? { nat: 32, max: 36, min: 20 } : { nat: 40, max: 52, min: 21 }; }
+    // upright, a row is at most its (square) pad plus a small gap, so the notes are never pulled apart vertically
+    function rowSizes() {
+      if (landMQ.matches) return { nat: 32, max: 36, min: 17 };
+      layoutVars();
+      var pad = Math.min(40, (parseFloat(root.style.getPropertyValue('--cell')) || 52) - 6);
+      var max = Math.min(52, pad + 14);
+      return { nat: Math.min(40, max), max: max, min: 21 };
+    }
 
     var beatPx = 140, visPx = 320;
     // two beats on the screen; a beat that would not fit with comfortable cells (sextuplets, 32nds)
@@ -357,24 +371,35 @@
     // the whole view: the editor first gets the room it needs (rows at their natural height), the sheet gets the
     // rest (it draws bigger to fill it), and what the sheet cannot use goes back to the editor's rows
     function layout() {
-      placeSheetBar();
       var R = rowSizes(), land = landMQ.matches;
+      if (HOST && HOST.dock) HOST.dock(true);
+      placeSheetBar();
       root.style.setProperty('--row-h', R.nat + 'px');
       root.classList.remove('pv-tight');
       $('sheetWrap').style.display = '';
       renderEditor(true);
-      var total = sharedHeight(), minSheet = land ? 52 : 70; // the smallest sheet still shows a whole line
+      var total = sharedHeight(), minSheet = land ? Math.ceil(S_MIN * LINE_H) : 70; // the smallest sheet still shows a whole line
       var need = editorNeed();
       // a small screen: the swipe hint goes before the rows would get smaller
       if (total - need < minSheet && opts.bars !== 'vertical') { root.classList.add('pv-tight'); need = editorNeed(); }
       if (opts.bars === 'vertical') sheetRoom = land ? minSheet : LINE_H;
       else sheetRoom = Math.max(minSheet, total - need);
-      // on its side with many rows open, even the smallest rows leave no room for the sheet: the editor gets it all
-      // ("Full" still shows the sheet; it comes back when rows close)
+      // on its side: "Editor only" gives the editor everything ("Full" still shows the sheet). "Sheet + editor"
+      // keeps the sheet; when even the smallest rows leave it no room, the main page's bottom buttons step aside
       if (land && opts.bars !== 'vertical' && !root.querySelector('#pv-sheetWrap .sheet-bar')) {
-        root.style.setProperty('--row-h', R.min + 'px');
-        if (total - editorNeed() < minSheet) sheetRoom = 0;
-        root.style.setProperty('--row-h', R.nat + 'px');
+        if (opts.land === 'editor') sheetRoom = 0;
+        else if (HOST && HOST.dock) {
+          root.style.setProperty('--row-h', '24px'); // the buttons step aside before the pads get smaller than this
+          if (total - editorNeed() < minSheet && HOST.dock(false)) {
+            placeSheetBar();
+            root.classList.add('pv-tight');
+            total = sharedHeight();
+            if (total - editorNeed() < minSheet) fsTip();
+            root.style.setProperty('--row-h', R.nat + 'px');
+            sheetRoom = Math.max(minSheet, total - editorNeed());
+          }
+          root.style.setProperty('--row-h', R.nat + 'px');
+        }
       }
       renderSheet();
       fitRows();
@@ -947,8 +972,8 @@
     }
 
     // ----- sheet music (a simple drawing, enough to try the layout) -----
-    var LINE_H = 100; // one line of the drawing, at scale 1
-    var MIN_BAR_VB = 220, S_MAX = 1.8, S_MIN = 0.5; // a bar is drawn at least this wide (drawing units) when scaled up
+    var LINE_H = 88; // one line of the drawing, at scale 1 (its lowest mark, a sticking letter, ends at 82)
+    var MIN_BAR_VB = 220, S_MAX = 1.8, S_MIN = 0.42; // a bar is drawn at least this wide (drawing units) when scaled up
     function perLine(w) { return w > 700 ? 4 : 2; }
     function locked() { return opts.sheet === 'lock1' || opts.sheet === 'lock2'; }
     // how big a scale p bars side by side in W pixels allow (never below 1 for that reason)
@@ -1545,6 +1570,13 @@
     function renderAll() { layout(); }
     var rt = 0;
     window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(renderAll, 150); });
+    // a short screen on its side: once, point at full screen (where the browser offers it)
+    var fsTipped = false;
+    function fsTip() {
+      if (fsTipped || document.fullscreenElement || !root.querySelector('.fsbtn')) return;
+      fsTipped = true;
+      setTimeout(function () { toast('Short on room: the full-screen button next to Full gives the sheet and the editor more space', '', null); }, 600);
+    }
     // ----- the main page: its groove in, every change out -----
     function preview(r, v) {
       if (HOST) return HOST.preview(r, v);

@@ -111,6 +111,15 @@ function open() {
     item('fa-download', 'Download', () => window.myGrooveWriter.DownloadAnchorClick()),
     item('fa-print', 'Print', () => window.myGrooveWriter.printMusic())
   );
+  // a phone on its side with the phone editor can hide the bottom buttons for room: their last two actions here
+  if (document.documentElement.classList.contains('ben-pv-nodock')) {
+    panel.append(
+      item('fa-graduation-cap', 'Homework', () => window.myGrooveWriter.sendAsHomework()),
+      item('fa-eraser', 'Clear all', () => {
+        if (window.confirm('Clear every note of this groove? (Undo brings them back.)')) window.myGrooveWriter.clearAllAsk(null);
+      })
+    );
+  }
   if (canOfferInstall()) panel.append(item('fa-plus-square-o', 'Install app', installApp));
   document.body.appendChild(panel);
   document.getElementById('benMenuBtn').setAttribute('aria-expanded', 'true');

@@ -197,6 +197,13 @@ export function setupPhoneView(gw) {
       // on its side the top bar's buttons sit on the player row and the bottom buttons are a fixed dock (phone_view.css)
       return (side ? 0 : h('TopNav')) + h('midiPlayer') + h('bottomButtonRow') + (side ? 4 : 14);
     },
+    // on its side with little room: hide the bottom buttons (their actions are in the menu); true when it changed
+    dock(on) {
+      const cl = document.documentElement.classList;
+      if (cl.contains('ben-pv-nodock') !== on) return false;
+      cl.toggle('ben-pv-nodock', !on);
+      return true;
+    },
     setEditor(v) {
       try {
         localStorage.setItem(KEY, v);
@@ -256,7 +263,7 @@ export function setupPhoneView(gw) {
       view = window.benPhoneView(root, host);
     } else {
       if (!loading)
-        loading = import('./phone_view.js?v=1797184331').then(() => {
+        loading = import('./phone_view.js?v=1797188996').then(() => {
           if (active && !view) view = window.benPhoneView(root, host);
           lastSig = noteSig(gw.benGetURL());
         });
@@ -267,7 +274,7 @@ export function setupPhoneView(gw) {
   function deactivate() {
     flush();
     active = false;
-    html.classList.remove('ben-pv');
+    html.classList.remove('ben-pv', 'ben-pv-nodock');
     gw.benRefit(); // the classic grid was not measured while it was hidden
     if (view) view.playStop();
   }
