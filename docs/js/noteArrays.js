@@ -26,6 +26,7 @@ import {
   constant_ABC_SN_Ghost,
   constant_ABC_SN_Normal,
   constant_ABC_SN_XStick,
+  constant_ABC_SN_Rim,
   constant_ABC_STICK_BOTH,
   constant_ABC_STICK_COUNT,
   constant_ABC_STICK_L,
@@ -36,8 +37,8 @@ import {
   constant_ABC_T3_Normal,
   constant_ABC_T4_Normal,
   constant_NUMBER_OF_TOMS,
-} from './constants.js?v=1797155036';
-import { calc_notes_per_measure, isTripletDivision } from './musicMath.js?v=1797155036';
+} from './constants.js?v=1797182828';
+import { calc_notes_per_measure, isTripletDivision } from './musicMath.js?v=1797182828';
 
 function tablatureToABCNotationPerNote(drumType, tablatureChar) {
   switch (tablatureChar) {
@@ -113,6 +114,8 @@ function tablatureToABCNotationPerNote(drumType, tablatureChar) {
         case 'Stickings':
           return constant_ABC_STICK_R;
         //break;
+        case 'S':
+          return constant_ABC_SN_Rim;
         default:
           break;
       }
@@ -239,6 +242,9 @@ function abcNotationToTablaturePerNote(drumType, abcChar) {
       break;
     case constant_ABC_SN_Ghost:
       tabChar = 'g';
+      break;
+    case constant_ABC_SN_Rim:
+      tabChar = 'r';
       break;
     case constant_ABC_SN_Normal:
     case constant_ABC_KI_Normal:

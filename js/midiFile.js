@@ -26,6 +26,7 @@ import {
   constant_ABC_SN_Ghost,
   constant_ABC_SN_Normal,
   constant_ABC_SN_XStick,
+  constant_ABC_SN_Rim,
   constant_ABC_T1_Normal,
   constant_ABC_T2_Normal,
   constant_ABC_T3_Normal,
@@ -53,6 +54,7 @@ import {
   constant_OUR_MIDI_SNARE_GHOST,
   constant_OUR_MIDI_SNARE_NORMAL,
   constant_OUR_MIDI_SNARE_XSTICK,
+  constant_OUR_MIDI_SNARE_RIM,
   constant_OUR_MIDI_TOM1_NORMAL,
   constant_OUR_MIDI_TOM2_NORMAL,
   constant_OUR_MIDI_TOM3_NORMAL,
@@ -369,7 +371,13 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
         case constant_ABC_SN_XStick: // xstick
           snare_note = constant_OUR_MIDI_SNARE_XSTICK;
           break;
-        case constant_ABC_SN_Buzz: // xstick
+        case constant_ABC_SN_Rim: // rim click (General MIDI has none: side stick is the closest)
+          snare_note =
+            midi_output_type == 'general_MIDI'
+              ? constant_OUR_MIDI_SNARE_XSTICK
+              : constant_OUR_MIDI_SNARE_RIM;
+          break;
+        case constant_ABC_SN_Buzz: // buzz
           snare_note = constant_OUR_MIDI_SNARE_BUZZ;
           break;
         case false:

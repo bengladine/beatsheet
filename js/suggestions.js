@@ -1,6 +1,6 @@
 // Drumsheet: Suggestions board. A side panel where people see what others asked for, post their own
-// ideas and upvote the ones they want (signed in). New suggestions wait for approval; an admin sets
-// the status (Open, Planned, Working on it, Done, Not planned) and can add a short reply.
+// ideas and upvote the ones they want (signed in). New suggestions show up right away, at most three a
+// month per person; an admin sets the status (Open, Planned, Working on it, Done, Not planned) and can add a short reply.
 // The data lives in Firestore via js/account.js. This module is only loaded when someone opens
 // the panel or is signed in (for the badge), so other visitors make no requests to Google.
 
@@ -22,6 +22,7 @@ let admin = false;
 let sort = 'top';
 let busy = false;
 let hooked = false;
+let left = Infinity; // how many more this person may post this month
 
 async function loadApi() {
   if (!api) api = await import('./account.js');
@@ -85,8 +86,7 @@ function build() {
 
 // --- red badge on the Suggestions tab, only for signed-in people (Firebase is loaded for them
 // anyway; visitors without an account never get it, so they make no requests to Google).
-// Admin: how many suggestions wait for approval. Others: approved suggestions posted since they
-// last opened the panel (kept in this browser).
+// Suggestions posted since they last opened the panel (kept in this browser).
 const SEEN_KEY = 'benSuggestSeen';
 function lastSeen() {
   try {
@@ -129,16 +129,9 @@ export async function updateBadge() {
   try {
     await loadApi();
     if (!signedIn()) return setBadge(0);
-    let n, label;
-    if (await api.isAdmin()) {
-      n = await api.countWaiting();
-      label = 'waiting for approval';
-    } else {
-      const seen = lastSeen();
-      n = (await api.approvedDates()).filter((t) => t > seen).length;
-      label = 'new';
-    }
-    if (run === badgeRun) setBadge(n, label);
+    const seen = lastSeen();
+    const n = (await api.approvedDates()).filter((t) => t > seen).length;
+    if (run === badgeRun) setBadge(n, 'new');
   } catch (e) {
     // suggestions not reachable (offline, rules not deployed): just no badge
     if (run === badgeRun) setBadge(0);
@@ -151,11 +144,9 @@ export async function open() {
   requestAnimationFrame(() => panel.classList.add('open'));
   if (window.benCount) window.benCount('suggestions-open');
   await refresh();
-  if (!admin) {
-    markSeen();
-    badgeRun++; // a count still on its way is out of date now
-    setBadge(0);
-  }
+  markSeen();
+  badgeRun++; // a count still on its way is out of date now
+  setBadge(0);
 }
 
 export function close() {
@@ -164,7 +155,6 @@ export function close() {
   setTimeout(() => {
     if (!panel.classList.contains('open')) panel.style.display = 'none';
   }, 250);
-  if (admin) updateBadge(); // approved some? count again
 }
 
 async function refresh() {
@@ -181,6 +171,7 @@ async function refresh() {
     }
     admin = await api.isAdmin();
     items = await api.listSuggestions();
+    left = signedIn() && api.suggestionsLeft ? await api.suggestionsLeft() : Infinity;
   } catch (e) {
     console.warn('Drumsheet suggestions:', e);
     list.innerHTML =
@@ -205,14 +196,27 @@ function renderAdd() {
     };
     return;
   }
-  if (box.querySelector('form')) return; // keep what is being typed
+  if (left <= 0) {
+    box.innerHTML =
+      '<div class="ben-sg-note">You posted ' +
+      (api.MONTHLY_SUGGESTIONS || 3) +
+      ' suggestions this month, the most for one month. You can post again from ' +
+      nextMonth() +
+      '. Until then, vote for the ideas you want.</div>';
+    return;
+  }
+  if (box.querySelector('form')) {
+    showLeft(box);
+    return; // keep what is being typed
+  }
   box.innerHTML =
     '<form class="ben-sg-form">' +
     '<input class="ben-sg-title" maxlength="120" placeholder="Your idea in a few words" required>' +
     '<div class="ben-sg-similar"></div>' +
     '<textarea class="ben-sg-body" maxlength="1000" rows="3" placeholder="More details (optional): what would you use it for?"></textarea>' +
-    '<div class="ben-sg-formfoot"><span class="ben-sg-msg"></span><button type="submit" class="ben-sg-post">Post suggestion</button></div>' +
+    '<div class="ben-sg-formfoot"><span class="ben-sg-msg"></span><span class="ben-sg-left"></span><button type="submit" class="ben-sg-post">Post suggestion</button></div>' +
     '</form>';
+  showLeft(box);
   const form = box.querySelector('form');
   const title = form.querySelector('.ben-sg-title');
   title.addEventListener('input', () => showSimilar(title.value));
@@ -236,17 +240,37 @@ function renderAdd() {
       await api.addSuggestion(t, form.querySelector('.ben-sg-body').value);
       form.reset();
       showSimilar('');
-      msg.textContent = admin
-        ? 'Posted.'
-        : 'Thanks! It shows up for everyone once it has been checked.';
+      msg.textContent = 'Thanks! It is posted.';
       if (window.benCount) window.benCount('suggestion-posted');
+      left--;
       items = await api.listSuggestions();
       renderList();
+      showLeft(box);
+      if (left <= 0) setTimeout(renderAdd, 2500);
     } catch (err) {
       console.warn('Drumsheet suggestions:', err);
+      if (err && err.code === 'limit') {
+        left = 0;
+        renderAdd();
+        return;
+      }
       msg.textContent = 'Could not post it. Try again later.';
     }
     btn.disabled = false;
+  });
+}
+
+function showLeft(box) {
+  const el = box.querySelector('.ben-sg-left');
+  if (!el) return;
+  el.textContent =
+    left === Infinity ? '' : left === 1 ? '1 left this month' : left + ' left this month';
+}
+function nextMonth() {
+  const d = new Date();
+  return new Date(d.getFullYear(), d.getMonth() + 1, 1).toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'long',
   });
 }
 
@@ -374,7 +398,7 @@ function itemHtml(s) {
       '</button>' +
       '<button class="ben-sg-del" title="Delete"><i class="fa fa-trash-o"></i></button>' +
       '</div>';
-  } else if (s.mine && !s.approved) {
+  } else if (s.mine && (!s.approved || s.votes === 0)) {
     adminHtml = '<div class="ben-sg-admin"><button class="ben-sg-del">Delete</button></div>';
   }
   return (

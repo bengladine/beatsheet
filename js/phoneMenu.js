@@ -3,6 +3,8 @@
 // My grooves, Library, Grooves and Help. The buttons in the menu press the real ones, so nothing is duplicated.
 // The menus they open show as a sheet at the bottom of the screen (css: "phone menu").
 
+import { canOfferInstall, installApp } from './installApp.js';
+
 const PHONE = window.matchMedia('(max-width: 720px), (max-height: 520px)');
 
 function close() {
@@ -109,6 +111,7 @@ function open() {
     item('fa-download', 'Download', () => window.myGrooveWriter.DownloadAnchorClick()),
     item('fa-print', 'Print', () => window.myGrooveWriter.printMusic())
   );
+  if (canOfferInstall()) panel.append(item('fa-plus-square-o', 'Install app', installApp));
   document.body.appendChild(panel);
   document.getElementById('benMenuBtn').setAttribute('aria-expanded', 'true');
   setTimeout(() => {

@@ -122,6 +122,8 @@ export default [
       'js/hostBridge.js',
       'js/barSelect.js',
       'js/phoneViewBridge.js',
+      'js/phoneMenu.js',
+      'js/installApp.js',
     ],
     languageOptions: {
       sourceType: 'module',

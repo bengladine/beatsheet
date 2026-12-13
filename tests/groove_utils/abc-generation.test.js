@@ -121,6 +121,7 @@ describe('GrooveUtils ABC notation generation', () => {
           ' <path id="Xhead" d="m-3,-3 l6,6 m0,-6 l-6,6" class="stroke" style="stroke-width:1.2"/>\n' +
           ' <path id="Trihead" d="m-3,2 l 6,0 l-3,-6 l-3,6 l6,0" class="stroke" style="stroke-width:1.2"/>\n' +
           ' <path id="Trifill" d="m-3.5,2.5 l7,0 l-3.5,-7 z" class="fill" style="stroke:currentColor;stroke-width:0.6"/>\n' +
+          ' <g id="Rimhead"><circle r="4.6" class="stroke" style="stroke-width:1"/><path d="m-2.6,-2.6 l5.2,5.2 m0,-5.2 l-5.2,5.2" class="stroke" style="stroke-width:1.2"/></g>\n' +
           ' <path id="Diamhead" d="m-4,0 l4,-4 l4,4 l-4,4 z" class="stroke" style="stroke-width:1.4"/>\n' +
           ' </defs>\n' +
           '%%endsvg\n' +
@@ -134,6 +135,7 @@ describe('GrooveUtils ABC notation generation', () => {
           "%%map drum ^B' heads=Diamhead print=f % Ride Bell (diamond on the ride line, PAS/Weinberg)\n" +
           "%%map drum ^D' heads=Trifill print=g   % Cow Bell (filled triangle)\n" +
           '%%map drum ^c heads=Xhead print=c  % Cross Stick\n' +
+          '%%map drum ^b heads=Rimhead print=c  % Rim click (circled x on the snare line)\n' +
           '%%map drum ^d, heads=Xhead print=d,  % Foot Splash\n' +
           '%%staves (Stickings Hands Feet)\n' +
           'K:C clef=perc\n'
@@ -335,6 +337,7 @@ describe('GrooveUtils ABC notation generation', () => {
           ' <path id="Xhead" d="m-3,-3 l6,6 m0,-6 l-6,6" class="stroke" style="stroke-width:1.2"/>\n' +
           ' <path id="Trihead" d="m-3,2 l 6,0 l-3,-6 l-3,6 l6,0" class="stroke" style="stroke-width:1.2"/>\n' +
           ' <path id="Trifill" d="m-3.5,2.5 l7,0 l-3.5,-7 z" class="fill" style="stroke:currentColor;stroke-width:0.6"/>\n' +
+          ' <g id="Rimhead"><circle r="4.6" class="stroke" style="stroke-width:1"/><path d="m-2.6,-2.6 l5.2,5.2 m0,-5.2 l-5.2,5.2" class="stroke" style="stroke-width:1.2"/></g>\n' +
           ' <path id="Diamhead" d="m-4,0 l4,-4 l4,4 l-4,4 z" class="stroke" style="stroke-width:1.4"/>\n' +
           ' </defs>\n' +
           '%%endsvg\n' +
@@ -348,6 +351,7 @@ describe('GrooveUtils ABC notation generation', () => {
           "%%map drum ^B' heads=Diamhead print=f % Ride Bell (diamond on the ride line, PAS/Weinberg)\n" +
           "%%map drum ^D' heads=Trifill print=g   % Cow Bell (filled triangle)\n" +
           '%%map drum ^c heads=Xhead print=c  % Cross Stick\n' +
+          '%%map drum ^b heads=Rimhead print=c  % Rim click (circled x on the snare line)\n' +
           '%%map drum ^d, heads=Xhead print=d,  % Foot Splash\n' +
           '%%staves (Stickings Hands Feet)\n' +
           'K:C clef=perc\n' +

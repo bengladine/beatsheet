@@ -1368,14 +1368,14 @@ html.ben-pads .notes-row-container .tom:hover .tom_circle.note_part[style*="255,
 #benSheetLayout { right: 160px; width: 140px; }
 @media (min-width: 721px) { html.ben-split #benSheetLayout { right: 124px; } }
 
-/* pads: crash colour, flams/buzz/xstick/drag fill the snare pad, hi-hat foot */
+/* pads: crash colour, flams/buzz/xstick/rim/drag fill the snare pad, hi-hat foot */
 :root { --pad-crash: #f59e0b; }
 html.ben-dark { --pad-crash: #fbbf24; }
 html.ben-pads .ben-cym-crash .hi-hat:has(.note_part[style*="color: rgb(0, 0, 0)"]) .hh_cross { background: var(--pad-crash); }
 html.ben-pads .ben-label-crash { color: var(--pad-crash); }
-html.ben-pads .notes-row-container .snare:has(.snare_flam[style*="color: rgb(0, 0, 0)"], .snare_buzz[style*="color: rgb(0, 0, 0)"], .snare_xstick[style*="color: rgb(0, 0, 0)"], .snare_drag[style*="color: rgb(0, 0, 0)"]) .snare_circle.note_part[style] { background: var(--pad-sn) !important; }
+html.ben-pads .notes-row-container .snare:has(.snare_flam[style*="color: rgb(0, 0, 0)"], .snare_buzz[style*="color: rgb(0, 0, 0)"], .snare_xstick[style*="color: rgb(0, 0, 0)"], .snare_rim[style*="color: rgb(0, 0, 0)"], .snare_drag[style*="color: rgb(0, 0, 0)"]) .snare_circle.note_part[style] { background: var(--pad-sn) !important; }
 html.ben-pads .snare .snare_flam[style*="color: rgb(0, 0, 0)"], html.ben-pads .snare .snare_buzz[style*="color: rgb(0, 0, 0)"],
-html.ben-pads .snare .snare_xstick[style*="color: rgb(0, 0, 0)"], html.ben-pads .snare .snare_drag[style*="color: rgb(0, 0, 0)"] {
+html.ben-pads .snare .snare_xstick[style*="color: rgb(0, 0, 0)"], html.ben-pads .snare .snare_rim[style*="color: rgb(0, 0, 0)"], html.ben-pads .snare .snare_drag[style*="color: rgb(0, 0, 0)"] {
   left: 2px !important; top: 0 !important; width: 22px !important; height: 22px !important; display: flex !important;
   align-items: center; justify-content: center; font-size: 13px !important; line-height: 1 !important; z-index: 2; color: #fff !important;
 }
@@ -1512,7 +1512,7 @@ html.ben-pads .hi-hat .hh_crash2 sup { font-size: 8px; top: -3px; }
 .ben-my-del:hover { color: #dc2626 !important; }
 .ben-my-foot { margin-top: 14px; }
 html.ben-dark .ben-my-card { background: var(--ben-tint-menu, #1b2536); }
-@media (max-width: 1280px) { #benMyGroovesBtn, #benLibraryBtn { font-size: 0; } #benMyGroovesBtn i, #benLibraryBtn i { font-size: 16px; } }
+@media (max-width: 1280px) { #benMyGroovesBtn, #benLibraryBtn, #benInstallBtn { font-size: 0; } #benMyGroovesBtn i, #benLibraryBtn i, #benInstallBtn i { font-size: 16px; } }
 /* My grooves: account bar */
 .ben-my-account { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0 12px; font-size: 13px; color: var(--ben-muted); }
 .ben-my-account button { font: inherit; font-size: 13px; border-radius: 8px; padding: 6px 10px; cursor: pointer; border: 1px solid var(--ben-line); background: transparent; color: var(--ben-ink); }
@@ -1602,6 +1602,7 @@ html.ben-dark .ben-sg-form input, html.ben-dark .ben-sg-form textarea { backgrou
 .ben-sg-form input:focus, .ben-sg-form textarea:focus { outline: none; border-color: var(--ben-brand); }
 .ben-sg-formfoot { display: flex; align-items: center; gap: 8px; }
 .ben-sg-msg { flex: 1; font-size: 12px; color: var(--ben-muted); }
+.ben-sg-left { font-size: 12px; color: var(--ben-muted); white-space: nowrap; }
 .ben-sg-post { padding: 8px 14px; border-radius: 9px; border: none; background: var(--ben-brand); color: var(--ben-brand-ink); font: inherit; font-weight: 600; cursor: pointer; }
 .ben-sg-post:disabled { opacity: 0.6; }
 .ben-sg-simhead { font-size: 12px; color: var(--ben-muted); margin-bottom: 4px; }
@@ -2079,3 +2080,15 @@ html.ben-dark #bottomButtonRow #clearAllNotesButton { color: #f87171; }
   .ben-bar-controls .ben-tools .ben-tool-move { display: inline-flex !important; }
 }
 #benMoveMenu { position: fixed; z-index: 3000; }
+/* ---- Install app: how to install, where the browser has no install question of its own ---- */
+#benInstallHelp { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center;
+  padding: 16px; background: rgba(15, 23, 42, 0.45); }
+#benInstallHelp .ben-ih-card { max-width: 420px; width: 100%; background: var(--ben-surface); color: var(--ben-ink);
+  border: 1px solid var(--ben-line); border-radius: var(--ben-radius); box-shadow: 0 12px 40px rgba(15, 23, 42, 0.3);
+  padding: 20px 22px 16px; font-size: 15px; line-height: 1.5; overflow: hidden; }
+#benInstallHelp .ben-ih-title { font-weight: 700; font-size: 17px; margin-bottom: 8px; }
+#benInstallHelp .ben-ih-title .fa { color: var(--ben-brand, var(--ben-accent)); margin-right: 4px; }
+#benInstallHelp p { margin: 0 0 10px; }
+#benInstallHelp .ben-ih-note { color: var(--ben-muted); font-size: 13px; }
+#benInstallHelp .ben-ih-ok { float: right; min-width: 80px; min-height: 36px; font: inherit; font-weight: 600; border: none;
+  border-radius: 9px; cursor: pointer; background: var(--ben-brand, var(--ben-accent)); color: var(--ben-brand-ink, #fff); }

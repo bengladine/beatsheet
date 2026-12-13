@@ -133,7 +133,7 @@
       hh: [null, ['Hi-hat', 'x', ''], ['Hi-hat open', 'o', 'o'], ['Hi-hat accent', 'X', '>'], ['Cowbell', 'm', 'cb'], ['Click', 'n', '•'], ['Click accent', 'N', '•>'], ['Hi-hat closed', '+', '+']],
       cr: [null, ['Crash', 'c', ''], ['Crash 2', 'C', '2'], ['Stacker / china', 's', 'st']],
       rd: [null, ['Ride', 'r', ''], ['Ride bell', 'b', 'bell']],
-      sn: [null, ['Snare', 'o', ''], ['Snare accent', 'O', '>'], ['Ghost note', 'g', '( )'], ['Cross stick', 'x', 'x'], ['Buzz stroke', 'b', 'z'], ['Flam', 'f', 'fl'], ['Drag', 'd', 'dr']],
+      sn: [null, ['Snare', 'o', ''], ['Snare accent', 'O', '>'], ['Ghost note', 'g', '( )'], ['Cross stick', 'x', 'x'], ['Buzz stroke', 'b', 'z'], ['Flam', 'f', 'fl'], ['Drag', 'd', 'dr'], ['Rim click', 'r', 'rim']],
       kk: [null, ['Kick', 'o', ''], ['Hi-hat foot', 'x', 'hh'], ['Kick & hi-hat foot', 'X', '+hh']],
       t1: [null, ['Tom 1', 'o', '']], t2: [null, ['Tom 2', 'o', '']], t3: [null, ['Tom 3', 'o', '']], t4: [null, ['Tom 4', 'o', '']],
       sk: [null, ['Right', 'R', 'R'], ['Left', 'L', 'L'], ['R/L (both)', 'B', 'R/L'], ['Count', 'c', 'c']],
@@ -634,7 +634,7 @@
         add('All R', allOn(1)); add('All L', allOn(2)); add('Count', allOn(4));
       } else if (r === 'sn') {
         add('All accented', allOn(2)); add('All normal', allOn(1)); add('All ghosts', allOn(3));
-        [[1, 'Normal'], [2, 'Accent'], [3, 'Ghost'], [6, 'Flam'], [7, 'Drag'], [4, 'Cross stick'], [5, 'Buzz']].forEach(function (c, i) { add('→ convert to ' + c[1], conv(c[0]), i === 0); });
+        [[1, 'Normal'], [2, 'Accent'], [3, 'Ghost'], [6, 'Flam'], [7, 'Drag'], [4, 'Cross stick'], [8, 'Rim'], [5, 'Buzz']].forEach(function (c, i) { add('→ convert to ' + c[1], conv(c[0]), i === 0); });
       } else if (r === 'kk') {
         add('All kicks on', allOn(1));
         [[1, 'Kick'], [2, 'Hi-hat foot'], [3, 'Kick + hi-hat foot']].forEach(function (c, i) { add('→ convert to ' + c[1], conv(c[0]), i === 0); });
@@ -948,7 +948,8 @@
               else if (key === 'hh' && v >= 5) g += '<circle class="svg-note" cx="' + x + '" cy="' + y + '" r="3"/>'; // click
               else if (key === 'cr' && v === 3) g += xh(y) + '<circle class="svg-x" cx="' + x + '" cy="' + y + '" r="5"/>'; // stacker
               else if (key === 'cr' && v === 2) g += xh(y - sp);
-              else if (key === 'sn' && v === 4) g += xh(y) + '<circle class="svg-x" cx="' + x + '" cy="' + y + '" r="5"/>'; // cross stick
+              else if (key === 'sn' && v === 4) g += xh(y); // cross stick: an x, like the main sheet
+              else if (key === 'sn' && v === 8) g += xh(y) + '<circle class="svg-x" cx="' + x + '" cy="' + y + '" r="5"/>'; // rim click: a circled x
               else if (X[key]) g += xh(y);
               else g += head(y);
               if (key === 'sn' && v === 3) g += '<text class="svg-num" text-anchor="middle" x="' + (x - 8) + '" y="' + (y + 3) + '">(</text><text class="svg-num" text-anchor="middle" x="' + (x + 8) + '" y="' + (y + 3) + '">)</text>';
@@ -1176,11 +1177,11 @@
       hh: [0, 'Gb2', 'Bb2', 'C8', 'A7', 'F5', 'E5', 'Gb2'],
       cr: [0, 'Db3', 'A3', 'E3'],
       rd: [0, 'Eb3', 'F3'],
-      sn: [0, 'D2', 'Bb0', 'A0', 'Db2', 'Ab7', 'B7', 'G7'],
+      sn: [0, 'D2', 'Bb0', 'A0', 'Db2', 'Ab7', 'B7', 'G7', 'Bb7'],
       kk: [0, 'B1', 'Ab2', 'B1'],
       t1: [0, 'C3'], t2: [0, 'B2'], t3: [0, 'A2'], t4: [0, 'G2'],
     };
-    var KIT_VEL = { hh: [0, 85, 85, 120, 85, 85, 120, 85], sn: [0, 85, 120, 50, 85, 85, 85, 85] };
+    var KIT_VEL = { hh: [0, 85, 85, 120, 85, 85, 120, 85], sn: [0, 85, 120, 50, 85, 85, 85, 85, 85] };
     var kit = {}, kitLoading = false;
     function loadKit() {
       var font = window.MIDI && MIDI.Soundfont && MIDI.Soundfont.gunshot;
@@ -1243,6 +1244,7 @@
       if (r === 'sn' && v === 2) return noise(t, 'bandpass', 1800, 0.18, 1);
       if (r === 'sn' && v === 3) return noise(t, 'bandpass', 1800, 0.08, 0.18);
       if (r === 'sn' && v === 4) return noise(t, 'bandpass', 3500, 0.03, 0.8);
+      if (r === 'sn' && v === 8) return noise(t, 'bandpass', 5000, 0.02, 0.7);
       if (r === 'sn' && v === 5) return noise(t, 'bandpass', 2200, 0.4, 0.35);
       if (r === 'sn' && v === 7) { [0.05, 0.025].forEach(function (d) { if (t - d > ac.currentTime) noise(t - d, 'bandpass', 1800, 0.05, 0.25); }); return noise(t, 'bandpass', 1800, 0.16, 0.7); }
       if (r === 'sn' && v === 6) { noise(t - 0.025 > ac.currentTime ? t - 0.025 : t, 'bandpass', 1800, 0.08, 0.3); return noise(t, 'bandpass', 1800, 0.16, 0.7); }

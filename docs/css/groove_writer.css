@@ -502,6 +502,14 @@ body {
   color: transparent;
   cursor: pointer;
 }
+.snare_rim {
+  position: absolute;
+  top: 26px;
+  left: 3px;
+  font-size: 30px;
+  color: transparent;
+  cursor: pointer;
+}
 .snare_flam {
   position: absolute;
   top: 29px;

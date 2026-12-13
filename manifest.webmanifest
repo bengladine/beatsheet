@@ -1,0 +1,28 @@
+{
+  "name": "Drumsheet",
+  "short_name": "Drumsheet",
+  "description": "Free drum notation editor: write grooves, hear them, loop bars, print or share them.",
+  "id": "/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#7c3aed",
+  "categories": ["music", "education"],
+  "icons": [
+    { "src": "images/beatsheet-icon-96.png", "sizes": "96x96", "type": "image/png" },
+    {
+      "src": "images/beatsheet-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "images/beatsheet-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

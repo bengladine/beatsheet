@@ -31,7 +31,7 @@ const MIDI = {
   hh: [0, 42, 46, 108, 105, 77, 76, 42],
   cr: [0, 49, 57, 52],
   rd: [0, 51, 53],
-  sn: [0, 38, 22, 21, 37, 104, 107, 103],
+  sn: [0, 38, 22, 21, 37, 104, 107, 103, 106],
   kk: [0, 35, 44, [35, 44]],
   t1: [0, 48],
   t2: [0, 47],
@@ -255,7 +255,7 @@ export function setupPhoneView(gw) {
       view = window.benPhoneView(root, host);
     } else {
       if (!loading)
-        loading = import('./phone_view.js?v=1797155036').then(() => {
+        loading = import('./phone_view.js?v=1797182828').then(() => {
           if (active && !view) view = window.benPhoneView(root, host);
           lastSig = noteSig(gw.benGetURL());
         });
