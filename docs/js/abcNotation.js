@@ -3,17 +3,21 @@
 // triplet / sticking-count helpers that remain in GrooveUtils; the internal
 // helpers below are pure. GrooveUtils delegates its ABC methods here.
 
-import { constant_NUMBER_OF_TOMS } from './constants.js?v=1797189664';
-import { meterFor, usedSlots, addInlineMeter } from './meters.js?v=1797189664';
+import {
+  constant_NUMBER_OF_TOMS,
+  constant_ABC_STICK_OFF,
+  constant_ABC_STICK_SPACER,
+} from './constants.js?v=1797190888';
+import { meterFor, usedSlots, addInlineMeter } from './meters.js?v=1797190888';
 import {
   isTripletDivisionFromNotesPerMeasure,
   notesPerMeasureInFullSizeArray,
   scaleNoteArrayToFullSize,
-} from './musicMath.js?v=1797189664';
+} from './musicMath.js?v=1797190888';
 import {
   create_note_mapping_array_for_highlighting,
   convert_sticking_counts_to_actual_counts,
-} from './noteArrays.js?v=1797189664';
+} from './noteArrays.js?v=1797190888';
 
 function moveAccentsOrOtherModifiersOutsideOfGroup(abcNoteStrings, modifier_to_look_for) {
   var found_modifier = false;
@@ -760,6 +764,14 @@ export function create_ABC_from_snare_HH_kick_arrays(
     timeSigBottom
   );
 
+  // Drumsheet: while the sticking row is open, every bar starts with an invisible sticking, so the sheet keeps the
+  // room for the R/L text and does not jump when the first sticking is set or the last one cleared
+  if (sticking_array && sticking_array.some((v) => v)) {
+    for (var m = 0; m < sticking_array.length; m += notes_per_measure) {
+      if (sticking_array[m] === constant_ABC_STICK_OFF) sticking_array[m] = constant_ABC_STICK_SPACER;
+    }
+  }
+
   var numberOfMeasuresPerLine = 2; // Default
 
   if (notes_per_measure >= 32) {
@@ -806,7 +818,7 @@ export function create_ABC_from_snare_HH_kick_arrays(
  * Build the complete ABC-notation source for a groove.
  *
  * @param {Object} gu  The owning GrooveUtils instance (for note/tab helpers).
- * @param {import('./grooveData.js?v=1797189664').GrooveData} myGrooveData  The groove to render.
+ * @param {import('./grooveData.js?v=1797190888').GrooveData} myGrooveData  The groove to render.
  * @param {number} renderWidth  Target render width in pixels.
  * @returns {string}
  */

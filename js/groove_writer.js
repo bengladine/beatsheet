@@ -1896,10 +1896,15 @@ function GrooveWriter() {
         notesPerMeasure: class_notes_per_measure,
         numBeatsPerMeasure: class_num_beats_per_measure,
         noteValuePerMeasure: class_note_value_per_measure,
-        stickingsVisible: isStickingsVisible(),
+        // an open sticking row counts too, even while empty: the sheet then keeps the room for its letters
+        stickingsVisible: isStickingsVisible() || stickingRowOpen(),
         tomsVisible: isTomsVisible(),
       }
     );
+  }
+  function stickingRowOpen() {
+    for (var m = 0; m < class_number_of_measures; m++) if (class_rows_open[m] && class_rows_open[m].stick) return true;
+    return false;
   }
 
   // each of the instruments can be muted.   Check the UI and zero out the array if the instrument is marked as muted
@@ -6633,6 +6638,8 @@ function GrooveWriter() {
       return;
     }
     setRows([m], kind, !open);
+    // the sticking row reserves (or gives back) the room for its letters on the sheet now, not at the first R/L
+    if (kind === 'stick') updateSheetMusic();
     if (window.benCount) window.benCount('bar-rows-' + kind);
   };
   function barRowsNote(m, kind) {

@@ -24,8 +24,8 @@
 // GrooveUtils and the drum-notation / MIDI constants come from groove_utils.js.
 // Vendored libraries (Midi, MIDI, Pablo, ShareButton) remain window globals
 // provided by the classic <script> tags loaded before this module.
-import { addInlineMeter, barFraction, chooseBaseMeter } from './meters.js?v=1797189664';
-import { GrooveUtils } from './groove_utils.js?v=1797189664';
+import { addInlineMeter, barFraction, chooseBaseMeter } from './meters.js?v=1797190888';
+import { GrooveUtils } from './groove_utils.js?v=1797190888';
 import {
   constant_ABC_HH_Accent,
   constant_ABC_HH_Close,
@@ -89,10 +89,10 @@ import {
   constant_sticking_left_on_color_rgb,
   constant_sticking_both_on_color_rgb,
   constant_sticking_count_on_color_rgb,
-} from './constants.js?v=1797189664';
-import * as _perm from './permutations.js?v=1797189664';
-import * as _view from './viewHtml.js?v=1797189664';
-import * as _grid from './gridState.js?v=1797189664';
+} from './constants.js?v=1797190888';
+import * as _perm from './permutations.js?v=1797190888';
+import * as _view from './viewHtml.js?v=1797190888';
+import * as _grid from './gridState.js?v=1797190888';
 
 // GrooveWriter class.   The only one in this file.
 
@@ -1896,10 +1896,15 @@ function GrooveWriter() {
         notesPerMeasure: class_notes_per_measure,
         numBeatsPerMeasure: class_num_beats_per_measure,
         noteValuePerMeasure: class_note_value_per_measure,
-        stickingsVisible: isStickingsVisible(),
+        // an open sticking row counts too, even while empty: the sheet then keeps the room for its letters
+        stickingsVisible: isStickingsVisible() || stickingRowOpen(),
         tomsVisible: isTomsVisible(),
       }
     );
+  }
+  function stickingRowOpen() {
+    for (var m = 0; m < class_number_of_measures; m++) if (class_rows_open[m] && class_rows_open[m].stick) return true;
+    return false;
   }
 
   // each of the instruments can be muted.   Check the UI and zero out the array if the instrument is marked as muted
@@ -6633,6 +6638,8 @@ function GrooveWriter() {
       return;
     }
     setRows([m], kind, !open);
+    // the sticking row reserves (or gives back) the room for its letters on the sheet now, not at the first R/L
+    if (kind === 'stick') updateSheetMusic();
     if (window.benCount) window.benCount('bar-rows-' + kind);
   };
   function barRowsNote(m, kind) {
@@ -7500,7 +7507,7 @@ function GrooveWriter() {
   var MY_KEY = 'benMyGrooves';
   var acct = null; // the account module, loaded only when needed
   function loadAccount() {
-    if (!acct) acct = import('./account.js?v=1797189664');
+    if (!acct) acct = import('./account.js?v=1797190888');
     return acct;
   }
   function localLoad() {
@@ -8006,7 +8013,7 @@ function GrooveWriter() {
       var ok = card.querySelector('.ben-wn-ok');
       if (ok) ok.onclick = close;
     }
-    import('./updates.js?v=1797189664')
+    import('./updates.js?v=1797190888')
       .then(function (m) {
         root.showWhatsNew = function () {
           show(m.UPDATES, true);

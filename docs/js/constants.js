@@ -9,6 +9,8 @@ export const constant_ABC_STICK_L = '"L"x';
 export const constant_ABC_STICK_BOTH = '"R/L"x';
 export const constant_ABC_STICK_COUNT = '"count"x';
 export const constant_ABC_STICK_OFF = '""x';
+// an invisible sticking (a no-break space): keeps the sticking text row on the sheet while no sticking is set
+export const constant_ABC_STICK_SPACER = '"\u00a0"x';
 export const constant_ABC_HH_Ride = "^A'";
 export const constant_ABC_HH_Ride_Bell = "^B'";
 export const constant_ABC_HH_Cow_Bell = "^D'";
