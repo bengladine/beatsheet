@@ -256,8 +256,7 @@
         rows.map(function (r) { return '<div class="l-' + r.k + (muted[r.k] ? ' muted' : '') + '"><button type="button" class="rowname" data-r="' + r.k + '" title="Fill, convert, clear or mute this row">' + r.name + '</button></div>'; }).join('') + '</div>';
     }
     function edgesHTML() {
-      return '<div class="edge l hide"><button type="button" aria-label="Back">&#8249;</button></div>' +
-        '<div class="edge r"><button type="button" aria-label="More this way">&#8250;</button></div>';
+      return '<div class="edge l hide"></div><div class="edge r"></div>';
     }
     function mapHTML(list) {
       var h = '';
@@ -530,7 +529,7 @@
     function outside(e) { var m = $('beatMenu'); if (m && !m.contains(e.target) && !e.target.closest('.bnum, .tsbtn, .barmenu, .rowname')) closeBeatMenu(); }
     function closeBeatMenu() { var m = $('beatMenu'); if (m) m.remove(); document.removeEventListener('pointerdown', outside, true); }
 
-    // ----- tapping, swiping, edge buttons, mini-map -----
+    // ----- tapping, swiping, mini-map -----
     editor.addEventListener('click', function (e) {
       var bn = e.target.closest('.bnum');
       if (bn) { if ($('beatMenu')) closeBeatMenu(); else beatMenu(bn); return; }
@@ -554,12 +553,6 @@
         if (!showGrp[g] && hasGrp(g)) toast(GRP[g].name + ' closed: their notes still play and stay on the sheet', '', null);
         renderSheet();
         renderEditor();
-        return;
-      }
-      var eb = e.target.closest('.edge button');
-      if (eb) {
-        var sc = eb.closest('.hwrap').querySelector('.hscroll');
-        sc.scrollBy({ left: (eb.parentNode.classList.contains('r') ? 1 : -1) * pageWidth(sc), behavior: 'smooth' });
         return;
       }
       if (e.target.id === 'pv-addBar') {
@@ -709,13 +702,6 @@
         showBar(selBar, false);
         toast(msg, 'Undo', function () { restore(snap); });
       });
-    }
-    function pageWidth(sc) {
-      var beat = sc.querySelector('.beat');
-      var bw = beat ? beat.offsetWidth : 140;
-      if (opts.beats === 'snap1') return bw;
-      if (opts.beats === 'snap2') return 2 * bw;
-      return sc.clientWidth - 54 - 20;
     }
     editor.addEventListener('pointerdown', function (e) {
       var map = e.target.closest('.map');

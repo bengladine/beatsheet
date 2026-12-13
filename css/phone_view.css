@@ -990,7 +990,7 @@ html.ben-dark .pv-embed {
   background: var(--pad-tom);
 }
 
-/* the "there is more this way" cues: next beat peeking in, a fade and a big chevron at the edge */
+/* the "there is more this way" cues: next beat peeking in and a fade at the edge */
 .pv .edge {
   position: absolute;
   top: 0;
@@ -1017,41 +1017,8 @@ html.ben-dark .pv-embed {
   );
   width: 30px;
 }
-.pv .edge button {
-  pointer-events: auto;
-  width: 30px;
-  height: 54px;
-  border-radius: 10px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--brand);
-  font-size: 20px;
-  font-weight: 800;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
-}
-.pv .edge.r button {
-  margin-right: 4px;
-  animation: nudge 1.6s ease-in-out 3;
-}
-.pv .edge.l button {
-  margin-left: 2px;
-  width: 26px;
-  font-size: 16px;
-}
 .pv .edge.hide {
   opacity: 0;
-}
-.pv .edge.hide button {
-  pointer-events: none;
-}
-@keyframes nudge {
-  0%,
-  100% {
-    transform: translateX(0);
-  }
-  50% {
-    transform: translateX(5px);
-  }
 }
 .pv .hint {
   font-size: 11px;

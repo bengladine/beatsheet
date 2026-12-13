@@ -7,12 +7,12 @@
 // re-exposes the public API on window for the inline HTML onclick handlers, and
 // builds the same dynamic DOM into placeholder containers after parse.
 
-import { GrooveWriter } from './groove_writer.js?v=1797118397';
-import { GrooveUtils } from './groove_utils.js?v=1797118397';
-import { grooves } from './grooves.js?v=1797118397';
-import './hostBridge.js?v=1797118397';
-import { setupPhoneMenu } from './phoneMenu.js?v=1797118397';
-import { setupPhoneView } from './phoneViewBridge.js?v=1797118397';
+import { GrooveWriter } from './groove_writer.js?v=1797155036';
+import { GrooveUtils } from './groove_utils.js?v=1797155036';
+import { grooves } from './grooves.js?v=1797155036';
+import './hostBridge.js?v=1797155036';
+import { setupPhoneMenu } from './phoneMenu.js?v=1797155036';
+import { setupPhoneView } from './phoneViewBridge.js?v=1797155036';
 
 // Inline HTML handlers (onclick="myGrooveWriter.…") and other consumers still
 // reference these as globals, so expose them on window.
@@ -25,15 +25,15 @@ window.myGrooveWriter = myGrooveWriter;
 
 // Suggestions board (side tab, footer link): loaded only when someone opens it.
 window.benOpenSuggestions = function () {
-  import('./suggestions.js?v=1797118397').then((m) => m.open());
+  import('./suggestions.js?v=1797155036').then((m) => m.open());
 };
 // Library (grooves and fills shared by drummers, js/library.js): loaded only when someone opens it.
 window.benOpenLibrary = function () {
-  import('./library.js?v=1797118397').then((m) => m.open());
+  import('./library.js?v=1797155036').then((m) => m.open());
 };
 // red badge on the tab: fired by js/account.js once someone is (or stops being) signed in
 window.addEventListener('benaccount', () => {
-  import('./suggestions.js?v=1797118397').then((m) => m.updateBadge());
+  import('./suggestions.js?v=1797155036').then((m) => m.updateBadge());
 });
 setupPhoneMenu();
 const utils = myGrooveWriter.myGrooveUtils;
