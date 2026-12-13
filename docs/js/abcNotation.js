@@ -3,17 +3,17 @@
 // triplet / sticking-count helpers that remain in GrooveUtils; the internal
 // helpers below are pure. GrooveUtils delegates its ABC methods here.
 
-import { constant_NUMBER_OF_TOMS } from './constants.js?v=1797183685';
-import { meterFor, usedSlots, addInlineMeter } from './meters.js?v=1797183685';
+import { constant_NUMBER_OF_TOMS } from './constants.js?v=1797184331';
+import { meterFor, usedSlots, addInlineMeter } from './meters.js?v=1797184331';
 import {
   isTripletDivisionFromNotesPerMeasure,
   notesPerMeasureInFullSizeArray,
   scaleNoteArrayToFullSize,
-} from './musicMath.js?v=1797183685';
+} from './musicMath.js?v=1797184331';
 import {
   create_note_mapping_array_for_highlighting,
   convert_sticking_counts_to_actual_counts,
-} from './noteArrays.js?v=1797183685';
+} from './noteArrays.js?v=1797184331';
 
 function moveAccentsOrOtherModifiersOutsideOfGroup(abcNoteStrings, modifier_to_look_for) {
   var found_modifier = false;
@@ -699,7 +699,7 @@ export function get_top_ABC_BoilerPlate(
     "%%map drum ^B' heads=Diamhead print=f % Ride Bell (diamond on the ride line, PAS/Weinberg)\n" +
     "%%map drum ^D' heads=Trifill print=g   % Cow Bell (filled triangle)\n" +
     '%%map drum ^c heads=Xhead print=c  % Cross Stick\n' +
-    '%%map drum ^b heads=Rimhead print=c  % Rim click (circled x on the snare line)\n' +
+    '%%map drum ^e heads=Rimhead print=c  % Rim click (circled x on the snare line)\n' +
     '%%map drum ^d, heads=Xhead print=d,  % Foot Splash\n';
 
   //if(kick_stems_up)
@@ -723,7 +723,7 @@ export function get_top_ABC_BoilerPlate(
       'V:Hands stem=up \n' +
       '%%voicemap drum\n' +
       '"^Hi-Hat"^g4 "^Open"!open!^g4 ' +
-      '"^Crash"^c\'4 "^Stacker"^d\'4 "^Ride"^A\'4 "^Ride Bell"^B\'4 x2 "^Tom"e4 "^Tom"A4 "^Snare"c4 "^Buzz"!///!c4 "^Cross"^c4 "^Rim"^b4 "^Ghost  "!(.!!).!c4 "^Flam"{/c}c4  x6 ||\n' +
+      '"^Crash"^c\'4 "^Stacker"^d\'4 "^Ride"^A\'4 "^Ride Bell"^B\'4 x2 "^Tom"e4 "^Tom"A4 "^Snare"c4 "^Buzz"!///!c4 "^Cross"^c4 "^Rim"^e4 "^Ghost  "!(.!!).!c4 "^Flam"{/c}c4  x6 ||\n' +
       'V:Feet stem=down \n' +
       '%%voicemap drum\n' +
       'x52 "^Kick"F4 "^HH foot"^d,4 x4 ||\n' +
@@ -806,7 +806,7 @@ export function create_ABC_from_snare_HH_kick_arrays(
  * Build the complete ABC-notation source for a groove.
  *
  * @param {Object} gu  The owning GrooveUtils instance (for note/tab helpers).
- * @param {import('./grooveData.js?v=1797183685').GrooveData} myGrooveData  The groove to render.
+ * @param {import('./grooveData.js?v=1797184331').GrooveData} myGrooveData  The groove to render.
  * @param {number} renderWidth  Target render width in pixels.
  * @returns {string}
  */

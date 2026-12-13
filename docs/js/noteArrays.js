@@ -37,8 +37,8 @@ import {
   constant_ABC_T3_Normal,
   constant_ABC_T4_Normal,
   constant_NUMBER_OF_TOMS,
-} from './constants.js?v=1797183685';
-import { calc_notes_per_measure, isTripletDivision } from './musicMath.js?v=1797183685';
+} from './constants.js?v=1797184331';
+import { calc_notes_per_measure, isTripletDivision } from './musicMath.js?v=1797184331';
 
 function tablatureToABCNotationPerNote(drumType, tablatureChar) {
   switch (tablatureChar) {

@@ -25,7 +25,8 @@ export const constant_ABC_SN_Ghost = '!(.!!).!c';
 export const constant_ABC_SN_Accent = '!accent!c';
 export const constant_ABC_SN_Normal = 'c';
 export const constant_ABC_SN_XStick = '^c';
-export const constant_ABC_SN_Rim = '^b'; // Drumsheet: rim click (stick on the rim only), circled x on the snare line
+export const constant_ABC_SN_Rim = '^e'; // Drumsheet: rim click (stick on the rim only), circled x on the snare line.
+// Not ^b: abc2svg treats ^b and the ride bell's ^B' as the same note, so its map would draw ride bells as rims.
 export const constant_ABC_SN_Buzz = '!///!c';
 export const constant_ABC_SN_Flam = '!accent!{/c}c';
 export const constant_ABC_SN_Drag = '{/cc}c';

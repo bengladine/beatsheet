@@ -699,7 +699,7 @@ export function get_top_ABC_BoilerPlate(
     "%%map drum ^B' heads=Diamhead print=f % Ride Bell (diamond on the ride line, PAS/Weinberg)\n" +
     "%%map drum ^D' heads=Trifill print=g   % Cow Bell (filled triangle)\n" +
     '%%map drum ^c heads=Xhead print=c  % Cross Stick\n' +
-    '%%map drum ^b heads=Rimhead print=c  % Rim click (circled x on the snare line)\n' +
+    '%%map drum ^e heads=Rimhead print=c  % Rim click (circled x on the snare line)\n' +
     '%%map drum ^d, heads=Xhead print=d,  % Foot Splash\n';
 
   //if(kick_stems_up)
@@ -723,7 +723,7 @@ export function get_top_ABC_BoilerPlate(
       'V:Hands stem=up \n' +
       '%%voicemap drum\n' +
       '"^Hi-Hat"^g4 "^Open"!open!^g4 ' +
-      '"^Crash"^c\'4 "^Stacker"^d\'4 "^Ride"^A\'4 "^Ride Bell"^B\'4 x2 "^Tom"e4 "^Tom"A4 "^Snare"c4 "^Buzz"!///!c4 "^Cross"^c4 "^Rim"^b4 "^Ghost  "!(.!!).!c4 "^Flam"{/c}c4  x6 ||\n' +
+      '"^Crash"^c\'4 "^Stacker"^d\'4 "^Ride"^A\'4 "^Ride Bell"^B\'4 x2 "^Tom"e4 "^Tom"A4 "^Snare"c4 "^Buzz"!///!c4 "^Cross"^c4 "^Rim"^e4 "^Ghost  "!(.!!).!c4 "^Flam"{/c}c4  x6 ||\n' +
       'V:Feet stem=down \n' +
       '%%voicemap drum\n' +
       'x52 "^Kick"F4 "^HH foot"^d,4 x4 ||\n' +
