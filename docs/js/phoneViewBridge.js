@@ -1,7 +1,7 @@
 // Phones: the phone editor (js/phone_view.js, the "new view") in place of the classic bar-by-bar editor and sheet.
 //
 // The main app stays the owner of the groove. Every edit in the phone editor is applied to it, so Undo/Redo,
-// My grooves, the Library, Share, Download, Print, Homework, Clear all, the player, metronome, swing, tempo and
+// My grooves, the Library, Share, Download, Print, Practise, Clear all, the player, metronome, swing, tempo and
 // the saved link all keep working as before. Every change made elsewhere (Undo, a groove from the Library or
 // My grooves, Clear all, the grid menu) is loaded back into the phone editor.
 //
@@ -263,7 +263,7 @@ export function setupPhoneView(gw) {
       view = window.benPhoneView(root, host);
     } else {
       if (!loading)
-        loading = import('./phone_view.js?v=1797451180').then(() => {
+        loading = import('./phone_view.js?v=1797451739').then(() => {
           if (active && !view) view = window.benPhoneView(root, host);
           lastSig = noteSig(gw.benGetURL());
         });

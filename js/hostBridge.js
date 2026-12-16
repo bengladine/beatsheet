@@ -12,6 +12,19 @@ function send() {
   for (const origin of HOSTS) window.parent.postMessage(msg, origin);
 }
 
+// Practime counts a choice on its Drumsheet screen here ("for myself" or "for a student"), so it shows in Drumsheet's
+// own visitor count (GoatCounter, index.html) next to the button clicks, and Practime needs no counter of its own.
+// Only short names that start with "practime-"; an event, never a page view. GoatCounter skips frames unless asked.
+function count(name) {
+  if (typeof name !== 'string' || !/^practime-[a-z0-9-]{1,40}$/.test(name)) return;
+  try {
+    if (window.goatcounter && window.goatcounter.count)
+      window.goatcounter.count({ path: name, title: name, event: true, allow_frame: true });
+  } catch (e) {
+    /* not counted */
+  }
+}
+
 if (window.parent !== window) {
   // the editor updates the address (history.replaceState) after every change to the groove
   const replace = history.replaceState.bind(history);
@@ -21,7 +34,9 @@ if (window.parent !== window) {
     return result;
   };
   window.addEventListener('message', (e) => {
-    if (HOSTS.includes(e.origin) && e.data && e.data.type === 'drumsheet-get') send();
+    if (!HOSTS.includes(e.origin) || !e.data) return;
+    if (e.data.type === 'drumsheet-get') send();
+    if (e.data.type === 'drumsheet-count') count(e.data.name);
   });
   window.addEventListener('load', send);
 }

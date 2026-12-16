@@ -114,7 +114,7 @@ function open() {
   // a phone on its side with the phone editor can hide the bottom buttons for room: their last two actions here
   if (document.documentElement.classList.contains('ben-pv-nodock')) {
     panel.append(
-      item('fa-graduation-cap', 'Homework', () => window.myGrooveWriter.sendAsHomework()),
+      item('fa-bullseye', 'Practise', () => window.myGrooveWriter.sendAsHomework()),
       item('fa-eraser', 'Clear all', () => {
         if (window.confirm('Clear every note of this groove? (Undo brings them back.)')) window.myGrooveWriter.clearAllAsk(null);
       })
