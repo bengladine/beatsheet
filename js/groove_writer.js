@@ -4046,7 +4046,7 @@ function GrooveWriter() {
     window.open(PRACTIME + '?ds=' + encodeURIComponent(q) + '#/leraar/drumsheet', '_blank', 'noopener');
     window.benCount && window.benCount(count);
   }
-  // the Homework button next to Share
+  // the Practise button next to Share (practise it yourself or give it as homework, in Practime)
   root.sendAsHomework = function () {
     class_share_bar = null; // always the whole groove
     openInPractime('bottom-homework');
