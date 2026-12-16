@@ -296,9 +296,28 @@ describe('toggleBarRows (one bar)', () => {
     expect(gw.barRowShown(0, 'foot')).toBe(false);
     expect(document.querySelector('#staff-container2 .ben-inst-cnt').textContent).toBe('1');
     expect(document.querySelector('#staff-container1 .ben-inst-cnt')).toBeNull();
-    menu.querySelector('.ben-rows-every').onclick();
+    // Same rows in every bar: on copies bar 2's rows to every bar and keeps them in step
+    const same = menu.querySelector('.ben-rows-every input');
+    same.checked = true;
+    same.onchange();
+    expect(gw.sameRowsEveryBarOn()).toBe(true);
     expect(gw.barRowShown(0, 'foot')).toBe(true);
-    expect(document.getElementById('benRowsMenu')).toBeNull();
+    box('toms').checked = true;
+    box('toms').onchange();
+    expect([gw.barRowShown(0, 'toms'), gw.barRowShown(1, 'toms')]).toEqual([true, true]);
+    // off: every bar gets its own rows back (bar 1 had none, bar 2 had the hi-hat foot)
+    same.checked = false;
+    same.onchange();
+    expect(gw.sameRowsEveryBarOn()).toBe(false);
+    expect([gw.barRowShown(0, 'foot'), gw.barRowShown(1, 'foot')]).toEqual([false, true]);
+    expect([gw.barRowShown(0, 'toms'), gw.barRowShown(1, 'toms')]).toEqual([false, false]);
+  });
+
+  it('a bar added while Same rows in every bar is on gets the same rows', () => {
+    gw.toggleBarRows(0, 'kick2');
+    gw.sameRowsEveryBar(true, 0);
+    gw.addBar('empty');
+    expect(gw.barRowShown(2, 'kick2')).toBe(true);
   });
 
   it('reverses the stickings of one bar, or of every bar', () => {

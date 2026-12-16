@@ -4318,6 +4318,7 @@ function GrooveWriter() {
   root.loadNewGroove = function (encodedURLData) {
     // a new groove: each bar opens the rows it has notes in (applyBarRows); undo/redo keep the rows you opened
     class_rows_open = {};
+    class_rows_same = null;
     set_Default_notes(encodedURLData);
   };
 
@@ -6778,6 +6779,9 @@ function GrooveWriter() {
     foot: { name: 'Hi-hat foot', short: 'HH foot', icon: 'fa-times', hint: 'hi-hat played with the foot' },
   };
   var class_rows_open = {}; // bar index → { toms, cym, stick, kick2, foot } opened in that bar
+  // "Same rows in every bar": while on, opening or closing a row does it in every bar (and new bars
+  // get the same rows); turning it off gives every bar back the rows it had before
+  var class_rows_same = null; // null, or { rows: {kind: open}, saved: copy of class_rows_open }
 
   function barHasRow(m, kind) {
     var npm = class_notes_per_measure;
@@ -6802,6 +6806,7 @@ function GrooveWriter() {
   }
   // a row that holds notes stays open, also after its last note is taken away (until you close it)
   function rowShown(m, kind) {
+    if (!class_rows_open[m] && class_rows_same) class_rows_open[m] = Object.assign({}, class_rows_same.rows);
     var o = (class_rows_open[m] = class_rows_open[m] || {});
     if (!o[kind] && barHasRow(m, kind)) o[kind] = true;
     return !!o[kind];
@@ -6855,7 +6860,8 @@ function GrooveWriter() {
   root.toggleBarRows = function (m, kind) {
     var open = rowShown(m, kind);
     if (open && barHasRow(m, kind)) return false;
-    setRows([m], kind, !open);
+    if (class_rows_same) class_rows_same.rows[kind] = !open;
+    setRows(class_rows_same ? allBars() : [m], kind, !open);
     // the sticking row reserves (or gives back) the room for its letters on the sheet now, not at the first R/L
     if (kind === 'stick') updateSheetMusic();
     if (window.benCount) window.benCount('bar-rows-' + kind);
@@ -6863,6 +6869,25 @@ function GrooveWriter() {
   };
   root.barRowShown = function (m, kind) {
     return rowShown(m, kind);
+  };
+  // on: every bar gets bar m's rows, and keeps them in step; off: every bar gets its own rows back
+  root.sameRowsEveryBar = function (on, m) {
+    if (on && !class_rows_same) {
+      var rows = {};
+      ROW_KINDS.forEach((k) => (rows[k] = rowShown(m || 0, k)));
+      class_rows_same = { rows: rows, saved: JSON.parse(JSON.stringify(class_rows_open)) };
+      ROW_KINDS.forEach((k) => setRows(allBars(), k, rows[k]));
+    } else if (!on && class_rows_same) {
+      class_rows_open = class_rows_same.saved;
+      class_rows_same = null;
+      renderRideRows();
+      fitBarsToScreen();
+    } else return;
+    updateSheetMusic();
+    if (window.benCount) window.benCount('bar-rows-same-' + (on ? 'on' : 'off'));
+  };
+  root.sameRowsEveryBarOn = function () {
+    return !!class_rows_same;
   };
   // one "Instruments" button per bar: a checklist of the rows for that bar
   function instButtonHTML(m) {
@@ -6901,18 +6926,19 @@ function GrooveWriter() {
     var note = document.createElement('div');
     note.className = 'ben-rows-note';
     menu.appendChild(note);
-    var every = document.createElement('button');
-    every.type = 'button';
-    every.className = 'ben-rows-every';
-    every.textContent = 'Same rows in every bar';
-    every.title = 'Open and close the same rows in every bar as in bar ' + (m + 1) + ' (rows with notes stay open)';
-    every.onclick = function () {
-      var open = {};
-      ROW_KINDS.forEach((k) => (open[k] = rowShown(m, k)));
-      ROW_KINDS.forEach((k) => setRows(allBars(), k, open[k]));
-      updateSheetMusic();
-      menu.remove();
+    var every = document.createElement('label');
+    every.className = 'ben-rows-item ben-rows-every';
+    every.title = 'On: every bar shows the rows of this bar, and opening or closing a row does it in every bar. Off: every bar gets its own rows back.';
+    var everyBox = document.createElement('input');
+    everyBox.type = 'checkbox';
+    everyBox.onchange = function () {
+      root.sameRowsEveryBar(everyBox.checked, m);
+      menu.benRedraw();
     };
+    every.appendChild(everyBox);
+    var everyTxt = document.createElement('span');
+    everyTxt.innerHTML = '<b>Same rows in every bar</b><small>untick to give each bar its own rows back</small>';
+    every.appendChild(everyTxt);
     var rev = document.createElement('button');
     rev.type = 'button';
     rev.className = 'ben-rows-reverse';
@@ -6920,10 +6946,12 @@ function GrooveWriter() {
     rev.onclick = function () {
       root.stickingsReverseRL(m);
     };
-    menu.appendChild(rev);
     menu.appendChild(every);
+    menu.appendChild(rev);
     menu.benRedraw = function () {
       rev.style.display = barHasRow(m, 'stick') ? '' : 'none';
+      everyBox.checked = !!class_rows_same;
+      head.textContent = class_rows_same ? 'Rows in every bar' : 'Rows in bar ' + (m + 1);
       list.textContent = '';
       ROW_KINDS.forEach(function (k) {
         var has = barHasRow(m, k);
