@@ -24,8 +24,8 @@
 // GrooveUtils and the drum-notation / MIDI constants come from groove_utils.js.
 // Vendored libraries (Midi, MIDI, Pablo, ShareButton) remain window globals
 // provided by the classic <script> tags loaded before this module.
-import { addInlineMeter, barFraction, chooseBaseMeter } from './meters.js?v=1797449040';
-import { GrooveUtils } from './groove_utils.js?v=1797449040';
+import { addInlineMeter, barFraction, chooseBaseMeter } from './meters.js?v=1797449535';
+import { GrooveUtils } from './groove_utils.js?v=1797449535';
 import {
   constant_ABC_HH_Accent,
   constant_ABC_HH_Close,
@@ -91,10 +91,10 @@ import {
   constant_sticking_left_on_color_rgb,
   constant_sticking_both_on_color_rgb,
   constant_sticking_count_on_color_rgb,
-} from './constants.js?v=1797449040';
-import * as _perm from './permutations.js?v=1797449040';
-import * as _view from './viewHtml.js?v=1797449040';
-import * as _grid from './gridState.js?v=1797449040';
+} from './constants.js?v=1797449535';
+import * as _perm from './permutations.js?v=1797449535';
+import * as _view from './viewHtml.js?v=1797449535';
+import * as _grid from './gridState.js?v=1797449535';
 
 // GrooveWriter class.   The only one in this file.
 
@@ -4001,19 +4001,46 @@ function GrooveWriter() {
   // Drumsheet: the Share window (replaces Groove Scribe's "Share Your Groove" popup).
   // In shared links "|" is written as %7C: chat apps and mail programs cut a link at a "|".
   // Links with a plain "|" (older Drumsheet and Groove Scribe links) open just the same.
+  // class_share_bar: the bar the Share window is sharing on its own (right-click on a bar of the
+  // sheet), or null for the whole groove
+  var class_share_bar = null;
+  function shareURL(dest) {
+    return class_share_bar === null
+      ? get_FullURLForPage(dest)
+      : root.myGrooveUtils.getUrlStringFromGrooveData(barGrooveData(class_share_bar), dest);
+  }
   function shareLink(dest) {
-    return get_FullURLForPage(dest).replace(/\|/g, '%7C');
+    return shareURL(dest).replace(/\|/g, '%7C');
+  }
+  // the groove as it is now, cut down to bar m alone (its meter, grid and notes)
+  function barGrooveData(m) {
+    flushSheetMusic();
+    var gd = root.grooveDataFromClickableUI();
+    var npm = gd.notesPerMeasure;
+    var cut = function (arr) {
+      return arr.slice(m * npm, (m + 1) * npm);
+    };
+    gd.numberOfMeasures = 1;
+    gd.hh_array = cut(gd.hh_array);
+    gd.snare_array = cut(gd.snare_array);
+    gd.kick_array = cut(gd.kick_array);
+    gd.sticking_array = cut(gd.sticking_array);
+    gd.toms_array = gd.toms_array.map(cut);
+    gd.measureMeters = gd.measureMeters ? [gd.measureMeters[m]] : null;
+    gd.beatGrid = gd.beatGrid ? gd.beatGrid.split(',')[m] || null : null;
+    return gd;
   }
   var PRACTIME = 'https://practime.app/';
   // Practime (screens/write.js) picks the groove up from ?ds= and shows it in its Drumsheet screen
   function openInPractime(count) {
-    var full = get_FullURLForPage();
+    var full = shareURL();
     var q = full.slice(full.indexOf('?') + 1);
     window.open(PRACTIME + '?ds=' + encodeURIComponent(q) + '#/leraar/drumsheet', '_blank', 'noopener');
     window.benCount && window.benCount(count);
   }
   // the Homework button next to Share
   root.sendAsHomework = function () {
+    class_share_bar = null; // always the whole groove
     openInPractime('bottom-homework');
   };
   function copyText(text, btn) {
@@ -4042,7 +4069,9 @@ function GrooveWriter() {
       }
     }
   }
-  root.show_FullURLPopup = function () {
+  // bar: a bar index to share that bar on its own; left out (or not a number), the whole groove
+  root.show_FullURLPopup = function (bar) {
+    class_share_bar = typeof bar === 'number' && bar >= 0 && bar < class_number_of_measures ? bar : null;
     var dlg = document.getElementById('benShareDialog');
     if (!dlg) {
       dlg = document.createElement('div');
@@ -4078,6 +4107,7 @@ function GrooveWriter() {
       };
       dlg.querySelector('.ben-share-native').onclick = function () {
         var title = (document.getElementById('tuneTitle') || {}).value || 'Drum groove';
+        if (class_share_bar !== null) title += ' (bar ' + (class_share_bar + 1) + ')';
         navigator.share({ title: title + ' · Drumsheet', url: shareLink() }).catch(function () {});
         window.benCount && window.benCount('share-native');
       };
@@ -4093,6 +4123,15 @@ function GrooveWriter() {
         : shareLink();
       field.rows = embed ? 4 : 3;
     }
+    var one = class_share_bar !== null;
+    dlg.setAttribute('aria-label', one ? 'Share bar ' + (class_share_bar + 1) : 'Share this groove');
+    dlg.querySelector('.ben-dlg-title').textContent = one ? 'Share bar ' + (class_share_bar + 1) : 'Share this groove';
+    dlg.querySelector('.ben-dlg-sub').textContent = one
+      ? 'The link holds just this bar: whoever opens it sees and hears only bar ' + (class_share_bar + 1) + '. Nothing is uploaded.'
+      : 'The link holds the whole groove: whoever opens it sees and hears it. Nothing is uploaded.';
+    dlg.querySelector('.ben-share-practime small').textContent = one
+      ? 'Opens Practime with just this bar, ready for a student\'s homework'
+      : 'Opens Practime with this groove, ready for a student\'s homework';
     dlg.querySelector('.ben-share-embed input').checked = false;
     fill();
     // the phone's own share menu (WhatsApp, Messages, mail…) where there is one
@@ -6277,7 +6316,7 @@ function GrooveWriter() {
   function wireSheetLayer(layer) {
     {
       layer.className = 'ben-sheet-layer';
-      layer.title = 'Click a bar to play from there. Shift+click to loop up to a bar. Drag a bar to move it.';
+      layer.title = 'Click a bar to play from there. Shift+click to loop up to a bar. Drag a bar to move it. Right-click a bar to share just that bar.';
       // once a bar is being moved, a touch drag moves it instead of scrolling the page
       layer.addEventListener(
         'touchmove',
@@ -6292,7 +6331,15 @@ function GrooveWriter() {
         layer._lastPointer = e.pointerType;
       }, true);
       layer.addEventListener('contextmenu', function (e) {
-        if (layer._lastPointer === 'touch' || class_sheet_drag) e.preventDefault();
+        if (layer._lastPointer === 'touch' || class_sheet_drag) {
+          e.preventDefault();
+          return;
+        }
+        // right-click on a bar: a menu to share that bar on its own
+        var p = layerPoint(e);
+        if (p.bar < 0) return;
+        e.preventDefault();
+        sheetBarMenu(e, p.bar, layer.ownerDocument);
       });
       layer.addEventListener('pointermove', sheetPointerMove);
       layer.addEventListener('pointerup', sheetPointerUp);
@@ -6308,6 +6355,58 @@ function GrooveWriter() {
       });
     }
   }
+
+  // right-click menu on a bar of the sheet (also in the sheet's own window, which has none of
+  // this page's stylesheets: the menu carries its own look there)
+  function sheetBarMenu(event, m, doc) {
+    doc = doc || document;
+    var old = doc.getElementById('benSheetBarMenu');
+    if (old) old.remove();
+    var menu = doc.createElement('div');
+    menu.id = 'benSheetBarMenu';
+    menu.className = 'ben-add-bar-menu';
+    var own = doc !== document;
+    if (own)
+      menu.style.cssText =
+        'position:fixed;z-index:1000;display:flex;flex-direction:column;gap:4px;background:#fff;border:1px solid #cbd5e1;' +
+        'border-radius:10px;padding:6px;box-shadow:0 10px 30px rgba(15,23,42,.18);font-family:inherit';
+    var close = function () {
+      menu.remove();
+      doc.removeEventListener('pointerdown', outside, true);
+      doc.removeEventListener('keydown', esc, true);
+    };
+    var outside = function (e) {
+      if (!menu.contains(e.target)) close();
+    };
+    var esc = function (e) {
+      if (e.key === 'Escape') close();
+    };
+    var b = doc.createElement('button');
+    b.type = 'button';
+    b.innerHTML = '<i class="fa fa-share-alt"></i> Share bar ' + (m + 1) + '\u2026';
+    if (own) {
+      b.textContent = 'Share bar ' + (m + 1) + '\u2026';
+      b.style.cssText = 'font:inherit;font-size:14px;text-align:left;padding:6px 10px;border:none;background:transparent;border-radius:8px;cursor:pointer';
+    }
+    b.onclick = function () {
+      close();
+      // from the sheet's own window: the Share window opens in the page
+      if (own) window.focus();
+      root.show_FullURLPopup(m);
+      window.benCount && window.benCount('share-bar');
+    };
+    menu.appendChild(b);
+    doc.body.appendChild(menu);
+    var vw = doc.defaultView.innerWidth;
+    var vh = doc.defaultView.innerHeight;
+    menu.style.left = Math.max(8, Math.min(vw - menu.offsetWidth - 8, event.clientX)) + 'px';
+    menu.style.top = Math.max(8, Math.min(vh - menu.offsetHeight - 8, event.clientY)) + 'px';
+    setTimeout(function () {
+      doc.addEventListener('pointerdown', outside, true);
+      doc.addEventListener('keydown', esc, true);
+    }, 0);
+  }
+  root.sheetBarMenu = sheetBarMenu; // tests
 
   // loop, its edges, the play-from cursor and the marks of a bar being moved
   function fillSheetLayer(layer, rects) {
@@ -6658,17 +6757,17 @@ function GrooveWriter() {
 
   // ---------------------------------------------------------------------
   // Ben: toms, cymbals, stickings, the left kick and the hi-hat foot per bar. A bar shows these
-  // rows when you open them for that bar (the buttons in its toolbar; right-click or hold one for
-  // every bar) and always when they hold notes, so a note is never hidden. Links carry these
+  // rows when you open them for that bar (its Instruments button; "Same rows in every bar" copies
+  // them to every bar) and always when they hold notes, so a note is never hidden. Links carry these
   // notes whenever the groove has them: what is open only changes what the editor shows.
   // ---------------------------------------------------------------------
   var ROW_KINDS = ['toms', 'cym', 'stick', 'kick2', 'foot'];
   var ROW_INFO = {
-    toms: { name: 'Toms', short: 'Toms', icon: 'fa-circle-o' },
-    cym: { name: 'Cymbals (crash and ride)', short: 'Cymbals', icon: 'fa-dot-circle-o' },
-    stick: { name: 'Stickings', short: 'Stickings', icon: 'fa-hand-paper-o' },
-    kick2: { name: 'Left kick (second bass drum, mi on the sheet)', short: 'Kick L', icon: 'fa-circle' },
-    foot: { name: 'Hi-hat foot', short: 'HH foot', icon: 'fa-times' },
+    toms: { name: 'Toms', short: 'Toms', icon: 'fa-circle-o', hint: 'tom 1 to 4' },
+    cym: { name: 'Cymbals (crash and ride)', short: 'Cymbals', icon: 'fa-dot-circle-o', hint: 'crash and ride rows' },
+    stick: { name: 'Stickings', short: 'Stickings', icon: 'fa-hand-paper-o', hint: 'R / L under the notes' },
+    kick2: { name: 'Left kick (second bass drum, mi on the sheet)', short: 'Kick L', icon: 'fa-circle', hint: 'second bass drum, left foot' },
+    foot: { name: 'Hi-hat foot', short: 'HH foot', icon: 'fa-times', hint: 'hi-hat played with the foot' },
   };
   var class_rows_open = {}; // bar index → { toms, cym, stick, kick2, foot } opened in that bar
 
@@ -6714,16 +6813,12 @@ function GrooveWriter() {
       c.querySelectorAll('.stickings-container, .stickings-label').forEach((el) => (el.style.display = stick ? 'block' : 'none'));
       c.querySelectorAll('.ben-kick2-container, .ben-kick2-label').forEach((el) => (el.style.display = kick2 ? '' : 'none'));
       c.querySelectorAll('.ben-foot-container, .ben-foot-label').forEach((el) => (el.style.display = foot ? '' : 'none'));
-      var bar = c.querySelector('.ben-bar-controls');
-      if (bar)
-        bar.querySelectorAll('.ben-row-btn').forEach(function (b) {
-          var k = b.getAttribute('data-kind');
-          var has = barHasRow(m, k);
-          b.classList.toggle('on', rowShown(m, k));
-          b.classList.toggle('has', has);
-          b.setAttribute('aria-pressed', String(rowShown(m, k)));
-        });
+      var btn = c.querySelector('.ben-inst-btn');
+      var html = instButtonHTML(m);
+      if (btn && btn.outerHTML !== html) btn.outerHTML = html;
     }
+    var menu = document.getElementById('benRowsMenu');
+    if (menu && menu.benRedraw) menu.benRedraw();
   }
   function setRows(bars, kind, open) {
     bars.forEach(function (m) {
@@ -6751,86 +6846,109 @@ function GrooveWriter() {
   }
   root.toggleBarRows = function (m, kind) {
     var open = rowShown(m, kind);
-    if (open && barHasRow(m, kind)) {
-      barRowsNote(m, kind);
-      return;
-    }
+    if (open && barHasRow(m, kind)) return false;
     setRows([m], kind, !open);
     // the sticking row reserves (or gives back) the room for its letters on the sheet now, not at the first R/L
     if (kind === 'stick') updateSheetMusic();
     if (window.benCount) window.benCount('bar-rows-' + kind);
+    return true;
   };
   root.barRowShown = function (m, kind) {
     return rowShown(m, kind);
   };
-  function barRowsNote(m, kind) {
-    var c = document.getElementById('staff-container' + (m + 1));
-    var b = c && c.querySelector('.ben-row-btn[data-kind="' + kind + '"]');
-    if (!b) return;
-    var old = document.getElementById('benRowNote');
-    if (old) old.remove();
-    var n = document.createElement('div');
-    n.id = 'benRowNote';
-    n.className = 'ben-add-bar-menu ben-row-note';
-    n.textContent = 'This bar has notes in this row, so it stays open. Clear them to close the row.';
-    var r = b.getBoundingClientRect();
-    n.style.left = Math.max(8, Math.min(window.innerWidth - 260, r.left)) + 'px';
-    n.style.top = r.bottom + 6 + 'px';
-    document.body.appendChild(n);
-    setTimeout(() => n.remove(), 3500);
+  // one "Instruments" button per bar: a checklist of the rows for that bar
+  function instButtonHTML(m) {
+    var n = ROW_KINDS.filter((k) => rowShown(m, k)).length;
+    return (
+      '<button type="button" class="ben-inst-btn' + (n ? ' on' : '') + '" data-bar="' + m + '" aria-haspopup="true" title="Toms, cymbals, stickings, left kick and hi-hat foot in this bar" ' +
+      'onclick="return myGrooveWriter.instrumentsMenu(event,' + m + ')" oncontextmenu="return myGrooveWriter.instrumentsMenu(event,' + m + ')">' +
+      '<i class="fa fa-plus"></i><span class="ben-inst-lbl">Instruments</span>' + (n ? '<span class="ben-inst-cnt">' + n + '</span>' : '') + '<i class="fa fa-caret-down"></i></button>'
+    );
   }
-  root.barRowsMenu = function (event, m, kind) {
-    if (event) event.preventDefault();
+  function barRowButtonsHTML(m) {
+    return instButtonHTML(m);
+  }
+  root.instrumentsMenu = function (event, m) {
+    if (event) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
     var old = document.getElementById('benRowsMenu');
-    if (old) old.remove();
+    if (old) {
+      var same = old.benBar === m;
+      old.remove();
+      if (same) return false;
+    }
     var menu = document.createElement('div');
     menu.id = 'benRowsMenu';
-    menu.className = 'ben-add-bar-menu';
-    var x = event && event.clientX ? event.clientX : 40;
-    var y = event && event.clientY ? event.clientY : 120;
-    menu.style.left = Math.max(8, Math.min(window.innerWidth - 230, x)) + 'px';
-    menu.style.top = y + 'px';
-    var items = [
-      [ROW_INFO[kind].short + ' in every bar', () => setRowsEverywhere(kind, true, true, true)],
-      [ROW_INFO[kind].short + ' closed in every bar', () => setRowsEverywhere(kind, true, false, true)],
-    ];
-    if (kind === 'stick') items.push(['Reverse stickings R/L', () => root.stickingsReverseRL()]);
-    items.push(['Cancel', () => {}]);
-    items.forEach(function (it) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = it[0];
-      b.onclick = function () {
-        menu.remove();
-        it[1]();
-      };
-      menu.appendChild(b);
-    });
+    menu.className = 'ben-add-bar-menu ben-rows-menu';
+    menu.setAttribute('role', 'menu');
+    menu.benBar = m;
+    var head = document.createElement('div');
+    head.className = 'ben-rows-head';
+    head.textContent = 'Rows in bar ' + (m + 1);
+    menu.appendChild(head);
+    var list = document.createElement('div');
+    menu.appendChild(list);
+    var note = document.createElement('div');
+    note.className = 'ben-rows-note';
+    menu.appendChild(note);
+    var every = document.createElement('button');
+    every.type = 'button';
+    every.className = 'ben-rows-every';
+    every.textContent = 'Same rows in every bar';
+    every.title = 'Open and close the same rows in every bar as in bar ' + (m + 1) + ' (rows with notes stay open)';
+    every.onclick = function () {
+      var open = {};
+      ROW_KINDS.forEach((k) => (open[k] = rowShown(m, k)));
+      ROW_KINDS.forEach((k) => setRows(allBars(), k, open[k]));
+      updateSheetMusic();
+      menu.remove();
+    };
+    menu.appendChild(every);
+    menu.benRedraw = function () {
+      list.textContent = '';
+      ROW_KINDS.forEach(function (k) {
+        var has = barHasRow(m, k);
+        var l = document.createElement('label');
+        l.className = 'ben-rows-item' + (has ? ' has' : '');
+        var cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = rowShown(m, k);
+        cb.setAttribute('data-kind', k);
+        cb.onchange = function () {
+          var ok = root.toggleBarRows(m, k);
+          note.textContent = ok === false ? ROW_INFO[k].short + ' has notes in this bar, so the row stays open. Clear them to close it.' : '';
+          menu.benRedraw();
+        };
+        l.appendChild(cb);
+        var t = document.createElement('span');
+        t.innerHTML = '<b></b><small></small>';
+        t.querySelector('b').textContent = ROW_INFO[k].short;
+        t.querySelector('small').textContent = ROW_INFO[k].hint;
+        l.appendChild(t);
+        list.appendChild(l);
+      });
+    };
+    menu.benRedraw();
     document.body.appendChild(menu);
+    var anchor = event && event.currentTarget && event.currentTarget.getBoundingClientRect ? event.currentTarget : document.querySelector('#staff-container' + (m + 1) + ' .ben-inst-btn');
+    var r = anchor ? anchor.getBoundingClientRect() : { left: 40, bottom: 120 };
+    menu.style.top = r.bottom + 6 + 'px';
+    menu.style.left = Math.max(8, Math.min(window.innerWidth - menu.offsetWidth - 8, r.left)) + 'px';
     setTimeout(function () {
-      document.addEventListener('pointerdown', function close(e) {
-        if (menu.contains(e.target)) return;
-        menu.remove();
-        document.removeEventListener('pointerdown', close, true);
-      }, true);
+      document.addEventListener(
+        'pointerdown',
+        function close(e) {
+          if (menu.contains(e.target) || (e.target.closest && e.target.closest('.ben-inst-btn'))) return;
+          menu.remove();
+          document.removeEventListener('pointerdown', close, true);
+        },
+        true
+      );
     }, 0);
     return false;
   };
-  function barRowButtonsHTML(m) {
-    return (
-      '<span class="ben-rows">' +
-      ROW_KINDS.map(function (k) {
-        var shown = rowShown(m, k);
-        return (
-          '<button type="button" class="ben-row-btn' + (shown ? ' on' : '') + (barHasRow(m, k) ? ' has' : '') + '" data-kind="' + k + '" aria-pressed="' + shown +
-          '" title="' + ROW_INFO[k].name + ' in this bar (right-click or hold: every bar)" onclick="myGrooveWriter.toggleBarRows(' + m + ",'" + k +
-          '\')" oncontextmenu="return myGrooveWriter.barRowsMenu(event,' + m + ",'" + k + '\')"><i class="fa ' + ROW_INFO[k].icon + '"></i><span>' +
-          ROW_INFO[k].short + '</span></button>'
-        );
-      }).join('') +
-      '</span>'
-    );
-  }
 
   function setRideSlot(id, mode) {
     set_hh_state(id, mode, mode != 'off');
@@ -7063,7 +7181,7 @@ function GrooveWriter() {
         '#o .ph{left:0;top:0;width:2px;border-radius:1px;background:rgba(50,126,173,.85);box-shadow:0 0 0 2px rgba(50,126,173,.18);will-change:transform}' +
         '@media (max-width:900px){#hint{display:none}}' +
         '</style><style id="layercss"></style></head><body>' +
-        '<div id="bar"><b id="t">Drumsheet</b><span id="hint">Click a bar to play from there · Shift+click = loop · Drag a bar to move it · Space = play/stop</span>' +
+        '<div id="bar"><b id="t">Drumsheet</b><span id="hint">Click a bar to play from there · Shift+click = loop · Drag a bar to move it · Right-click = share the bar · Space = play/stop</span>' +
         '<select id="bpl" title="Bars per line" aria-label="Bars per line"></select>' +
         '<button id="follow" type="button"></button>' +
         '<button id="loop" type="button">Loop</button><button id="play" type="button">▶ Play</button>' +
@@ -7628,7 +7746,7 @@ function GrooveWriter() {
   var MY_KEY = 'benMyGrooves';
   var acct = null; // the account module, loaded only when needed
   function loadAccount() {
-    if (!acct) acct = import('./account.js?v=1797449040');
+    if (!acct) acct = import('./account.js?v=1797449535');
     return acct;
   }
   function localLoad() {
@@ -8134,7 +8252,7 @@ function GrooveWriter() {
       var ok = card.querySelector('.ben-wn-ok');
       if (ok) ok.onclick = close;
     }
-    import('./updates.js?v=1797449040')
+    import('./updates.js?v=1797449535')
       .then(function (m) {
         root.showWhatsNew = function () {
           show(m.UPDATES, true);
