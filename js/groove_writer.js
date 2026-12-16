@@ -3988,8 +3988,8 @@ function GrooveWriter() {
         '<div class="ben-share-row"><textarea class="ben-share-url" rows="1" readonly aria-label="Link to this groove"></textarea>' +
         '<button type="button" class="ben-share-copy"><i class="fa fa-copy"></i> Copy</button></div>' +
         '<label class="ben-share-embed"><input type="checkbox"> Embed code for a website</label>' +
-        '<button type="button" class="ben-share-practime"><span aria-hidden="true">&#127891;</span> <span><b>Give as homework in Practime</b>' +
-        '<small>Opens Practime with this groove, ready for a student\'s homework</small></span></button>' +
+        '<button type="button" class="ben-share-practime"><span aria-hidden="true">&#127891;</span> <span><b>Practise it or give it as homework in Practime</b>' +
+        '<small>Opens Practime with this groove: add it to your own exercises or to a student\'s homework</small></span></button>' +
         '<div class="ben-dlg-buttons"><button type="button" class="ben-dlg-cancel">Close</button></div></div>';
       document.body.appendChild(dlg);
       dlg.addEventListener('click', function (e) {
