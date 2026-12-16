@@ -3,6 +3,15 @@
 // a returning visitor gets every entry newer than the last one they saw, by date.
 export const UPDATES = [
   {
+    id: 8,
+    date: '16 Dec 2026',
+    items: [
+      '<b>Left kick:</b> a second bass drum row for the left foot (written on mi, under the kick on fa).',
+      '<b>Hi-hat foot has its own row:</b> a kick and a hi-hat foot on the same beat no longer share one cell.',
+      '<b>One Instruments button per bar:</b> tick Toms, Cymbals, Stickings, Kick L or HH foot for that bar, or tick "Same rows in every bar" (untick it to give each bar its own rows back).',
+    ],
+  },
+  {
     id: 7,
     date: '30 Nov 2026',
     items: [

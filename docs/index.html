@@ -110,10 +110,10 @@
 
 
 		<link rel="stylesheet" type="text/css" href="font-awesome/4.7.0/css/font-awesome.min.css">
-	    <link rel="stylesheet" type="text/css" href="css/groove_writer_orange.css?v=1797449442">
-		<link rel="stylesheet" type="text/css" href="css/groove_display_orange.css?v=1797449442">
-		<link rel="stylesheet" type="text/css" href="css/groove_ben_modern.css?v=1797449442">
-		<link rel="stylesheet" type="text/css" href="css/phone_view.css?v=1797449442">
+	    <link rel="stylesheet" type="text/css" href="css/groove_writer_orange.css?v=1797451180">
+		<link rel="stylesheet" type="text/css" href="css/groove_display_orange.css?v=1797451180">
+		<link rel="stylesheet" type="text/css" href="css/groove_ben_modern.css?v=1797451180">
+		<link rel="stylesheet" type="text/css" href="css/phone_view.css?v=1797451180">
 
 		<!--   Other peoples JS libraries    -->
 		<!-- <script src="./MIDI.js/js/MIDI/MIDI.JS.min.js" type="text/javascript"></script> -->
@@ -416,6 +416,10 @@
 			</ul>
 		</div>
 		<div class="noteContextMenu">
+			<ul id="kick2ContextMenu" class="list">
+				<li onclick='myGrooveWriter.notePopupClick("kick2", "off");'>Off</li>
+				<li onclick='myGrooveWriter.notePopupClick("kick2", "normal");'>Left kick</li>
+			</ul>
 			<ul id="kickContextMenu" class="list">
 				<li onclick='myGrooveWriter.notePopupClick("kick", "off");'>Off</li>
 				<li onclick='myGrooveWriter.notePopupClick("kick", "normal");'>Kick Normal</li>
@@ -430,6 +434,8 @@
 				<li onclick='myGrooveWriter.noteLabelPopupClick("stickings", "all_right");'>all <b>R</b>s</li>
 				<li onclick='myGrooveWriter.noteLabelPopupClick("stickings", "all_left");'>all <b>L</b>s</li>
 				<li onclick='myGrooveWriter.noteLabelPopupClick("stickings", "all_count");'><b>C</b>ounts</li>
+				<li onclick='myGrooveWriter.noteLabelPopupClick("stickings", "reverse");'><b>Reverse</b> R/L in this bar</li>
+				<li onclick='myGrooveWriter.noteLabelPopupClick("stickings", "reverse_all");'><b>Reverse</b> R/L in every bar</li>
 				<li onclick='myGrooveWriter.noteLabelPopupClick("stickings", "cancel");'>cancel</li>
 			</ul>
 		</div>
@@ -503,6 +509,17 @@
 			</ul>
 		</div>
 		<div class="noteContextMenu">
+			<ul id="kick2LabelContextMenu" class="list">
+				<li onclick='myGrooveWriter.noteLabelPopupClick("kick2", "all_off");'>all Left kicks <b>Off</b></li>
+				<li onclick='myGrooveWriter.noteLabelPopupClick("kick2", "all_on");'>all Left kicks <b>On</b></li>
+				<li onclick='myGrooveWriter.noteLabelPopupClick("kick2", "cancel");'>cancel</li>
+			</ul>
+			<ul id="hhfootLabelContextMenu" class="list">
+				<li onclick='myGrooveWriter.noteLabelPopupClick("hhfoot", "all_off");'>all HH foot <b>Off</b></li>
+				<li onclick='myGrooveWriter.noteLabelPopupClick("hhfoot", "hh_foot_nums_on");'>HH foot on the <b>numbers</b></li>
+				<li onclick='myGrooveWriter.noteLabelPopupClick("hhfoot", "hh_foot_ands_on");'>HH foot on the <b>&amp;s</b></li>
+				<li onclick='myGrooveWriter.noteLabelPopupClick("hhfoot", "cancel");'>cancel</li>
+			</ul>
 			<ul id="kickLabelContextMenu" class="list">
 				<li onclick='myGrooveWriter.noteLabelPopupClick("kick", "all_off");'>all Kicks <b>Off</b></li>
 				<li onclick='myGrooveWriter.noteLabelPopupClick("kick", "all_on");'>all Kicks <b>On</b></li>
@@ -617,7 +634,7 @@
 
 
 		<!-- App entry point: ES module that boots the app and runs page-load init. -->
-		<script type="module" src="js/main.js?v=1797449442"></script>
+		<script type="module" src="js/main.js?v=1797451180"></script>
 
 
 	</div>

@@ -10,7 +10,7 @@
 // passed in. The write side (set_*_state, which also plays sounds and refreshes)
 // stays in GrooveWriter.
 
-import { getNoteScaler } from './musicMath.js?v=1797449442';
+import { getNoteScaler } from './musicMath.js?v=1797451180';
 import {
   constant_ABC_HH_Accent,
   constant_ABC_HH_Close,
@@ -25,6 +25,7 @@ import {
   constant_ABC_HH_Stacker,
   constant_ABC_HH_Crash2,
   constant_ABC_KI_Normal,
+  constant_ABC_KI_Left,
   constant_ABC_KI_SandK,
   constant_ABC_KI_Splash,
   constant_ABC_SN_Accent,
@@ -50,7 +51,7 @@ import {
   constant_sticking_count_on_color_rgb,
   constant_sticking_left_on_color_rgb,
   constant_sticking_right_on_color_rgb,
-} from './constants.js?v=1797449442';
+} from './constants.js?v=1797451180';
 
 export function is_snare_on(id) {
   var state = get_snare_state(id, 'ABC');
@@ -194,6 +195,14 @@ export function get_kick_state(id, returnType) {
   if (returnType == 'ABC')
     return false; // off (rest)
   else if (returnType == 'URL') return '-'; // off (rest)
+}
+
+// Drumsheet: the left kick (second bass drum). A bar built without that row reads as no note.
+export function get_kick2_state(id, returnType) {
+  var el = document.getElementById('kick2_circle' + id);
+  var on = !!el && el.style.backgroundColor == constant_note_on_color_rgb;
+  if (returnType == 'URL') return on ? 'o' : '-';
+  return on ? constant_ABC_KI_Left : false;
 }
 
 export function is_hh_on(id) {
@@ -363,6 +372,10 @@ export function get32NoteArrayFromClickableUI(
     Snare_Array[array_index] = get_snare_state(i + startIndexForClickableUI, 'ABC');
 
     Kick_Array[array_index] = get_kick_state(i + startIndexForClickableUI, 'ABC');
+
+    // Drumsheet: a fifth array after the toms takes the left kick
+    if (Toms_Array[4])
+      Toms_Array[4][array_index] = get_kick2_state(i + startIndexForClickableUI, 'ABC');
   }
 
   var num_notes = Snare_Array.length;
@@ -388,7 +401,8 @@ export function muteArrayFromClickableUI(
     fill_array_with_value_false(Kick_Array, Kick_Array.length);
 
   for (var i = 0; i < Toms_Array.length; i++) {
-    if (isInstrumentMuted('tom' + (i + 1), measureIndex + 1))
+    // the fifth array is the left kick: the kick's mute button silences both feet
+    if (isInstrumentMuted(i === 4 ? 'kick' : 'tom' + (i + 1), measureIndex + 1))
       fill_array_with_value_false(Toms_Array[i], Toms_Array[i].length);
   }
 }

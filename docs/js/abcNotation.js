@@ -7,17 +7,18 @@ import {
   constant_NUMBER_OF_TOMS,
   constant_ABC_STICK_OFF,
   constant_ABC_STICK_SPACER,
-} from './constants.js?v=1797449442';
-import { meterFor, usedSlots, addInlineMeter } from './meters.js?v=1797449442';
+} from './constants.js?v=1797451180';
+import { meterFor, usedSlots, addInlineMeter } from './meters.js?v=1797451180';
 import {
   isTripletDivisionFromNotesPerMeasure,
   notesPerMeasureInFullSizeArray,
   scaleNoteArrayToFullSize,
-} from './musicMath.js?v=1797449442';
+} from './musicMath.js?v=1797451180';
 import {
   create_note_mapping_array_for_highlighting,
   convert_sticking_counts_to_actual_counts,
-} from './noteArrays.js?v=1797449442';
+  mergeLeftKickIntoKick,
+} from './noteArrays.js?v=1797451180';
 
 function moveAccentsOrOtherModifiersOutsideOfGroup(abcNoteStrings, modifier_to_look_for) {
   var found_modifier = false;
@@ -755,6 +756,12 @@ export function create_ABC_from_snare_HH_kick_arrays(
   timeSigTop,
   timeSigBottom
 ) {
+  // Drumsheet: a fifth array after the four toms is the left kick (K2); it is drawn in the kick's chord
+  if (toms_array && toms_array.length > constant_NUMBER_OF_TOMS) {
+    kick_array = mergeLeftKickIntoKick(kick_array, toms_array[constant_NUMBER_OF_TOMS]);
+    toms_array = toms_array.slice(0, constant_NUMBER_OF_TOMS);
+  }
+
   // convert sticking count symbol to the actual count
   // do this right before ABC output so it can't every get encoded into something that gets saved.
   convert_sticking_counts_to_actual_counts(
@@ -768,7 +775,8 @@ export function create_ABC_from_snare_HH_kick_arrays(
   // room for the R/L text and does not jump when the first sticking is set or the last one cleared
   if (sticking_array && sticking_array.some((v) => v)) {
     for (var m = 0; m < sticking_array.length; m += notes_per_measure) {
-      if (sticking_array[m] === constant_ABC_STICK_OFF) sticking_array[m] = constant_ABC_STICK_SPACER;
+      if (sticking_array[m] === constant_ABC_STICK_OFF)
+        sticking_array[m] = constant_ABC_STICK_SPACER;
     }
   }
 
@@ -818,7 +826,7 @@ export function create_ABC_from_snare_HH_kick_arrays(
  * Build the complete ABC-notation source for a groove.
  *
  * @param {Object} gu  The owning GrooveUtils instance (for note/tab helpers).
- * @param {import('./grooveData.js?v=1797449442').GrooveData} myGrooveData  The groove to render.
+ * @param {import('./grooveData.js?v=1797451180').GrooveData} myGrooveData  The groove to render.
  * @param {number} renderWidth  Target render width in pixels.
  * @returns {string}
  */
@@ -862,6 +870,17 @@ export function createABCFromGrooveData(gu, myGrooveData, renderWidth) {
       myGrooveData.noteValue
     );
   }
+  // Drumsheet: the left kick rides along after the toms (create_ABC_from_snare_HH_kick_arrays draws it with the kick)
+  if (myGrooveData.kick2_array && myGrooveData.kick2_array.some((n) => n))
+    FullNoteTomsArray.push(
+      scaleNoteArrayToFullSize(
+        myGrooveData.kick2_array,
+        myGrooveData.numberOfMeasures,
+        myGrooveData.notesPerMeasure,
+        myGrooveData.numBeats,
+        myGrooveData.noteValue
+      )
+    );
 
   var is_triplet_division = isTripletDivisionFromNotesPerMeasure(
     myGrooveData.notesPerMeasure,

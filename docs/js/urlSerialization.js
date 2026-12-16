@@ -4,10 +4,10 @@
 // getGrooveDataFromUrlString / getUrlStringFromGrooveData methods here, passing
 // its instance flags through the parse function's `config` argument.
 
-import { createGrooveData } from './grooveData.js?v=1797449442';
-import { parseMeters, metersToString } from './meters.js?v=1797449442';
-import { constant_DEFAULT_TEMPO, constant_MAX_MEASURES } from './constants.js?v=1797449442';
-import { parseTimeSigString, calc_notes_per_measure } from './musicMath.js?v=1797449442';
+import { createGrooveData } from './grooveData.js?v=1797451180';
+import { parseMeters, metersToString } from './meters.js?v=1797451180';
+import { constant_DEFAULT_TEMPO, constant_MAX_MEASURES } from './constants.js?v=1797451180';
+import { parseTimeSigString, calc_notes_per_measure } from './musicMath.js?v=1797451180';
 import {
   noteArraysFromURLData,
   tabLineFromAbcNoteArray,
@@ -16,7 +16,7 @@ import {
   GetDefaultSnareGroove,
   GetDefaultKickGroove,
   GetDefaultTomGroove,
-} from './noteArrays.js?v=1797449442';
+} from './noteArrays.js?v=1797451180';
 
 export function getQueryVariableFromString(variable, def_value, my_string) {
   // Tolerate query strings with or without a leading '?'. window.location.search
@@ -41,7 +41,7 @@ export function getQueryVariableFromString(variable, def_value, my_string) {
  * @param {string} encodedURLData  The URL / query string to parse.
  * @param {{debugMode?: (boolean|number), grooveDBAuthoring?: boolean, viewMode?: boolean}} [config]
  *   Instance flags to seed the new GrooveData with (passed by GrooveUtils).
- * @returns {import('./grooveData.js?v=1797449442').GrooveData}
+ * @returns {import('./grooveData.js?v=1797451180').GrooveData}
  */
 export function getGrooveDataFromUrlString(encodedURLData, config = {}) {
   var Stickings_string;
@@ -186,6 +186,21 @@ export function getGrooveDataFromUrlString(encodedURLData, config = {}) {
     myGrooveData.numberOfMeasures
   );
 
+  // Drumsheet: the left kick (second bass drum). Older links have none: an empty row.
+  var Kick2_string = getQueryVariableFromString('K2', false, encodedURLData);
+  myGrooveData.kick2_array = noteArraysFromURLData(
+    'K2',
+    Kick2_string ||
+      GetDefaultTomGroove(
+        myGrooveData.notesPerMeasure,
+        myGrooveData.numBeats,
+        myGrooveData.noteValue,
+        myGrooveData.numberOfMeasures
+      ),
+    myGrooveData.notesPerMeasure,
+    myGrooveData.numberOfMeasures
+  );
+
   myGrooveData.title = getQueryVariableFromString('title', '', encodedURLData);
   myGrooveData.title = decodeURIComponent(myGrooveData.title);
   myGrooveData.title = myGrooveData.title.replace(/\+/g, ' ');
@@ -219,7 +234,7 @@ export function getGrooveDataFromUrlString(encodedURLData, config = {}) {
 /**
  * Serialize a {@link GrooveData} back into an encoded groove URL string.
  *
- * @param {import('./grooveData.js?v=1797449442').GrooveData} myGrooveData  The groove to serialize.
+ * @param {import('./grooveData.js?v=1797451180').GrooveData} myGrooveData  The groove to serialize.
  * @param {string} [url_destination]  Optional base URL to prepend.
  * @returns {string}
  */
@@ -315,6 +330,22 @@ export function getUrlStringFromGrooveData(myGrooveData, url_destination) {
     );
 
   fullURL += HH + Snare + Kick;
+
+  // Drumsheet: the left kick only when it has notes, so links without it stay as they were
+  if (
+    myGrooveData.kick2_array &&
+    myGrooveData.kick2_array.some((n) => n !== false && n !== undefined)
+  )
+    fullURL +=
+      '&K2=|' +
+      tabLineFromAbcNoteArray(
+        'K2',
+        myGrooveData.kick2_array,
+        true,
+        true,
+        total_notes,
+        myGrooveData.notesPerMeasure
+      );
 
   // only add if we need them.  // they are long and ugly. :)
   if (myGrooveData.showToms) {

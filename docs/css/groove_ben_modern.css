@@ -1816,23 +1816,8 @@ html.ben-dark #benShareDialog .ben-share-url { background: #0f172a; }
 @media (max-width: 720px) { #benSheetFollow { height: 28px; } }
 html.ben-popped #benSheetFollow { display: none; }
 
-/* ---- toms / cymbals / stickings per bar (buttons in the bar toolbar) ---- */
-.ben-rows { display: inline-flex; gap: 4px; margin: 0 6px; flex-wrap: nowrap; }
-.ben-row-btn {
-  display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 999px;
-  border: 1px solid var(--ben-line, #444); background: transparent; color: var(--ben-muted, #999);
-  font: inherit; font-size: 12px; cursor: pointer; line-height: 1.4;
-}
-.ben-row-btn:hover { color: var(--ben-ink, #fff); border-color: var(--ben-brand, #8b5cf6); }
-.ben-row-btn.on { background: color-mix(in srgb, var(--ben-brand, #8b5cf6) 22%, transparent); color: var(--ben-ink, #fff); border-color: var(--ben-brand, #8b5cf6); }
-.ben-row-btn.has::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--ben-brand, #8b5cf6); }
-.ben-row-note { max-width: 250px; padding: 8px 10px; font-size: 13px; line-height: 1.35; }
 #clearAllNotesButton.ben-confirm { color: #ef4444; }
 #clearAllNotesButton.ben-confirm .bottomButtonLabel { color: #ef4444; font-weight: 700; }
-@media (max-width: 720px) {
-  .ben-row-btn { padding: 6px 9px; }
-  .ben-row-btn span { display: none; }
-}
 @media (max-width: 720px) {
   .staff-container .sticking { overflow: hidden; }
 }
@@ -2035,10 +2020,8 @@ html.ben-dark #bottomButtonRow #clearAllNotesButton { color: #f87171; }
   html.ben-dark .ben-bar-controls .ben-tools button.ben-tool-del { color: #f87171; }
 }
 @media (max-width: 720px) {
-  /* Toms / Cymbals / Stickings: on a line of their own, with their names */
-  .ben-bar-controls .ben-rows { order: 5; width: 100%; margin: 0; gap: 6px; }
-  .ben-bar-controls .ben-rows .ben-row-btn { flex: 1 1 0; justify-content: center; padding: 6px 4px; }
-  .ben-bar-controls .ben-rows .ben-row-btn span { display: inline; }
+  /* the Instruments button: on a line of its own */
+  .ben-bar-controls .ben-inst-btn { order: 5; width: 100%; margin: 0; justify-content: center; padding: 7px 10px; font-size: 13px; }
   .ben-bar-controls .ben-tools { order: 6; }
 }
 .ben-hold-tip {
@@ -2094,3 +2077,57 @@ html.ben-dark #bottomButtonRow #clearAllNotesButton { color: #f87171; }
 #benInstallHelp .ben-ih-note { color: var(--ben-muted); font-size: 13px; }
 #benInstallHelp .ben-ih-ok { float: right; min-width: 80px; min-height: 36px; font: inherit; font-weight: 600; border: none;
   border-radius: 9px; cursor: pointer; background: var(--ben-brand, var(--ben-accent)); color: var(--ben-brand-ink, #fff); }
+
+/* =====================================================================
+   Drumsheet: left kick and hi-hat foot rows
+   ===================================================================== */
+/* the hi-hat foot has a row of its own now: the kick row is as tall as the snare row, like the two new rows */
+.staff-container .kick-container { height: 28px; }
+.staff-container .ben-foot .kick_splash {
+  top: 0; left: 2px; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center;
+  font-size: 20px; line-height: 1;
+}
+/* an empty hi-hat foot cell: a grey cross, like an empty hi-hat cell */
+.staff-container .ben-foot .kick_splash:not([style*="color: rgb(0, 0, 0)"]) { color: #cccccc !important; }
+html.ben-dark .staff-container .ben-foot .kick_splash:not([style*="color: rgb(0, 0, 0)"]) { color: #334155 !important; }
+.ben-kick2-label, .ben-foot-label { white-space: nowrap; }
+html.ben-pads .staff-container .ben-foot .kick_splash.note_part {
+  left: 2px !important; top: 0 !important; border-radius: 7px; background: var(--pad-off); font-size: 13px !important;
+  color: transparent !important; transition: background-color 0.15s ease;
+}
+html.ben-pads .staff-container .ben-foot .kick_splash.note_part[style*="color: rgb(0, 0, 0)"] { background: var(--pad-hh); color: #fff !important; }
+html.ben-pads .staff-container .ben-foot:hover .kick_splash.note_part:not([style*="color: rgb(0, 0, 0)"]) { background: var(--pad-off-hover); }
+html.ben-pads .staff-container .line-labels .ben-foot-label::before { background: var(--pad-hh) !important; }
+html.ben-pads .staff-container .line-labels .ben-foot-label { color: var(--pad-hh); }
+/* phones: the hi-hat foot pad sits in the middle of its cell like the other pads */
+@media (max-width: 720px) {
+  html.ben-pads .staff-container .ben-foot .kick_splash.note_part {
+    width: var(--ben-pad-w) !important; left: calc((var(--ben-cell-w, 36px) - var(--ben-pad-w)) / 2) !important;
+  }
+}
+
+/* ---- Instruments per bar: one button in the bar toolbar, with a checklist of the rows ---- */
+.ben-inst-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; margin: 0 6px; border-radius: 999px; white-space: nowrap;
+  border: 1px solid var(--ben-line, #444); background: transparent; color: var(--ben-ink, #111);
+  font: inherit; font-size: 12px; cursor: pointer; line-height: 1.4;
+}
+.ben-inst-btn:hover { border-color: var(--ben-brand, #8b5cf6); }
+.ben-inst-btn .fa-plus { font-size: 11px; }
+.ben-inst-btn .fa-caret-down { color: var(--ben-muted, #6b7280); }
+.ben-inst-btn .ben-inst-cnt { background: var(--ben-brand, #8b5cf6); color: #fff; border-radius: 999px; font-size: 10.5px; font-weight: 600; padding: 0 6px; line-height: 1.5; }
+.ben-rows-menu { min-width: 240px; max-width: min(300px, calc(100vw - 16px)); padding: 8px; }
+.ben-rows-menu .ben-rows-head { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ben-muted, #6b7280); padding: 2px 6px 6px; }
+.ben-rows-menu .ben-rows-item { display: flex; align-items: flex-start; gap: 10px; padding: 7px 6px; border-radius: 8px; cursor: pointer; }
+.ben-rows-menu .ben-rows-item:hover { background: color-mix(in srgb, var(--ben-brand, #8b5cf6) 10%, transparent); }
+.ben-rows-menu .ben-rows-item input { margin-top: 3px; accent-color: var(--ben-brand, #8b5cf6); width: 16px; height: 16px; flex: none; }
+.ben-rows-menu .ben-rows-item span { display: flex; flex-direction: column; line-height: 1.25; }
+.ben-rows-menu .ben-rows-item b { font-weight: 600; font-size: 14px; }
+.ben-rows-menu .ben-rows-item small { font-size: 12px; color: var(--ben-muted, #6b7280); }
+.ben-rows-menu .ben-rows-item.has b::after { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--ben-brand, #8b5cf6); margin-left: 6px; vertical-align: middle; }
+.ben-rows-menu .ben-rows-note:empty { display: none; }
+.ben-rows-menu .ben-rows-note { font-size: 12px; color: var(--ben-muted, #6b7280); padding: 6px 6px 2px; }
+.ben-rows-menu button.ben-rows-reverse { border-top: 1px solid var(--ben-line, #e5e7eb); border-radius: 0 0 8px 8px; margin-top: 4px; color: var(--ben-brand, #8b5cf6); font-size: 13px; }
+html.ben-dark .ben-rows-menu button.ben-rows-reverse { color: var(--ben-brand, #a78bfa); }
+.ben-rows-menu .ben-rows-item.ben-rows-every { border-top: 1px solid var(--ben-line, #e5e7eb); border-radius: 0 0 8px 8px; margin-top: 4px; padding-top: 10px; }
+.ben-rows-menu .ben-rows-every ~ button.ben-rows-reverse { border-top: none; margin-top: 0; }
