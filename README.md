@@ -10,8 +10,8 @@ Like it? [Buy me a coffee ☕](https://ko-fi.com/gladinathor)
 ## What it can do
 
 - Hi-hat, ride (own row), snare, kick and **4 toms** (each with its own sound)
-- **Left kick** (second bass drum, `K2=` in links) and the **hi-hat foot** on rows of their own;
-  the **Instruments** menu switches the extra rows on for every bar
+- **Left kick** (second bass drum, `K2=` in links) and the **hi-hat foot** on rows of their own,
+  opened per bar like the toms, cymbals and stickings
 - **Time signature per bar** (4/4, 7/8, 5/4… mixed in one groove)
 - **Grid per beat**: 1/4, 1/8, 1/16, 1/32, triplets, sextuplets — mixable
 - Bar tools: copy, empty bar, move, duplicate, clear, delete

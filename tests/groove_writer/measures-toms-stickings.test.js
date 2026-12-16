@@ -238,11 +238,10 @@ describe('stickingsShowHide / stickingsShowHideToggle (every bar)', () => {
   });
 });
 
-// Drumsheet: the rows are switched on for the whole editor (the Instruments menu), the same in
-// every bar. A row that holds notes always shows.
-describe('Instruments rows (every bar)', () => {
+// Drumsheet: toms, cymbals, stickings, the left kick and the hi-hat foot open per bar (buttons in
+// each bar's toolbar). A row that holds notes always shows in its bar.
+describe('toggleBarRows (one bar)', () => {
   beforeEach(async () => {
-    localStorage.removeItem('benRows');
     document.body.innerHTML = '';
     gw = await newGrooveWriter();
     buildMeasureFixture(gw, 1);
@@ -251,46 +250,38 @@ describe('Instruments rows (every bar)', () => {
     gw.addBar('empty');
   });
 
-  it('opens a row in every bar, and remembers it in this browser', () => {
-    gw.setInstrumentRow('toms', true);
+  it('opens the rows in that bar only', () => {
+    gw.toggleBarRows(1, 'toms');
     const bar1 = document.getElementById('staff-container1');
     const bar2 = document.getElementById('staff-container2');
-    expect(bar1.querySelector('.toms-container').style.visibility).toBe('visible');
+    expect(bar1.querySelector('.toms-container').style.visibility).not.toBe('visible');
     expect(bar2.querySelector('.toms-container').style.visibility).toBe('visible');
-    expect(JSON.parse(localStorage.getItem('benRows')).toms).toBe(true);
 
-    gw.setInstrumentRow('toms', false);
+    gw.toggleBarRows(1, 'toms');
     expect(bar2.querySelector('.toms-container').style.visibility).toBe('hidden');
   });
 
-  it('the old per-bar button switches the row in every bar', () => {
-    gw.toggleBarRows(1, 'stick');
-    expect(document.querySelector('#staff-container1 .stickings-container').style.display).toBe(
-      'block'
-    );
-    gw.toggleBarRows(1, 'stick');
-    expect(document.querySelector('#staff-container1 .stickings-container').style.display).toBe(
-      'none'
-    );
+  it('the left kick and hi-hat foot rows are closed by default and open per bar', () => {
+    const bar1 = document.getElementById('staff-container1');
+    const bar2 = document.getElementById('staff-container2');
+    expect(bar1.querySelector('.ben-kick2-container').style.display).toBe('none');
+    expect(bar1.querySelector('.ben-foot-container').style.display).toBe('none');
+    gw.toggleBarRows(0, 'kick2');
+    gw.toggleBarRows(1, 'foot');
+    expect(bar1.querySelector('.ben-kick2-container').style.display).toBe('');
+    expect(bar2.querySelector('.ben-kick2-container').style.display).toBe('none');
+    expect(bar1.querySelector('.ben-foot-container').style.display).toBe('none');
+    expect(bar2.querySelector('.ben-foot-container').style.display).toBe('');
   });
 
-  it('the left kick and hi-hat foot rows are closed by default', () => {
-    expect(document.querySelector('.ben-kick2-container').style.display).toBe('none');
-    expect(document.querySelector('.ben-foot-container').style.display).toBe('none');
-    gw.setInstrumentRow('kick2', true);
-    gw.setInstrumentRow('foot', true);
-    expect(document.querySelector('.ben-kick2-container').style.display).toBe('');
-    expect(document.querySelector('.ben-foot-container').style.display).toBe('');
-  });
-
-  it('a row with notes stays open when switched off', () => {
-    gw.setInstrumentRow('kick2', true);
+  it('a row with notes stays open in its bar', () => {
+    gw.toggleBarRows(0, 'kick2');
     gw.noteLeftClick({ target: {}, preventDefault() {}, stopPropagation() {} }, 'kick2', 2);
-    expect(gw.setInstrumentRow('kick2', false)).toBe(false);
-    expect(gw.instrumentRowShown('kick2')).toBe(true);
+    gw.toggleBarRows(0, 'kick2');
+    expect(gw.barRowShown(0, 'kick2')).toBe(true);
     gw.noteLeftClick({ target: {}, preventDefault() {}, stopPropagation() {} }, 'kick2', 2);
-    expect(gw.setInstrumentRow('kick2', false)).toBe(true);
-    expect(gw.instrumentRowShown('kick2')).toBe(false);
+    gw.toggleBarRows(0, 'kick2');
+    expect(gw.barRowShown(0, 'kick2')).toBe(false);
   });
 });
 
@@ -300,7 +291,6 @@ describe('kick and hi-hat foot rows', () => {
   const click = (type, id) =>
     gw.noteLeftClick({ target: {}, preventDefault() {}, stopPropagation() {} }, type, id);
   beforeEach(async () => {
-    localStorage.removeItem('benRows');
     document.body.innerHTML = '';
     gw = await newGrooveWriter();
     buildMeasureFixture(gw, 1);
@@ -321,7 +311,7 @@ describe('kick and hi-hat foot rows', () => {
 
   it('a hi-hat foot note opens its row', () => {
     click('hhfoot', 4);
-    expect(gw.instrumentRowShown('foot')).toBe(true);
+    expect(gw.barRowShown(0, 'foot')).toBe(true);
   });
 
   it('the left kick is its own lane', () => {

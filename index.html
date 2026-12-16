@@ -214,7 +214,6 @@
 				<span id="benUndoRedo">
 					<span class="rightButtons" onclick="myGrooveWriter.undoCommand();" title="Undo (Ctrl+Z)"><i class="fa fa-undo"></i> Undo</span>
 					<span class="rightButtons" onclick="myGrooveWriter.redoCommand();" title="Redo (Ctrl+Y)"><i class="fa fa-repeat"></i> Redo</span>
-					<span class="rightButtons" id="benRowsToggle" title="Instruments: toms, cymbals, stickings, left kick and hi-hat foot rows" onclick="myGrooveWriter.rowsMenu(event)"><i class="fa fa-sliders"></i><span class="ben-rows-lbl"> Instruments</span></span>
 					<span class="rightButtons" id="benLookToggle" title="Look: grid style and colour" onclick="benLookMenu(event)"><i class="fa fa-paint-brush"></i></span>
 					<span class="rightButtons" id="benThemeToggle" title="Dark / light mode" onclick="(function(){var d=document.documentElement.classList.toggle('ben-dark');try{localStorage.setItem('benTheme', d?'dark':'light')}catch(e){};window.benSetColour(window.benColour)})();"><i class="fa fa-moon-o"></i></span>
 				</span>

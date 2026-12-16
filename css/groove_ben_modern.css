@@ -2096,7 +2096,7 @@ html.ben-dark #bottomButtonRow #clearAllNotesButton { color: #f87171; }
   border-radius: 9px; cursor: pointer; background: var(--ben-brand, var(--ben-accent)); color: var(--ben-brand-ink, #fff); }
 
 /* =====================================================================
-   Drumsheet: left kick and hi-hat foot rows, and the Instruments menu
+   Drumsheet: left kick and hi-hat foot rows
    ===================================================================== */
 /* the hi-hat foot has a row of its own now: the kick row is as tall as the snare row, like the two new rows */
 .staff-container .kick-container { height: 28px; }
@@ -2116,21 +2116,12 @@ html.ben-pads .staff-container .ben-foot .kick_splash.note_part[style*="color: r
 html.ben-pads .staff-container .ben-foot:hover .kick_splash.note_part:not([style*="color: rgb(0, 0, 0)"]) { background: var(--pad-off-hover); }
 html.ben-pads .staff-container .line-labels .ben-foot-label::before { background: var(--pad-hh) !important; }
 html.ben-pads .staff-container .line-labels .ben-foot-label { color: var(--pad-hh); }
-
-/* Instruments menu (top bar) */
-#benRowsToggle.on { color: var(--ben-accent); }
-.ben-rows-menu { min-width: 250px; max-width: min(320px, calc(100vw - 16px)); padding: 8px; }
-.ben-rows-menu .ben-rows-head { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ben-muted, #6b7280); padding: 2px 6px 6px; }
-.ben-rows-menu .ben-rows-item { display: flex; align-items: flex-start; gap: 10px; padding: 7px 6px; border-radius: 8px; cursor: pointer; }
-.ben-rows-menu .ben-rows-item:hover { background: color-mix(in srgb, var(--ben-brand, #8b5cf6) 10%, transparent); }
-.ben-rows-menu .ben-rows-item input { margin-top: 3px; accent-color: var(--ben-brand, #8b5cf6); width: 16px; height: 16px; flex: none; }
-.ben-rows-menu .ben-rows-item span { display: flex; flex-direction: column; line-height: 1.25; }
-.ben-rows-menu .ben-rows-item b { font-weight: 600; font-size: 14px; }
-.ben-rows-menu .ben-rows-item small { font-size: 12px; color: var(--ben-muted, #6b7280); }
-.ben-rows-menu .ben-rows-item.has b::after { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--ben-brand, #8b5cf6); margin-left: 6px; vertical-align: middle; }
-.ben-rows-menu .ben-rows-note:empty { display: none; }
-.ben-rows-menu .ben-rows-note { font-size: 12px; color: var(--ben-muted, #6b7280); padding: 6px 6px 2px; max-width: 280px; }
-/* the top bar is full below 1600px: the icon alone there (its tooltip says what it is), like the brush and the moon */
-@media (max-width: 1599px) { #benRowsToggle .ben-rows-lbl { display: none; } }
-/* the phone editor has its own Toms / Cymbals / Sticking buttons */
-html.ben-pv #benRowsToggle { display: none !important; }
+/* phones: the row buttons keep their names on one line, and the hi-hat foot pad sits in the middle of its cell like the other pads */
+.ben-row-btn { white-space: nowrap; }
+@media (max-width: 720px) {
+  .ben-bar-controls .ben-rows { flex-wrap: wrap; }
+  .ben-bar-controls .ben-rows .ben-row-btn { flex: 1 1 calc(33% - 6px); min-width: 0; }
+  html.ben-pads .staff-container .ben-foot .kick_splash.note_part {
+    width: var(--ben-pad-w) !important; left: calc((var(--ben-cell-w, 36px) - var(--ben-pad-w)) / 2) !important;
+  }
+}
