@@ -214,6 +214,7 @@
 				<span id="benUndoRedo">
 					<span class="rightButtons" onclick="myGrooveWriter.undoCommand();" title="Undo (Ctrl+Z)"><i class="fa fa-undo"></i> Undo</span>
 					<span class="rightButtons" onclick="myGrooveWriter.redoCommand();" title="Redo (Ctrl+Y)"><i class="fa fa-repeat"></i> Redo</span>
+					<span class="rightButtons" id="benRowsToggle" title="Instruments: toms, cymbals, stickings, left kick and hi-hat foot rows" onclick="myGrooveWriter.rowsMenu(event)"><i class="fa fa-sliders"></i><span class="ben-rows-lbl"> Instruments</span></span>
 					<span class="rightButtons" id="benLookToggle" title="Look: grid style and colour" onclick="benLookMenu(event)"><i class="fa fa-paint-brush"></i></span>
 					<span class="rightButtons" id="benThemeToggle" title="Dark / light mode" onclick="(function(){var d=document.documentElement.classList.toggle('ben-dark');try{localStorage.setItem('benTheme', d?'dark':'light')}catch(e){};window.benSetColour(window.benColour)})();"><i class="fa fa-moon-o"></i></span>
 				</span>
@@ -416,6 +417,10 @@
 			</ul>
 		</div>
 		<div class="noteContextMenu">
+			<ul id="kick2ContextMenu" class="list">
+				<li onclick='myGrooveWriter.notePopupClick("kick2", "off");'>Off</li>
+				<li onclick='myGrooveWriter.notePopupClick("kick2", "normal");'>Left kick</li>
+			</ul>
 			<ul id="kickContextMenu" class="list">
 				<li onclick='myGrooveWriter.notePopupClick("kick", "off");'>Off</li>
 				<li onclick='myGrooveWriter.notePopupClick("kick", "normal");'>Kick Normal</li>
@@ -503,6 +508,17 @@
 			</ul>
 		</div>
 		<div class="noteContextMenu">
+			<ul id="kick2LabelContextMenu" class="list">
+				<li onclick='myGrooveWriter.noteLabelPopupClick("kick2", "all_off");'>all Left kicks <b>Off</b></li>
+				<li onclick='myGrooveWriter.noteLabelPopupClick("kick2", "all_on");'>all Left kicks <b>On</b></li>
+				<li onclick='myGrooveWriter.noteLabelPopupClick("kick2", "cancel");'>cancel</li>
+			</ul>
+			<ul id="hhfootLabelContextMenu" class="list">
+				<li onclick='myGrooveWriter.noteLabelPopupClick("hhfoot", "all_off");'>all HH foot <b>Off</b></li>
+				<li onclick='myGrooveWriter.noteLabelPopupClick("hhfoot", "hh_foot_nums_on");'>HH foot on the <b>numbers</b></li>
+				<li onclick='myGrooveWriter.noteLabelPopupClick("hhfoot", "hh_foot_ands_on");'>HH foot on the <b>&amp;s</b></li>
+				<li onclick='myGrooveWriter.noteLabelPopupClick("hhfoot", "cancel");'>cancel</li>
+			</ul>
 			<ul id="kickLabelContextMenu" class="list">
 				<li onclick='myGrooveWriter.noteLabelPopupClick("kick", "all_off");'>all Kicks <b>Off</b></li>
 				<li onclick='myGrooveWriter.noteLabelPopupClick("kick", "all_on");'>all Kicks <b>On</b></li>

@@ -62,7 +62,8 @@ const EMPTY_NOTE_ARRAY = [
  * @property {Array<string|boolean>} sticking_array  Sticking lane (R/L annotations); each slot is an ABC token or false.
  * @property {Array<string|boolean>} hh_array      Hi-hat / cymbal lane; each slot is an ABC token or false.
  * @property {Array<string|boolean>} snare_array   Snare lane; each slot is an ABC token or false.
- * @property {Array<string|boolean>} kick_array    Kick lane; each slot is an ABC token or false.
+ * @property {Array<string|boolean>} kick_array    Kick lane (with the hi-hat foot); each slot is an ABC token or false.
+ * @property {Array<string|boolean>} kick2_array   Left kick lane (second bass drum, &K2= in links); each slot is an ABC token or false.
  * @property {Array<Array<string|boolean>>} toms_array  Four tom lanes (T1–T4), index 0-based.
  * @property {boolean} showToms        Whether the tom lanes are displayed.
  * @property {boolean} showStickings   Whether the sticking lane is displayed.
@@ -101,6 +102,7 @@ export function createGrooveData(config = {}) {
     hh_array: EMPTY_NOTE_ARRAY.slice(0), // copy by value
     snare_array: EMPTY_NOTE_ARRAY.slice(0), // copy by value
     kick_array: EMPTY_NOTE_ARRAY.slice(0), // copy by value
+    kick2_array: EMPTY_NOTE_ARRAY.slice(0), // Drumsheet: left kick (second bass drum)
     // toms_array contains 4 toms  T1, T2, T3, T4 index starting at zero
     toms_array: [
       EMPTY_NOTE_ARRAY.slice(0),

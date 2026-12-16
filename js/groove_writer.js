@@ -40,6 +40,7 @@ import {
   constant_ABC_HH_Stacker,
   constant_ABC_HH_Crash2,
   constant_ABC_KI_Normal,
+  constant_ABC_KI_Left,
   constant_ABC_KI_SandK,
   constant_ABC_KI_Splash,
   constant_ABC_SN_Accent,
@@ -72,6 +73,7 @@ import {
   constant_OUR_MIDI_HIHAT_STACKER,
   constant_OUR_MIDI_HIHAT_CRASH2,
   constant_OUR_MIDI_KICK_NORMAL,
+  constant_OUR_MIDI_KICK_LEFT,
   constant_OUR_MIDI_SNARE_ACCENT,
   constant_OUR_MIDI_SNARE_BUZZ,
   constant_OUR_MIDI_SNARE_DRAG,
@@ -239,6 +241,30 @@ function GrooveWriter() {
   function get_kick_state(id, returnType) {
     return _grid.get_kick_state(id, returnType);
   }
+  function get_kick2_state(id, returnType) {
+    return _grid.get_kick2_state(id, returnType);
+  }
+  // Drumsheet: the kick and the hi-hat foot have a row each, but one note between them (o, x or X in links)
+  function kick_foot_parts(id) {
+    var st = get_kick_state(id, 'URL');
+    return { kick: st == 'o' || st == 'X', foot: st == 'x' || st == 'X' };
+  }
+  function set_kick_parts(id, kick, foot, make_sound) {
+    set_kick_state(id, kick && foot ? 'kick_and_splash' : foot ? 'splash' : kick ? 'normal' : 'off', make_sound);
+  }
+  // the kick row's own note on or off; the hi-hat foot stays as it is
+  function set_kick_only_state(id, mode, make_sound) {
+    var on = mode != 'off';
+    set_kick_parts(id, on, kick_foot_parts(id).foot, false);
+    if (on && make_sound) play_single_note_for_note_setting(constant_OUR_MIDI_KICK_NORMAL);
+  }
+  // the hi-hat foot row's own note on or off; the kick stays as it is
+  function set_hhfoot_state(id, mode, make_sound) {
+    var p = kick_foot_parts(id);
+    var on = mode != 'off';
+    set_kick_parts(id, p.kick, on, false);
+    if (on && make_sound) play_single_note_for_note_setting(constant_OUR_MIDI_HIHAT_FOOT);
+  }
   function is_hh_on(id) {
     return _grid.is_hh_on(id);
   }
@@ -357,9 +383,12 @@ function GrooveWriter() {
         if (make_sound) play_single_note_for_note_setting(constant_OUR_MIDI_KICK_NORMAL);
         break;
       case 'splash':
+        // Drumsheet: the hi-hat foot has its own row; the kick's cell shows an empty kick
         document.getElementById('kick_splash' + id).style.color = constant_note_on_color_hex;
+        document.getElementById('kick_circle' + id).style.backgroundColor =
+          constant_note_off_color_hex;
         document.getElementById('kick_circle' + id).style.borderColor =
-          constant_note_hidden_color_rgb;
+          constant_note_border_color_hex;
         if (make_sound) play_single_note_for_note_setting(constant_OUR_MIDI_HIHAT_FOOT);
         break;
       case 'kick_and_splash':
@@ -373,6 +402,16 @@ function GrooveWriter() {
         console.log('bad switch in set_kick_state');
         break;
     }
+  }
+
+  // Drumsheet: the left kick (second bass drum)
+  function set_kick2_state(id, mode, make_sound) {
+    var circle = document.getElementById('kick2_circle' + id);
+    if (!circle) return;
+    var on = mode != 'off';
+    circle.style.backgroundColor = on ? constant_note_on_color_hex : constant_note_off_color_hex;
+    circle.style.borderColor = constant_note_border_color_hex;
+    if (on && make_sound) play_single_note_for_note_setting(constant_OUR_MIDI_KICK_LEFT);
   }
 
   function set_snare_state(id, mode, make_sound) {
@@ -1256,6 +1295,12 @@ function GrooveWriter() {
       case 'kick':
         contextMenu = document.getElementById('kickLabelContextMenu');
         break;
+      case 'kick2':
+        contextMenu = document.getElementById('kick2LabelContextMenu');
+        break;
+      case 'hhfoot':
+        contextMenu = document.getElementById('hhfootLabelContextMenu');
+        break;
       default:
         console.log('bad case in noteLabelClick: ' + instrument);
         break;
@@ -1281,6 +1326,10 @@ function GrooveWriter() {
         return get_snare_state(id, 'ABC') !== false;
       case 'kick':
         return get_kick_state(id, 'ABC') !== false;
+      case 'kick2':
+        return get_kick2_state(id, 'ABC') !== false;
+      case 'hhfoot':
+        return kick_foot_parts(id).foot;
       case 'tom1':
       case 'tom2':
       case 'tom3':
@@ -1318,6 +1367,12 @@ function GrooveWriter() {
       case 'kick':
         setFunction = set_kick_state;
         break;
+      case 'kick2':
+        setFunction = set_kick2_state;
+        break;
+      case 'hhfoot':
+        setFunction = set_hhfoot_state;
+        break;
       default:
         console.log('bad case in noteLabelPopupClick');
         return false;
@@ -1339,7 +1394,7 @@ function GrooveWriter() {
     var startIndex = class_notes_per_measure * (class_measure_for_note_label_click - 1);
     for (var i = startIndex; i - startIndex < class_notes_per_measure; i++) {
       if (action == 'all_off') {
-        setFunction(i, 'off', i == startIndex);
+        (instrument == 'kick' ? set_kick_only_state : setFunction)(i, 'off', i == startIndex);
       } else if (instrument == 'stickings') {
         switch (action) {
           case 'all_right':
@@ -1368,7 +1423,9 @@ function GrooveWriter() {
         set_snare_state(i, 'normal', i == startIndex);
       } else if (instrument == 'snare' && action == 'all_on_ghost') {
         set_snare_state(i, 'ghost', i == startIndex);
-      } else if (instrument == 'kick' && action == 'hh_foot_nums_on') {
+      } else if (instrument == 'kick' && action == 'all_on') {
+        set_kick_only_state(i, 'normal', i == startIndex);
+      } else if ((instrument == 'kick' || instrument == 'hhfoot') && action == 'hh_foot_nums_on') {
         var num_notes_per_count = class_time_division / class_note_value_per_measure;
         var cur_state = get_kick_state(i, 'ABC');
         var kick_is_on = false;
@@ -1385,7 +1442,7 @@ function GrooveWriter() {
               : 'off',
           i == startIndex
         );
-      } else if (instrument == 'kick' && action == 'hh_foot_ands_on') {
+      } else if ((instrument == 'kick' || instrument == 'hhfoot') && action == 'hh_foot_ands_on') {
         num_notes_per_count = class_time_division / class_note_value_per_measure;
         cur_state = get_kick_state(i, 'ABC');
         kick_is_on = false;
@@ -1416,7 +1473,7 @@ function GrooveWriter() {
     }
 
     // Ben: never leave notes in cells the per-beat grid hides (they would play but not show)
-    var cellPrefix = { stickings: 'sticking', hh: 'hi-hat', tom1: 'tom1-', tom2: 'tom2-', tom3: 'tom3-', tom4: 'tom4-', snare: 'snare', kick: 'kick' }[instrument];
+    var cellPrefix = { stickings: 'sticking', hh: 'hi-hat', tom1: 'tom1-', tom2: 'tom2-', tom3: 'tom3-', tom4: 'tom4-', snare: 'snare', kick: 'kick', kick2: 'kickleft', hhfoot: 'hhfoot' }[instrument];
     for (var h = startIndex; h - startIndex < class_notes_per_measure; h++) {
       var cellEl = document.getElementById(cellPrefix + h);
       if (cellEl && cellEl.style.display == 'none') setFunction(h, 'off', false);
@@ -1458,7 +1515,11 @@ function GrooveWriter() {
         contextMenu = document.getElementById('snareContextMenu');
         break;
       case 'kick':
+      case 'hhfoot':
         contextMenu = document.getElementById('kickContextMenu');
+        break;
+      case 'kick2':
+        contextMenu = document.getElementById('kick2ContextMenu');
         break;
       default:
         console.log('Bad case in handleNotePopup');
@@ -1507,7 +1568,14 @@ function GrooveWriter() {
           set_tom_state(id, 4, is_tom_on(id, 4) ? 'off' : 'normal', true);
           break;
         case 'kick':
-          set_kick_state(id, is_kick_on(id) ? 'off' : 'normal', true);
+          // Drumsheet: the kick only; a hi-hat foot on the same spot stays
+          set_kick_only_state(id, kick_foot_parts(id).kick ? 'off' : 'normal', true);
+          break;
+        case 'kick2':
+          set_kick2_state(id, get_kick2_state(id, 'ABC') ? 'off' : 'normal', true);
+          break;
+        case 'hhfoot':
+          set_hhfoot_state(id, kick_foot_parts(id).foot ? 'off' : 'normal', true);
           break;
         case 'sticking':
           sticking_rotate_state(id);
@@ -1578,6 +1646,9 @@ function GrooveWriter() {
       case 'kick':
         set_kick_state(id, new_setting, true);
         break;
+      case 'kick2':
+        set_kick2_state(id, new_setting, true);
+        break;
       default:
         console.log('Bad case in contextMenuClick');
         break;
@@ -1605,7 +1676,13 @@ function GrooveWriter() {
         set_snare_state(id, action == 'off' ? 'off' : snareTapMode(), true);
         break;
       case 'kick':
-        set_kick_state(id, action == 'off' ? 'off' : 'normal', true);
+        set_kick_only_state(id, action == 'off' ? 'off' : 'normal', true);
+        break;
+      case 'kick2':
+        set_kick2_state(id, action == 'off' ? 'off' : 'normal', true);
+        break;
+      case 'hhfoot':
+        set_hhfoot_state(id, action == 'off' ? 'off' : 'normal', true);
         break;
       case 'tom1':
       case 'tom2':
@@ -1903,8 +1980,7 @@ function GrooveWriter() {
     );
   }
   function stickingRowOpen() {
-    for (var m = 0; m < class_number_of_measures; m++) if (class_rows_open[m] && class_rows_open[m].stick) return true;
-    return false;
+    return rowOn('stick');
   }
 
   // each of the instruments can be muted.   Check the UI and zero out the array if the instrument is marked as muted
@@ -1938,6 +2014,7 @@ function GrooveWriter() {
       get_empty_note_array_in_32nds(),
       get_empty_note_array_in_32nds(),
       get_empty_note_array_in_32nds(),
+      get_empty_note_array_in_32nds(), // Drumsheet: the left kick
     ];
 
     var i,
@@ -2061,6 +2138,7 @@ function GrooveWriter() {
             get_empty_note_array_in_32nds(),
             get_empty_note_array_in_32nds(),
             get_empty_note_array_in_32nds(),
+            get_empty_note_array_in_32nds(), // Drumsheet: the left kick
           ];
           get32NoteArrayFromClickableUI(
             Sticking_Array,
@@ -2144,6 +2222,7 @@ function GrooveWriter() {
       myGrooveData.hh_array = [];
       myGrooveData.snare_array = [];
       myGrooveData.kick_array = [];
+      myGrooveData.kick2_array = [];
       myGrooveData.toms_array = [[], [], [], []];
 
       // query the clickable UI and generate a arrays representing the notes of all measures
@@ -2154,6 +2233,7 @@ function GrooveWriter() {
         myGrooveData.hh_array.push(get_hh_state(i, 'ABC'));
         myGrooveData.snare_array.push(get_snare_state(i, 'ABC'));
         myGrooveData.kick_array.push(get_kick_state(i, 'ABC'));
+        myGrooveData.kick2_array.push(get_kick2_state(i, 'ABC'));
 
         if (tomsVisible) {
           myGrooveData.toms_array[0].push(get_tom_state(i, 1, 'ABC'));
@@ -2453,6 +2533,7 @@ function GrooveWriter() {
       get_empty_note_array_in_32nds(),
       get_empty_note_array_in_32nds(),
       get_empty_note_array_in_32nds(),
+      get_empty_note_array_in_32nds(), // Drumsheet: the left kick
     ];
     var numSections = get_numSectionsFor_permutation_array();
     var i, new_snare_array, post_abc;
@@ -2643,6 +2724,7 @@ function GrooveWriter() {
               get_empty_note_array_in_32nds(),
               get_empty_note_array_in_32nds(),
               get_empty_note_array_in_32nds(),
+              get_empty_note_array_in_32nds(), // Drumsheet: the left kick
             ];
 
             get32NoteArrayFromClickableUI(
@@ -2921,6 +3003,7 @@ function GrooveWriter() {
     var uiTom4 = '';
     var uiSnare = '';
     var uiKick = '';
+    var uiKick2 = '';
 
     // get the encoded notes out of the UI.
     // run through all the measure, but don't include the one that we are deleting
@@ -2939,6 +3022,7 @@ function GrooveWriter() {
         uiTom4 += get_tom_state(i, 4, 'URL');
         uiSnare += get_snare_state(i, 'URL');
         uiKick += get_kick_state(i, 'URL');
+        uiKick2 += get_kick2_state(i, 'URL');
       }
     }
 
@@ -2955,7 +3039,8 @@ function GrooveWriter() {
       uiSnare,
       uiKick,
       uiTom2,
-      uiTom3
+      uiTom3,
+      uiKick2
     );
 
     updateSheetMusic();
@@ -2973,6 +3058,7 @@ function GrooveWriter() {
     var uiTom4 = '';
     var uiSnare = '';
     var uiKick = '';
+    var uiKick2 = '';
     var i;
 
     // get the encoded notes out of the UI.
@@ -2986,6 +3072,7 @@ function GrooveWriter() {
       uiTom4 += get_tom_state(i, 4, 'URL');
       uiSnare += get_snare_state(i, 'URL');
       uiKick += get_kick_state(i, 'URL');
+      uiKick2 += get_kick2_state(i, 'URL');
     }
 
     // run the the last measure twice to default in some notes
@@ -2998,6 +3085,7 @@ function GrooveWriter() {
       uiTom4 += get_tom_state(i, 4, 'URL');
       uiSnare += get_snare_state(i, 'URL');
       uiKick += get_kick_state(i, 'URL');
+      uiKick2 += get_kick2_state(i, 'URL');
     }
 
     class_number_of_measures++;
@@ -3013,7 +3101,8 @@ function GrooveWriter() {
       uiSnare,
       uiKick,
       uiTom2,
-      uiTom3
+      uiTom3,
+      uiKick2
     );
 
     class_phone_bar = class_number_of_measures - 1; // phones: show the new bar
@@ -3082,6 +3171,7 @@ function GrooveWriter() {
       set_tom4_state(i, 'off');
       set_snare_state(i, 'off');
       set_kick_state(i, 'off');
+      set_kick2_state(i, 'off');
     }
     updateSheetMusic();
   };
@@ -3478,6 +3568,8 @@ function GrooveWriter() {
       setFunction = set_snare_state;
     } else if (drumType == 'K') {
       setFunction = set_kick_state;
+    } else if (drumType == 'K2') {
+      setFunction = set_kick2_state;
     }
 
     // decode the %7C url encoding types
@@ -3626,6 +3718,8 @@ function GrooveWriter() {
       setFunction = set_snare_state;
     } else if (drumType == 'K') {
       setFunction = set_kick_state;
+    } else if (drumType == 'K2') {
+      setFunction = set_kick2_state;
     }
 
     //  DisplayIndex is the index into the notes on the HTML page  starts at 1/32\n%%flatbeams
@@ -3731,6 +3825,7 @@ function GrooveWriter() {
           setFunction(displayIndex, 'splash', false);
           break;
         case constant_ABC_KI_Normal:
+        case constant_ABC_KI_Left:
           setFunction(displayIndex, 'normal', false);
           break;
         case false:
@@ -4103,6 +4198,8 @@ function GrooveWriter() {
     setNotesFromABCArray('T4', myGrooveData.toms_array[3], class_number_of_measures);
     setNotesFromABCArray('S', myGrooveData.snare_array, class_number_of_measures);
     setNotesFromABCArray('K', myGrooveData.kick_array, class_number_of_measures);
+    if (myGrooveData.kick2_array)
+      setNotesFromABCArray('K2', myGrooveData.kick2_array, class_number_of_measures);
 
 
     // a pasted link is never a title/author/comment (it would show up as a huge line on the sheet)
@@ -4162,16 +4259,16 @@ function GrooveWriter() {
   };
   // a permutation exercise or a view-only link needs the classic editor
   root.benClassicNeeded = function () {
-    return class_permutation_type != 'none' || !!root.myGrooveUtils.viewMode;
+    // Drumsheet: the phone editor has no left-kick row yet; a groove with left-kick notes keeps the classic editor
+    return class_permutation_type != 'none' || !!root.myGrooveUtils.viewMode || anyBarHas('kick2');
   };
   root.benPreviewNote = function (note_val) {
     play_single_note_for_note_setting(note_val);
   };
 
   root.loadNewGroove = function (encodedURLData) {
-    // a new groove: each bar opens the toms/cymbal/sticking rows it has notes in (applyBarRows);
-    // undo/redo keep the rows you opened
-    class_rows_open = {};
+    // undo/redo keep the rows that are open
+    class_rows_kept = {}; // a new groove: its rows with notes open by themselves (applyBarRows)
     set_Default_notes(encodedURLData);
   };
 
@@ -4199,7 +4296,7 @@ function GrooveWriter() {
   //
   // OMG this needs to be refactored really bad.   There is a GrooveData struct from groove utils that
   //      would make this whole thing much easier.  :(
-  function changeDivisionWithNotes(newDivision, Stickings, HH, Tom1, Tom4, Snare, Kick, Tom2, Tom3) {
+  function changeDivisionWithNotes(newDivision, Stickings, HH, Tom1, Tom4, Snare, Kick, Tom2, Tom3, Kick2) {
     var oldDivision = class_time_division;
     class_time_division = newDivision;
     class_notes_per_measure = root.myGrooveUtils.calc_notes_per_measure(
@@ -4233,6 +4330,7 @@ function GrooveWriter() {
       if (Tom3) setNotesFromURLData('T3', Tom3, class_number_of_measures);
       setNotesFromURLData('S', Snare, class_number_of_measures);
       setNotesFromURLData('K', Kick, class_number_of_measures);
+      if (Kick2) setNotesFromURLData('K2', Kick2, class_number_of_measures);
     }
 
     // un-highlight the old div
@@ -4282,6 +4380,7 @@ function GrooveWriter() {
     var uiTom4 = '|';
     var uiSnare = '|';
     var uiKick = '|';
+    var uiKick2 = '|';
 
     if (newDivision == 48 && !have_shown_mixed_division_message) {
       have_shown_mixed_division_message = true;
@@ -4334,6 +4433,7 @@ function GrooveWriter() {
         uiTom4 += get_tom_state(i, 4, 'URL');
         uiSnare += get_snare_state(i, 'URL');
         uiKick += get_kick_state(i, 'URL');
+        uiKick2 += get_kick2_state(i, 'URL');
       }
 
       // override the hi-hat if we are going to a higher division.
@@ -4361,7 +4461,7 @@ function GrooveWriter() {
         class_note_value_per_measure,
         class_number_of_measures
       );
-      uiTom2 = uiTom3 = root.myGrooveUtils.GetDefaultTom1Groove(
+      uiTom2 = uiTom3 = uiKick2 = root.myGrooveUtils.GetDefaultTom1Groove(
         new_notes_per_measure,
         class_num_beats_per_measure,
         class_note_value_per_measure,
@@ -4401,7 +4501,8 @@ function GrooveWriter() {
       uiSnare,
       uiKick,
       uiTom2,
-      uiTom3
+      uiTom3,
+      uiKick2
     );
 
     updateSheetMusic();
@@ -4413,7 +4514,7 @@ function GrooveWriter() {
   // bar tools (add/copy/move/clear/delete), play-from-bar and looping bars.
   // Every structural change goes: readBars() -> change the list -> writeBars().
   // ---------------------------------------------------------------------------
-  var BAR_INSTRUMENTS = ['Stickings', 'H', 'S', 'K', 'T1', 'T2', 'T3', 'T4'];
+  var BAR_INSTRUMENTS = ['Stickings', 'H', 'S', 'K', 'K2', 'T1', 'T2', 'T3', 'T4'];
 
   function noteChar(inst, idx) {
     switch (inst) {
@@ -4425,6 +4526,8 @@ function GrooveWriter() {
         return get_snare_state(idx, 'URL');
       case 'K':
         return get_kick_state(idx, 'URL');
+      case 'K2':
+        return get_kick2_state(idx, 'URL');
       default:
         return get_tom_state(idx, parseInt(inst.charAt(1), 10), 'URL');
     }
@@ -4667,7 +4770,8 @@ function GrooveWriter() {
         strings.S,
         strings.K,
         strings.T2,
-        strings.T3
+        strings.T3,
+        strings.K2
       );
     } finally {
       class_sheet_redraw_pending = false;
@@ -4767,6 +4871,8 @@ function GrooveWriter() {
     'tom4-',
     'snare',
     'kick',
+    'kickleft',
+    'hhfoot',
   ];
 
   function applyGridVisibility() {
@@ -5095,7 +5201,7 @@ function GrooveWriter() {
   }
 
   // the steps in the mini-map: a dot per cell, filled when something plays there; the cell being played lights up
-  var NOTE_INSTRUMENTS = ['H', 'S', 'K', 'T1', 'T2', 'T3', 'T4'];
+  var NOTE_INSTRUMENTS = ['H', 'S', 'K', 'K2', 'T1', 'T2', 'T3', 'T4'];
   function renderMiniMap() {
     var nav = document.getElementById('benBarNav');
     var parts = nav && nav.querySelectorAll('.ben-map-part');
@@ -5316,7 +5422,6 @@ function GrooveWriter() {
           '</label>';
       }
     }
-    html += barRowButtonsHTML(m);
     // icon buttons with a short label (the label shows on phones, where there is no hover tooltip)
     var tool = function (title, icon, label, onclick, extra) {
       return '<button type="button" title="' + title + '" onclick="' + onclick + '"' + (extra || '') + '><i class="fa ' + icon + '"></i><span class="ben-tool-lbl">' + label + '</span></button>';
@@ -5780,7 +5885,7 @@ function GrooveWriter() {
     label.className = 'ben-mini-ghost-label';
     label.innerHTML = '<i class="fa fa-bars"></i> Bar ' + (m + 1);
     ghost.appendChild(label);
-    var rows = ['H', 'S', 'K'].concat(['T1', 'T2', 'T3', 'T4'].filter(function (inst) {
+    var rows = ['H', 'S', 'K'].concat(['K2', 'T1', 'T2', 'T3', 'T4'].filter(function (inst) {
       for (var j = 0; j < usedCells(m); j++) if (noteChar(inst, m * class_notes_per_measure + j) !== '-') return true;
       return false;
     }));
@@ -6549,18 +6654,27 @@ function GrooveWriter() {
   }
 
   // ---------------------------------------------------------------------
-  // Ben: toms, cymbals and stickings per bar. A bar shows these rows when you open them for
-  // that bar (the buttons in its toolbar; right-click or hold one for every bar) and always
-  // when they hold notes, so a note is never hidden. Links carry toms and stickings whenever
-  // the groove has them.
+  // Drumsheet: the extra rows (toms, cymbals, stickings, left kick, hi-hat foot) are switched on
+  // once for the whole editor, in the Instruments menu at the top (remembered in this browser).
+  // A row that holds notes always shows, so a note is never hidden, and it stays open after its
+  // last note is taken away, until you switch it off. Links carry these notes whenever the groove
+  // has them: the rows you switch on only change what the editor shows.
   // ---------------------------------------------------------------------
-  var ROW_KINDS = ['toms', 'cym', 'stick'];
+  var ROW_KINDS = ['toms', 'cym', 'stick', 'kick2', 'foot'];
   var ROW_INFO = {
-    toms: { name: 'Toms', short: 'Toms', icon: 'fa-circle-o' },
-    cym: { name: 'Cymbals (crash and ride)', short: 'Cymbals', icon: 'fa-dot-circle-o' },
-    stick: { name: 'Stickings', short: 'Stickings', icon: 'fa-hand-paper-o' },
+    toms: { name: 'Toms', hint: 'Tom 1 to Tom 4' },
+    cym: { name: 'Cymbals', hint: 'Crash and ride, each on a row of its own' },
+    stick: { name: 'Stickings', hint: 'R / L under the notes' },
+    kick2: { name: 'Left kick', hint: 'A second bass drum for the left foot (mi on the sheet)' },
+    foot: { name: 'Hi-hat foot', hint: 'The hi-hat played with the foot, on a row of its own' },
   };
-  var class_rows_open = {}; // bar index → { toms, cym, stick } opened in that bar
+  var class_rows_enabled = {}; // kind → switched on in the Instruments menu
+  try {
+    class_rows_enabled = JSON.parse(localStorage.getItem('benRows') || '{}') || {};
+  } catch (e) {
+    class_rows_enabled = {};
+  }
+  var class_rows_kept = {}; // kind → had notes in this groove, so it stays open until switched off
 
   function barHasRow(m, kind) {
     var npm = class_notes_per_measure;
@@ -6571,6 +6685,10 @@ function GrooveWriter() {
           if (document.getElementById('tom_circle' + t + '-' + id) && get_tom_state(id, t, 'URL') !== '-') return true;
       } else if (kind === 'stick') {
         if (document.getElementById('sticking_right' + id) && get_sticking_state(id, 'URL') !== '-') return true;
+      } else if (kind === 'kick2') {
+        if (get_kick2_state(id, 'URL') !== '-') return true;
+      } else if (kind === 'foot') {
+        if (document.getElementById('kick_splash' + id) && kick_foot_parts(id).foot) return true;
       } else if (document.getElementById('hi-hat' + id) && cymRowFor(get_hh_state(id, 'URL'))) return true;
     }
     return false;
@@ -6579,137 +6697,128 @@ function GrooveWriter() {
     for (var m = 0; m < class_number_of_measures; m++) if (barHasRow(m, kind)) return true;
     return false;
   }
-  // a row that holds notes stays open, also after its last note is taken away (until you close it)
-  function rowShown(m, kind) {
-    var o = (class_rows_open[m] = class_rows_open[m] || {});
-    if (!o[kind] && barHasRow(m, kind)) o[kind] = true;
-    return !!o[kind];
+  // is this row shown? (the same in every bar, so the rows of all bars line up)
+  function rowOn(kind) {
+    if (class_rows_enabled[kind] || class_rows_kept[kind]) return true;
+    if (anyBarHas(kind)) class_rows_kept[kind] = true;
+    return !!class_rows_kept[kind];
   }
   function applyBarRows() {
+    var on = {};
+    ROW_KINDS.forEach((k) => (on[k] = rowOn(k)));
+    var de = document.documentElement;
+    ROW_KINDS.forEach((k) => de.classList.toggle('ben-rows-' + k, on[k]));
     for (var m = 0; m < class_number_of_measures; m++) {
       var c = document.getElementById('staff-container' + (m + 1));
       if (!c) continue;
-      var toms = rowShown(m, 'toms');
-      var stick = rowShown(m, 'stick');
-      c.querySelectorAll('.toms-container, .tom-label').forEach((el) => (el.style.visibility = toms ? 'visible' : 'hidden'));
+      c.querySelectorAll('.toms-container, .tom-label').forEach((el) => (el.style.visibility = on.toms ? 'visible' : 'hidden'));
       c.querySelectorAll('#tom2-container, #tom3-container, #tom2-label, #tom3-label').forEach(
-        (el) => (el.style.display = toms ? 'block' : 'none')
+        (el) => (el.style.display = on.toms ? 'block' : 'none')
       );
-      c.querySelectorAll('.stickings-container, .stickings-label').forEach((el) => (el.style.display = stick ? 'block' : 'none'));
-      var bar = c.querySelector('.ben-bar-controls');
-      if (bar)
-        bar.querySelectorAll('.ben-row-btn').forEach(function (b) {
-          var k = b.getAttribute('data-kind');
-          var has = barHasRow(m, k);
-          b.classList.toggle('on', rowShown(m, k));
-          b.classList.toggle('has', has);
-          b.setAttribute('aria-pressed', String(rowShown(m, k)));
-        });
+      c.querySelectorAll('.stickings-container, .stickings-label').forEach((el) => (el.style.display = on.stick ? 'block' : 'none'));
+      c.querySelectorAll('.ben-kick2-container, .ben-kick2-label').forEach((el) => (el.style.display = on.kick2 ? '' : 'none'));
+      c.querySelectorAll('.ben-foot-container, .ben-foot-label').forEach((el) => (el.style.display = on.foot ? '' : 'none'));
     }
+    var b = document.getElementById('benRowsToggle');
+    if (b) b.classList.toggle('on', ROW_KINDS.some((k) => on[k]));
   }
-  function setRows(bars, kind, open) {
-    bars.forEach(function (m) {
-      class_rows_open[m] = class_rows_open[m] || {};
-      class_rows_open[m][kind] = open;
-    });
+  function setRowEnabled(kind, open) {
+    class_rows_enabled[kind] = !!open;
+    // switched off: it closes, unless it holds notes
+    class_rows_kept[kind] = !open && anyBarHas(kind);
+    try {
+      localStorage.setItem('benRows', JSON.stringify(class_rows_enabled));
+    } catch (e) {
+      /* storage may be unavailable */
+    }
     renderRideRows();
     fitBarsToScreen();
   }
-  function allBars() {
-    var a = [];
-    for (var m = 0; m < class_number_of_measures; m++) a.push(m);
-    return a;
-  }
-  function allBarsShow(kind) {
-    for (var m = 0; m < class_number_of_measures; m++) if (!rowShown(m, kind)) return false;
-    return true;
-  }
   // the old all-bars switches (Groove Scribe's API): force → show/hide, else swap
   function setRowsEverywhere(kind, force, showElseHide, dontRefreshScreen) {
-    var show = force ? !!showElseHide : !allBarsShow(kind);
-    setRows(allBars(), kind, show);
+    setRowEnabled(kind, force ? !!showElseHide : !rowOn(kind));
     if (!dontRefreshScreen) updateSheetMusic();
     return false;
   }
-  root.toggleBarRows = function (m, kind) {
-    var open = rowShown(m, kind);
-    if (open && barHasRow(m, kind)) {
-      barRowsNote(m, kind);
-      return;
-    }
-    setRows([m], kind, !open);
+  // switch a row on or off (the Instruments menu). A row with notes stays: it says so instead.
+  root.setInstrumentRow = function (kind, open) {
+    if (ROW_KINDS.indexOf(kind) < 0) return false;
+    setRowEnabled(kind, open);
+    if (!open && class_rows_kept[kind]) return false; // still shown: it holds notes
     // the sticking row reserves (or gives back) the room for its letters on the sheet now, not at the first R/L
     if (kind === 'stick') updateSheetMusic();
-    if (window.benCount) window.benCount('bar-rows-' + kind);
+    if (window.benCount) window.benCount('rows-' + kind + (open ? '-on' : '-off'));
+    return true;
   };
-  function barRowsNote(m, kind) {
-    var c = document.getElementById('staff-container' + (m + 1));
-    var b = c && c.querySelector('.ben-row-btn[data-kind="' + kind + '"]');
-    if (!b) return;
-    var old = document.getElementById('benRowNote');
-    if (old) old.remove();
-    var n = document.createElement('div');
-    n.id = 'benRowNote';
-    n.className = 'ben-add-bar-menu ben-row-note';
-    n.textContent = 'This bar has notes in these rows, so they stay open. Clear them to close the rows.';
-    var r = b.getBoundingClientRect();
-    n.style.left = Math.max(8, Math.min(window.innerWidth - 260, r.left)) + 'px';
-    n.style.top = r.bottom + 6 + 'px';
-    document.body.appendChild(n);
-    setTimeout(() => n.remove(), 3500);
-  }
-  root.barRowsMenu = function (event, m, kind) {
-    if (event) event.preventDefault();
+  root.instrumentRowShown = function (kind) {
+    return rowOn(kind);
+  };
+  // the old per-bar button (one bar, now every bar: the rows are the same in all bars)
+  root.toggleBarRows = function (m, kind) {
+    return root.setInstrumentRow(kind, !rowOn(kind));
+  };
+
+  root.rowsMenu = function (event) {
+    if (event) event.stopPropagation();
     var old = document.getElementById('benRowsMenu');
-    if (old) old.remove();
+    if (old) {
+      old.remove();
+      return false;
+    }
     var menu = document.createElement('div');
     menu.id = 'benRowsMenu';
-    menu.className = 'ben-add-bar-menu';
-    var x = event && event.clientX ? event.clientX : 40;
-    var y = event && event.clientY ? event.clientY : 120;
-    menu.style.left = Math.max(8, Math.min(window.innerWidth - 230, x)) + 'px';
-    menu.style.top = y + 'px';
-    var items = [
-      [ROW_INFO[kind].short + ' in every bar', () => setRowsEverywhere(kind, true, true, true)],
-      [ROW_INFO[kind].short + ' closed in every bar', () => setRowsEverywhere(kind, true, false, true)],
-    ];
-    if (kind === 'stick') items.push(['Reverse stickings R/L', () => root.stickingsReverseRL()]);
-    items.push(['Cancel', () => {}]);
-    items.forEach(function (it) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = it[0];
-      b.onclick = function () {
-        menu.remove();
-        it[1]();
-      };
-      menu.appendChild(b);
-    });
+    menu.className = 'ben-add-bar-menu ben-rows-menu';
+    menu.setAttribute('role', 'menu');
+    var head = document.createElement('div');
+    head.className = 'ben-rows-head';
+    head.textContent = 'Rows in the editor';
+    menu.appendChild(head);
+    var note = document.createElement('div');
+    note.className = 'ben-rows-note';
+    function draw() {
+      menu.querySelectorAll('label').forEach((l) => l.remove());
+      ROW_KINDS.forEach(function (k) {
+        var has = anyBarHas(k);
+        var l = document.createElement('label');
+        l.className = 'ben-rows-item' + (has ? ' has' : '');
+        l.title = ROW_INFO[k].hint + (has ? ' (has notes in this groove)' : '');
+        var cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = rowOn(k);
+        cb.onchange = function () {
+          var ok = root.setInstrumentRow(k, cb.checked);
+          note.textContent = ok ? '' : ROW_INFO[k].name + ' has notes in this groove, so the row stays. Clear them to hide it.';
+          draw();
+        };
+        l.appendChild(cb);
+        var t = document.createElement('span');
+        t.innerHTML = '<b></b><small></small>';
+        t.querySelector('b').textContent = ROW_INFO[k].name;
+        t.querySelector('small').textContent = ROW_INFO[k].hint;
+        l.appendChild(t);
+        menu.insertBefore(l, note);
+      });
+    }
+    menu.appendChild(note);
+    draw();
     document.body.appendChild(menu);
+    var anchor = (event && event.currentTarget) || document.getElementById('benRowsToggle');
+    var r = anchor && anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : { bottom: 60, right: window.innerWidth - 8 };
+    menu.style.top = r.bottom + 6 + 'px';
+    menu.style.left = Math.max(8, Math.min(window.innerWidth - menu.offsetWidth - 8, r.right - menu.offsetWidth)) + 'px';
     setTimeout(function () {
-      document.addEventListener('pointerdown', function close(e) {
-        if (menu.contains(e.target)) return;
-        menu.remove();
-        document.removeEventListener('pointerdown', close, true);
-      }, true);
+      document.addEventListener(
+        'pointerdown',
+        function close(e) {
+          if (menu.contains(e.target)) return;
+          menu.remove();
+          document.removeEventListener('pointerdown', close, true);
+        },
+        true
+      );
     }, 0);
     return false;
   };
-  function barRowButtonsHTML(m) {
-    return (
-      '<span class="ben-rows">' +
-      ROW_KINDS.map(function (k) {
-        var shown = rowShown(m, k);
-        return (
-          '<button type="button" class="ben-row-btn' + (shown ? ' on' : '') + (barHasRow(m, k) ? ' has' : '') + '" data-kind="' + k + '" aria-pressed="' + shown +
-          '" title="' + ROW_INFO[k].name + ' in this bar (right-click or hold: every bar)" onclick="myGrooveWriter.toggleBarRows(' + m + ",'" + k +
-          '\')" oncontextmenu="return myGrooveWriter.barRowsMenu(event,' + m + ",'" + k + '\')"><i class="fa ' + ROW_INFO[k].icon + '"></i><span>' +
-          ROW_INFO[k].short + '</span></button>'
-        );
-      }).join('') +
-      '</span>'
-    );
-  }
 
   function setRideSlot(id, mode) {
     set_hh_state(id, mode, mode != 'off');
@@ -6805,10 +6914,10 @@ function GrooveWriter() {
   function renderRideRows() {
     applyBarRows();
     var npm = class_notes_per_measure;
+    var show = rowOn('cym'); // the same in every bar
     for (var m = 0; m < class_number_of_measures; m++) {
       var container = document.getElementById('staff-container' + (m + 1));
       if (!container) continue;
-      var show = rowShown(m, 'cym');
       var hhRow = container.querySelector('.hi-hat-container:not(.ben-ride-container)');
       container.classList.toggle('ben-ride-on', show);
       if (!show) {

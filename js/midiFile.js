@@ -17,6 +17,7 @@ import {
   constant_ABC_HH_Stacker,
   constant_ABC_HH_Crash2,
   constant_ABC_KI_Normal,
+  constant_ABC_KI_Left,
   constant_ABC_KI_SandK,
   constant_ABC_KI_Splash,
   constant_ABC_SN_Accent,
@@ -45,6 +46,7 @@ import {
   constant_OUR_MIDI_HIHAT_STACKER,
   constant_OUR_MIDI_HIHAT_CRASH2,
   constant_OUR_MIDI_KICK_NORMAL,
+  constant_OUR_MIDI_KICK_LEFT,
   constant_OUR_MIDI_METRONOME_1,
   constant_OUR_MIDI_METRONOME_NORMAL,
   constant_OUR_MIDI_SNARE_ACCENT,
@@ -445,7 +447,8 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
       }
 
       if (Toms_Array) {
-        for (var which_array = 0; which_array < constant_NUMBER_OF_TOMS; which_array++) {
+        // the four toms, and the left kick when it rides along after them
+        for (var which_array = 0; which_array < Toms_Array.length; which_array++) {
           var tom_note = false;
           if (Toms_Array[which_array][i] !== undefined) {
             switch (Toms_Array[which_array][i]) {
@@ -460,6 +463,9 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
                 break;
               case constant_ABC_T4_Normal: // Midi code Low Tom 1
                 tom_note = constant_OUR_MIDI_TOM4_NORMAL;
+                break;
+              case constant_ABC_KI_Left: // Drumsheet: the left kick (K2)
+                tom_note = constant_OUR_MIDI_KICK_LEFT;
                 break;
               case false:
                 break;
@@ -547,6 +553,21 @@ export function create_MIDIURLFromGrooveData(gu, myGrooveData, MIDI_type) {
         myGrooveData.noteValue
       );
     }
+
+    // Drumsheet: the left kick (K2) rides along after the toms
+    if (myGrooveData.kick2_array && myGrooveData.kick2_array.some((n) => n))
+      FullNoteTomsArray.push(
+        scaleNoteArrayToFullSize(
+          myGrooveData.kick2_array.slice(
+            myGrooveData.notesPerMeasure * measureIndex,
+            myGrooveData.notesPerMeasure * (measureIndex + 1)
+          ),
+          1,
+          myGrooveData.notesPerMeasure,
+          myGrooveData.numBeats,
+          myGrooveData.noteValue
+        )
+      );
 
     // Ben: a measure may be shorter than the base meter (mixed meters)
     var meter = meterFor(

@@ -16,6 +16,7 @@ import {
   constant_ABC_HH_Stacker,
   constant_ABC_HH_Crash2,
   constant_ABC_KI_Normal,
+  constant_ABC_KI_Left,
   constant_ABC_KI_SandK,
   constant_ABC_KI_Splash,
   constant_ABC_OFF,
@@ -36,7 +37,6 @@ import {
   constant_ABC_T2_Normal,
   constant_ABC_T3_Normal,
   constant_ABC_T4_Normal,
-  constant_NUMBER_OF_TOMS,
 } from './constants.js';
 import { calc_notes_per_measure, isTripletDivision } from './musicMath.js';
 
@@ -89,6 +89,8 @@ function tablatureToABCNotationPerNote(drumType, tablatureChar) {
         case 'B':
           return constant_ABC_KI_Normal;
         //break;
+        case 'K2':
+          return constant_ABC_KI_Left;
         case 'T1':
           return constant_ABC_T1_Normal;
         //break;
@@ -248,6 +250,7 @@ function abcNotationToTablaturePerNote(drumType, abcChar) {
       break;
     case constant_ABC_SN_Normal:
     case constant_ABC_KI_Normal:
+    case constant_ABC_KI_Left:
     case constant_ABC_T1_Normal:
     case constant_ABC_T2_Normal:
     case constant_ABC_T3_Normal:
@@ -482,7 +485,8 @@ export function create_note_mapping_array_for_highlighting(
 
       // check toms as well with for loop
       if (toms_array) {
-        for (var j = 0; j < constant_NUMBER_OF_TOMS; j++) {
+        // every tom row, and the left kick when it rides along after them (see withLeftKick)
+        for (var j = 0; j < toms_array.length; j++) {
           if (toms_array[j][i] !== undefined && toms_array[j][i] !== false) mapping_array[i] = true;
         }
       }
@@ -490,6 +494,18 @@ export function create_note_mapping_array_for_highlighting(
   }
 
   return mapping_array;
+}
+
+// Drumsheet: the left kick (K2) on the sheet. It goes in the kick's voice as part of the kick's chord, so a right
+// and a left kick together (or the left kick with the hi-hat foot) are one note event: [FE], [^d,E], [F^d,E].
+export function mergeLeftKickIntoKick(kick_array, kick2_array) {
+  if (!kick2_array || !kick2_array.some((n) => n !== false && n !== undefined)) return kick_array;
+  return kick_array.map(function (k, i) {
+    var left = kick2_array[i];
+    if (left === false || left === undefined) return k;
+    if (k === false || k === undefined) return left;
+    return '[' + String(k).replace(/[[\]]/g, '') + left + ']';
+  });
 }
 
 export function figure_out_sticking_count_for_index(

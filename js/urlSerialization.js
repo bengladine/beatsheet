@@ -186,6 +186,21 @@ export function getGrooveDataFromUrlString(encodedURLData, config = {}) {
     myGrooveData.numberOfMeasures
   );
 
+  // Drumsheet: the left kick (second bass drum). Older links have none: an empty row.
+  var Kick2_string = getQueryVariableFromString('K2', false, encodedURLData);
+  myGrooveData.kick2_array = noteArraysFromURLData(
+    'K2',
+    Kick2_string ||
+      GetDefaultTomGroove(
+        myGrooveData.notesPerMeasure,
+        myGrooveData.numBeats,
+        myGrooveData.noteValue,
+        myGrooveData.numberOfMeasures
+      ),
+    myGrooveData.notesPerMeasure,
+    myGrooveData.numberOfMeasures
+  );
+
   myGrooveData.title = getQueryVariableFromString('title', '', encodedURLData);
   myGrooveData.title = decodeURIComponent(myGrooveData.title);
   myGrooveData.title = myGrooveData.title.replace(/\+/g, ' ');
@@ -315,6 +330,22 @@ export function getUrlStringFromGrooveData(myGrooveData, url_destination) {
     );
 
   fullURL += HH + Snare + Kick;
+
+  // Drumsheet: the left kick only when it has notes, so links without it stay as they were
+  if (
+    myGrooveData.kick2_array &&
+    myGrooveData.kick2_array.some((n) => n !== false && n !== undefined)
+  )
+    fullURL +=
+      '&K2=|' +
+      tabLineFromAbcNoteArray(
+        'K2',
+        myGrooveData.kick2_array,
+        true,
+        true,
+        total_notes,
+        myGrooveData.notesPerMeasure
+      );
 
   // only add if we need them.  // they are long and ugly. :)
   if (myGrooveData.showToms) {

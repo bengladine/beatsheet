@@ -17,6 +17,7 @@ import {
 import {
   create_note_mapping_array_for_highlighting,
   convert_sticking_counts_to_actual_counts,
+  mergeLeftKickIntoKick,
 } from './noteArrays.js';
 
 function moveAccentsOrOtherModifiersOutsideOfGroup(abcNoteStrings, modifier_to_look_for) {
@@ -755,6 +756,12 @@ export function create_ABC_from_snare_HH_kick_arrays(
   timeSigTop,
   timeSigBottom
 ) {
+  // Drumsheet: a fifth array after the four toms is the left kick (K2); it is drawn in the kick's chord
+  if (toms_array && toms_array.length > constant_NUMBER_OF_TOMS) {
+    kick_array = mergeLeftKickIntoKick(kick_array, toms_array[constant_NUMBER_OF_TOMS]);
+    toms_array = toms_array.slice(0, constant_NUMBER_OF_TOMS);
+  }
+
   // convert sticking count symbol to the actual count
   // do this right before ABC output so it can't every get encoded into something that gets saved.
   convert_sticking_counts_to_actual_counts(
@@ -768,7 +775,8 @@ export function create_ABC_from_snare_HH_kick_arrays(
   // room for the R/L text and does not jump when the first sticking is set or the last one cleared
   if (sticking_array && sticking_array.some((v) => v)) {
     for (var m = 0; m < sticking_array.length; m += notes_per_measure) {
-      if (sticking_array[m] === constant_ABC_STICK_OFF) sticking_array[m] = constant_ABC_STICK_SPACER;
+      if (sticking_array[m] === constant_ABC_STICK_OFF)
+        sticking_array[m] = constant_ABC_STICK_SPACER;
     }
   }
 
@@ -862,6 +870,17 @@ export function createABCFromGrooveData(gu, myGrooveData, renderWidth) {
       myGrooveData.noteValue
     );
   }
+  // Drumsheet: the left kick rides along after the toms (create_ABC_from_snare_HH_kick_arrays draws it with the kick)
+  if (myGrooveData.kick2_array && myGrooveData.kick2_array.some((n) => n))
+    FullNoteTomsArray.push(
+      scaleNoteArrayToFullSize(
+        myGrooveData.kick2_array,
+        myGrooveData.numberOfMeasures,
+        myGrooveData.notesPerMeasure,
+        myGrooveData.numBeats,
+        myGrooveData.noteValue
+      )
+    );
 
   var is_triplet_division = isTripletDivisionFromNotesPerMeasure(
     myGrooveData.notesPerMeasure,
