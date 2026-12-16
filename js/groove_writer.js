@@ -7238,6 +7238,8 @@ function GrooveWriter() {
         '<div id="s"><div id="m"><div id="mc"></div></div><div id="o"></div></div></body></html>'
     );
     d.close();
+    // playing from this window while it covers the page: the page counts as in use (see groove_utils.js)
+    GrooveUtils.addPlaybackWindow(w);
     d.getElementById('play').onclick = function () {
       root.myGrooveUtils.startOrStopMIDI_playback();
       updatePopupBar();
@@ -7273,6 +7275,7 @@ function GrooveWriter() {
       w._t = setTimeout(root.refresh_ABC, 200);
     });
     w.addEventListener('beforeunload', function () {
+      GrooveUtils.removePlaybackWindow(w);
       // closed by the user: the sheet comes back in the page for now, but the saved choice stays
       // "own window" (next visit shows the "open the sheet window" button again)
       setTimeout(function () {
@@ -7307,6 +7310,7 @@ function GrooveWriter() {
     } else if (benPopupOpen()) {
       var w = benPop;
       benPop = null;
+      GrooveUtils.removePlaybackWindow(w);
       w.close();
     }
     class_sheet_layout = mode;
