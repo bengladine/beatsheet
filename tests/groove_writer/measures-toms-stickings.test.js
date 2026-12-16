@@ -238,8 +238,8 @@ describe('stickingsShowHide / stickingsShowHideToggle (every bar)', () => {
   });
 });
 
-// Drumsheet: toms, cymbals, stickings, the left kick and the hi-hat foot open per bar (buttons in
-// each bar's toolbar). A row that holds notes always shows in its bar.
+// Drumsheet: toms, cymbals, stickings, the left kick and the hi-hat foot open per bar (the
+// Instruments button in each bar's toolbar). A row that holds notes always shows in its bar.
 describe('toggleBarRows (one bar)', () => {
   beforeEach(async () => {
     document.body.innerHTML = '';
@@ -282,6 +282,36 @@ describe('toggleBarRows (one bar)', () => {
     gw.noteLeftClick({ target: {}, preventDefault() {}, stopPropagation() {} }, 'kick2', 2);
     gw.toggleBarRows(0, 'kick2');
     expect(gw.barRowShown(0, 'kick2')).toBe(false);
+  });
+
+  it('the Instruments menu ticks rows for its bar and copies them to every bar', () => {
+    gw.instrumentsMenu(null, 1);
+    const menu = document.getElementById('benRowsMenu');
+    expect(menu.querySelector('.ben-rows-head').textContent).toBe('Rows in bar 2');
+    const box = (k) => menu.querySelector('input[data-kind="' + k + '"]');
+    expect(box('foot').checked).toBe(false);
+    box('foot').checked = true;
+    box('foot').onchange();
+    expect(gw.barRowShown(1, 'foot')).toBe(true);
+    expect(gw.barRowShown(0, 'foot')).toBe(false);
+    expect(document.querySelector('#staff-container2 .ben-inst-cnt').textContent).toBe('1');
+    expect(document.querySelector('#staff-container1 .ben-inst-cnt')).toBeNull();
+    menu.querySelector('.ben-rows-every').onclick();
+    expect(gw.barRowShown(0, 'foot')).toBe(true);
+    expect(document.getElementById('benRowsMenu')).toBeNull();
+  });
+
+  it('a row with notes cannot be unticked, and the menu says why', () => {
+    gw.toggleBarRows(0, 'kick2');
+    gw.noteLeftClick({ target: {}, preventDefault() {}, stopPropagation() {} }, 'kick2', 2);
+    gw.instrumentsMenu(null, 0);
+    const menu = document.getElementById('benRowsMenu');
+    const box = menu.querySelector('input[data-kind="kick2"]');
+    box.checked = false;
+    box.onchange();
+    expect(gw.barRowShown(0, 'kick2')).toBe(true);
+    expect(menu.querySelector('input[data-kind="kick2"]').checked).toBe(true);
+    expect(menu.querySelector('.ben-rows-note').textContent).toMatch(/has notes/);
   });
 });
 
