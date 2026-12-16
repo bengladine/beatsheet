@@ -24,8 +24,8 @@
 // GrooveUtils and the drum-notation / MIDI constants come from groove_utils.js.
 // Vendored libraries (Midi, MIDI, Pablo, ShareButton) remain window globals
 // provided by the classic <script> tags loaded before this module.
-import { addInlineMeter, barFraction, chooseBaseMeter } from './meters.js?v=1797449581';
-import { GrooveUtils } from './groove_utils.js?v=1797449581';
+import { addInlineMeter, barFraction, chooseBaseMeter } from './meters.js?v=1797450160';
+import { GrooveUtils } from './groove_utils.js?v=1797450160';
 import {
   constant_ABC_HH_Accent,
   constant_ABC_HH_Close,
@@ -91,10 +91,10 @@ import {
   constant_sticking_left_on_color_rgb,
   constant_sticking_both_on_color_rgb,
   constant_sticking_count_on_color_rgb,
-} from './constants.js?v=1797449581';
-import * as _perm from './permutations.js?v=1797449581';
-import * as _view from './viewHtml.js?v=1797449581';
-import * as _grid from './gridState.js?v=1797449581';
+} from './constants.js?v=1797450160';
+import * as _perm from './permutations.js?v=1797450160';
+import * as _view from './viewHtml.js?v=1797450160';
+import * as _grid from './gridState.js?v=1797450160';
 
 // GrooveWriter class.   The only one in this file.
 
@@ -1379,6 +1379,10 @@ function GrooveWriter() {
         return false;
     }
 
+    if (instrument == 'stickings' && action == 'reverse_all') {
+      root.stickingsReverseRL();
+      return false;
+    }
     if (action == 'mute') {
       root.muteInstrument(instrument, class_measure_for_note_label_click, true);
       return false;
@@ -1409,6 +1413,9 @@ function GrooveWriter() {
             break;
           case 'all_count':
             set_sticking_state(i, 'count', i == startIndex);
+            break;
+          case 'reverse':
+            reverseSticking(i);
             break;
           default:
             console.log('Bad sticking case in noteLabelPopupClick');
@@ -3202,15 +3209,16 @@ function GrooveWriter() {
   };
 
   // Swap Right and Left stickings if any are shown
-  root.stickingsReverseRL = function () {
-    for (var i = 0; i < class_number_of_measures * class_notes_per_measure; i++) {
-      var cur_state = get_sticking_state(i, 'URL');
-      if (cur_state === 'R') {
-        set_sticking_state(i, 'left', false);
-      } else if (cur_state === 'L') {
-        set_sticking_state(i, 'right', false);
-      }
-    }
+  function reverseSticking(i) {
+    var cur_state = get_sticking_state(i, 'URL');
+    if (cur_state === 'R') set_sticking_state(i, 'left', false);
+    else if (cur_state === 'L') set_sticking_state(i, 'right', false);
+  }
+  // bar: 0-based bar to reverse; leave out for every bar
+  root.stickingsReverseRL = function (bar) {
+    var from = bar === undefined ? 0 : bar * class_notes_per_measure;
+    var to = bar === undefined ? class_number_of_measures * class_notes_per_measure : from + class_notes_per_measure;
+    for (var i = from; i < to; i++) reverseSticking(i);
     updateSheetMusic();
   };
 
@@ -6905,8 +6913,17 @@ function GrooveWriter() {
       updateSheetMusic();
       menu.remove();
     };
+    var rev = document.createElement('button');
+    rev.type = 'button';
+    rev.className = 'ben-rows-reverse';
+    rev.innerHTML = '<i class="fa fa-exchange"></i> Reverse stickings R/L in this bar';
+    rev.onclick = function () {
+      root.stickingsReverseRL(m);
+    };
+    menu.appendChild(rev);
     menu.appendChild(every);
     menu.benRedraw = function () {
+      rev.style.display = barHasRow(m, 'stick') ? '' : 'none';
       list.textContent = '';
       ROW_KINDS.forEach(function (k) {
         var has = barHasRow(m, k);
@@ -6934,7 +6951,11 @@ function GrooveWriter() {
     document.body.appendChild(menu);
     var anchor = event && event.currentTarget && event.currentTarget.getBoundingClientRect ? event.currentTarget : document.querySelector('#staff-container' + (m + 1) + ' .ben-inst-btn');
     var r = anchor ? anchor.getBoundingClientRect() : { left: 40, bottom: 120 };
-    menu.style.top = r.bottom + 6 + 'px';
+    // below the button, or above it when there is no room below
+    var h = menu.offsetHeight;
+    var top = r.bottom + 6;
+    if (top + h > window.innerHeight - 8 && r.top - 6 - h >= 8) top = r.top - 6 - h;
+    menu.style.top = Math.max(8, top) + 'px';
     menu.style.left = Math.max(8, Math.min(window.innerWidth - menu.offsetWidth - 8, r.left)) + 'px';
     setTimeout(function () {
       document.addEventListener(
@@ -7746,7 +7767,7 @@ function GrooveWriter() {
   var MY_KEY = 'benMyGrooves';
   var acct = null; // the account module, loaded only when needed
   function loadAccount() {
-    if (!acct) acct = import('./account.js?v=1797449581');
+    if (!acct) acct = import('./account.js?v=1797450160');
     return acct;
   }
   function localLoad() {
@@ -8252,7 +8273,7 @@ function GrooveWriter() {
       var ok = card.querySelector('.ben-wn-ok');
       if (ok) ok.onclick = close;
     }
-    import('./updates.js?v=1797449581')
+    import('./updates.js?v=1797450160')
       .then(function (m) {
         root.showWhatsNew = function () {
           show(m.UPDATES, true);
