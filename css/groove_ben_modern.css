@@ -2127,5 +2127,6 @@ html.ben-pads .staff-container .line-labels .ben-foot-label { color: var(--pad-h
 .ben-rows-menu .ben-rows-item.has b::after { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--ben-brand, #8b5cf6); margin-left: 6px; vertical-align: middle; }
 .ben-rows-menu .ben-rows-note:empty { display: none; }
 .ben-rows-menu .ben-rows-note { font-size: 12px; color: var(--ben-muted, #6b7280); padding: 6px 6px 2px; }
-.ben-rows-menu button.ben-rows-every { border-top: 1px solid var(--ben-line, #e5e7eb); border-radius: 0 0 8px 8px; margin-top: 4px; color: var(--ben-brand, #8b5cf6); font-size: 13px; }
-html.ben-dark .ben-rows-menu button.ben-rows-every { color: var(--ben-brand, #a78bfa); }
+.ben-rows-menu button.ben-rows-every, .ben-rows-menu button.ben-rows-reverse { border-top: 1px solid var(--ben-line, #e5e7eb); border-radius: 0 0 8px 8px; margin-top: 4px; color: var(--ben-brand, #8b5cf6); font-size: 13px; }
+html.ben-dark .ben-rows-menu button.ben-rows-every, html.ben-dark .ben-rows-menu button.ben-rows-reverse { color: var(--ben-brand, #a78bfa); }
+.ben-rows-menu button.ben-rows-reverse + button.ben-rows-every { border-top: none; margin-top: 0; }

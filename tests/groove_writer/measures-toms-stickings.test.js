@@ -301,6 +301,28 @@ describe('toggleBarRows (one bar)', () => {
     expect(document.getElementById('benRowsMenu')).toBeNull();
   });
 
+  it('reverses the stickings of one bar, or of every bar', () => {
+    const npm = 16;
+    gw.noteLabelClick({ preventDefault() {}, stopPropagation() {} }, 'stickings', 1);
+    gw.noteLabelPopupClick('stickings', 'all_right');
+    gw.noteLabelClick({ preventDefault() {}, stopPropagation() {} }, 'stickings', 2);
+    gw.noteLabelPopupClick('stickings', 'all_right');
+    gw.noteLabelClick({ preventDefault() {}, stopPropagation() {} }, 'stickings', 2);
+    gw.noteLabelPopupClick('stickings', 'reverse');
+    const st = (i) => document.getElementById('sticking_right' + i).style.color + '|' + document.getElementById('sticking_left' + i).style.color;
+    const R = st(0);
+    const L = st(npm);
+    expect(st(1)).toBe(R);
+    expect(L).not.toBe(R);
+    gw.stickingsReverseRL(); // every bar
+    expect([st(0), st(npm + 1)]).toEqual([L, R]);
+    gw.instrumentsMenu(null, 1); // bar 2 only
+    const rev = document.querySelector('#benRowsMenu .ben-rows-reverse');
+    expect(rev.style.display).toBe('');
+    rev.onclick();
+    expect([st(0), st(npm + 1)]).toEqual([L, L]);
+  });
+
   it('a row with notes cannot be unticked, and the menu says why', () => {
     gw.toggleBarRows(0, 'kick2');
     gw.noteLeftClick({ target: {}, preventDefault() {}, stopPropagation() {} }, 'kick2', 2);
