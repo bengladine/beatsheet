@@ -5,10 +5,10 @@
 //   { type: 'drumsheet-listen', id, q }  plays it, stopping what played; { type: 'drumsheet-listen', id: null } stops
 //                                        → { type: 'drumsheet-listening', id }  (null once stopped)
 // When it can draw and play, it says { type: 'drumsheet-service-ready' } to the page that opened it.
-import { GrooveUtils } from './groove_utils.js?v=1797438373';
-import './groove_display.js?v=1797438373'; // loads abc2svg (notation), jsmidgen and MIDI.js (sound)
-import { HOSTS } from './hostMessages.js?v=1797438373';
-import { hiddenPlayer, previewSvg } from './groovePreview.js?v=1797438373';
+import { GrooveUtils } from './groove_utils.js?v=1797449442';
+import './groove_display.js?v=1797449442'; // loads abc2svg (notation), jsmidgen and MIDI.js (sound)
+import { HOSTS } from './hostMessages.js?v=1797449442';
+import { hiddenPlayer, previewSvg } from './groovePreview.js?v=1797449442';
 
 const isReady = () =>
   typeof window.Abc !== 'undefined' &&

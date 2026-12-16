@@ -8,7 +8,7 @@ export const UPDATES = [
     items: [
       '<b>Left kick:</b> a second bass drum row for the left foot (written on mi, under the kick on fa).',
       '<b>Hi-hat foot has its own row:</b> a kick and a hi-hat foot on the same beat no longer share one cell.',
-      'Open them per bar with the <b>Kick L</b> and <b>HH foot</b> buttons in the bar, next to Toms, Cymbals and Stickings (right-click or hold a button: every bar).',
+      '<b>One Instruments button per bar:</b> tick Toms, Cymbals, Stickings, Kick L or HH foot for that bar, or use "Same rows in every bar".',
     ],
   },
   {
