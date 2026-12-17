@@ -984,7 +984,10 @@ html.ben-dark .pv-embed {
   background: color-mix(in srgb, var(--pad-sn) 40%, var(--pad-off));
   color: var(--ink);
 }
-.pv .step .p.kk.foot i {
+.pv .step .p.k2.on i {
+  background: var(--pad-kick);
+}
+.pv .step .p.hf.on i {
   background: var(--pad-hh);
 }
 .pv .step .p.t1.on i,
@@ -1467,4 +1470,85 @@ html:not(.ben-pv) #benPV {
   .pv-embed .rowbtn span {
     display: none;
   }
+}
+
+/* the Instruments button and its checklist (which extra rows the editor shows) */
+.pv .rowbtn.instbtn span,
+.pv-embed .rowbtn.instbtn span {
+  display: inline;
+}
+.pv .rowbtn.instbtn {
+  color: var(--ink);
+  white-space: nowrap;
+}
+.pv .rowbtn.instbtn .instcnt {
+  background: var(--brand);
+  color: #fff;
+  border-radius: 999px;
+  font-size: 10.5px;
+  line-height: 16px;
+  padding: 0 6px;
+}
+.pv #pv-beatMenu .bm-inst {
+  min-width: 240px;
+}
+.pv #pv-beatMenu .bm-inst button {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  border: none;
+  white-space: normal;
+}
+.pv #pv-beatMenu .bm-inst .ck {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border-radius: 5px;
+  border: 1.5px solid var(--muted);
+}
+.pv #pv-beatMenu .bm-inst button,
+.pv #pv-beatMenu .bm-inst button.on {
+  background: transparent;
+  color: var(--ink);
+}
+.pv #pv-beatMenu .bm-inst .ck {
+  display: grid;
+  place-items: center;
+}
+.pv #pv-beatMenu .bm-inst button.on .ck {
+  background: var(--brand);
+  border-color: var(--brand);
+}
+.pv #pv-beatMenu .bm-inst button.on .ck::after {
+  content: '';
+  width: 5px;
+  height: 9px;
+  margin-top: -2px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.pv #pv-beatMenu .bm-inst .tx {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+.pv #pv-beatMenu .bm-inst b {
+  font-size: 14px;
+  color: var(--ink);
+}
+.pv #pv-beatMenu .bm-inst small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.pv #pv-beatMenu .bm-inst .dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--brand);
+  vertical-align: middle;
+  margin-left: 4px;
 }

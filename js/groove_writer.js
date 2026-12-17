@@ -4308,8 +4308,7 @@ function GrooveWriter() {
   };
   // a permutation exercise or a view-only link needs the classic editor
   root.benClassicNeeded = function () {
-    // Drumsheet: the phone editor has no left-kick row yet; a groove with left-kick notes keeps the classic editor
-    return class_permutation_type != 'none' || !!root.myGrooveUtils.viewMode || anyBarHas('kick2');
+    return class_permutation_type != 'none' || !!root.myGrooveUtils.viewMode;
   };
   root.benPreviewNote = function (note_val) {
     play_single_note_for_note_setting(note_val);
