@@ -3,6 +3,14 @@
 // a returning visitor gets every entry newer than the last one they saw, by date.
 export const UPDATES = [
   {
+    id: 9,
+    date: '17 Dec 2026',
+    items: [
+      '<b>Only the toms and cymbals you use:</b> in the Instruments menu, pick Tom 1 to Tom 4, the crash or the ride one by one, or tick Toms or Cymbals for all of them.',
+      '<b>On phones too:</b> the phone editor has the Instruments menu, with Kick L and HH foot.',
+    ],
+  },
+  {
     id: 8,
     date: '16 Dec 2026',
     items: [

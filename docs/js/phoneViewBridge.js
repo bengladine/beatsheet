@@ -20,6 +20,7 @@ const NOTE_KEYS = [
   'H',
   'S',
   'K',
+  'K2',
   'T1',
   'T2',
   'T3',
@@ -32,7 +33,9 @@ const MIDI = {
   cr: [0, 49, 57, 52],
   rd: [0, 51, 53],
   sn: [0, 38, 22, 21, 37, 104, 107, 103, 106],
-  kk: [0, 35, 44, [35, 44]],
+  kk: [0, 35],
+  k2: [0, 35],
+  hf: [0, 44],
   t1: [0, 48],
   t2: [0, 47],
   t3: [0, 45],
@@ -45,6 +48,8 @@ const MUTE = {
   rd: 'hh',
   sn: 'snare',
   kk: 'kick',
+  k2: 'kick',
+  hf: 'kick',
   t1: 'tom1',
   t2: 'tom2',
   t3: 'tom3',
@@ -263,7 +268,7 @@ export function setupPhoneView(gw) {
       view = window.benPhoneView(root, host);
     } else {
       if (!loading)
-        loading = import('./phone_view.js?v=1797526878').then(() => {
+        loading = import('./phone_view.js?v=1797534532').then(() => {
           if (active && !view) view = window.benPhoneView(root, host);
           lastSig = noteSig(gw.benGetURL());
         });

@@ -2131,3 +2131,14 @@ html.ben-pads .staff-container .line-labels .ben-foot-label { color: var(--pad-h
 html.ben-dark .ben-rows-menu button.ben-rows-reverse { color: var(--ben-brand, #a78bfa); }
 .ben-rows-menu .ben-rows-item.ben-rows-every { border-top: 1px solid var(--ben-line, #e5e7eb); border-radius: 0 0 8px 8px; margin-top: 4px; padding-top: 10px; }
 .ben-rows-menu .ben-rows-every ~ button.ben-rows-reverse { border-top: none; margin-top: 0; }
+
+/* each tom, the crash and the ride on their own, under their group in the Instruments menu */
+.ben-rows-menu .ben-rows-chips { display: flex; flex-wrap: wrap; gap: 5px; padding: 0 6px 6px 32px; }
+.ben-rows-menu button.ben-rows-chip {
+  position: relative; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--ben-line, #d1d5db);
+  background: transparent; color: var(--ben-muted, #6b7280); font-size: 12px; font-weight: 600; line-height: 1.4;
+}
+.ben-rows-menu button.ben-rows-chip.on { border-color: var(--ben-brand, #8b5cf6); color: var(--ben-brand, #8b5cf6); background: color-mix(in srgb, var(--ben-brand, #8b5cf6) 14%, transparent); }
+html.ben-dark .ben-rows-menu button.ben-rows-chip.on { color: #c4b5fd; }
+.ben-rows-menu button.ben-rows-chip.has::after { content: ''; position: absolute; top: 1px; right: 2px; width: 5px; height: 5px; border-radius: 50%; background: var(--ben-brand, #8b5cf6); }
+html.ben-dark .ben-rows-menu button.ben-rows-chip:not(.on) { color: var(--ben-muted, #94a3b8); }

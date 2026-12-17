@@ -124,15 +124,17 @@
     // rows top to bottom, like the real editor; 'grp' rows show with their button (or when they hold notes)
     var ROWS = [
       { k: 'sk', name: 'Sticking', grp: 'stick' },
-      { k: 'cr', name: 'Crash', grp: 'cym' },
-      { k: 'rd', name: 'Ride', grp: 'cym' },
+      { k: 'cr', name: 'Crash', grp: 'crash' },
+      { k: 'rd', name: 'Ride', grp: 'ride' },
       { k: 'hh', name: 'Hi-hat' },
-      { k: 't1', name: 'Tom 1', grp: 'toms' },
-      { k: 't2', name: 'Tom 2', grp: 'toms' },
+      { k: 't1', name: 'Tom 1', grp: 't1' },
+      { k: 't2', name: 'Tom 2', grp: 't2' },
       { k: 'sn', name: 'Snare' },
-      { k: 't3', name: 'Tom 3', grp: 'toms' },
-      { k: 't4', name: 'Tom 4', grp: 'toms' },
+      { k: 't3', name: 'Tom 3', grp: 't3' },
+      { k: 't4', name: 'Tom 4', grp: 't4' },
       { k: 'kk', name: 'Kick' },
+      { k: 'k2', name: 'Kick L', grp: 'kick2' },
+      { k: 'hf', name: 'HH foot', grp: 'foot' },
     ];
     var KEYS = ROWS.map(function (r) { return r.k; });
     // every note state of the real editor: [name, letter in the link, mark on the pad]
@@ -141,12 +143,16 @@
       cr: [null, ['Crash', 'c', ''], ['Crash 2', 'C', '2'], ['Stacker / china', 's', 'st']],
       rd: [null, ['Ride', 'r', ''], ['Ride bell', 'b', 'bell']],
       sn: [null, ['Snare', 'o', ''], ['Snare accent', 'O', '>'], ['Ghost note', 'g', '( )'], ['Cross stick', 'x', 'x'], ['Buzz stroke', 'b', 'z'], ['Flam', 'f', 'fl'], ['Drag', 'd', 'dr'], ['Rim click', 'r', 'rim']],
-      kk: [null, ['Kick', 'o', ''], ['Hi-hat foot', 'x', 'hh'], ['Kick & hi-hat foot', 'X', '+hh']],
+      kk: [null, ['Kick', 'o', '']],
+      // the left kick (K2= in a link) and the hi-hat foot have rows of their own; in a link the hi-hat foot is still
+      // part of K= (x, or X with a kick)
+      k2: [null, ['Kick L', 'o', '']],
+      hf: [null, ['Hi-hat foot', 'x', '']],
       t1: [null, ['Tom 1', 'o', '']], t2: [null, ['Tom 2', 'o', '']], t3: [null, ['Tom 3', 'o', '']], t4: [null, ['Tom 4', 'o', '']],
       sk: [null, ['Right', 'R', 'R'], ['Left', 'L', 'L'], ['R/L (both)', 'B', 'R/L'], ['Count', 'c', 'c']],
     };
     function mark(k, v) { return v && STATES[k][v] ? STATES[k][v][2] : ''; }
-    function stateClass(k, v) { return k === 'sn' && v === 3 ? ' gnote' : k === 'kk' && v === 2 ? ' foot' : k === 'sk' && v === 2 ? ' left' : ''; }
+    function stateClass(k, v) { return k === 'sn' && v === 3 ? ' gnote' : k === 'hf' && v ? ' foot' : k === 'sk' && v === 2 ? ' left' : ''; }
     // Grid levels, named like the real editor ('4' quarters ... '32' 32nds, '8t' triplets, '16t' sextuplets)
     var LEVELS = ['4', '8', '16', '32', '8t', '16t'];
     var LEVEL_NAME = { 4: 'Quarters', 8: '8ths', 16: '16ths', 32: '32nds', '8t': 'Triplets', '16t': 'Sextuplets' };
@@ -188,11 +194,14 @@
       mk('x-x-x-x-x-x-----', '----x-------x---', 'x-------x-------'),
     ];
     // extra rows start closed: simple editing first, open them when you want them
-    var showGrp = { toms: false, cym: false, stick: false };
+    // every row opens on its own (each tom, the crash, the ride); the Instruments menu groups toms and cymbals
+    var showGrp = { t1: false, t2: false, t3: false, t4: false, crash: false, ride: false, stick: false, kick2: false, foot: false };
     var GRP = {
-      toms: { name: 'Toms', icon: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>' },
-      cym: { name: 'Cymbals', icon: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></svg>' },
-      stick: { name: 'Sticking', icon: '<svg viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11m0-6.5a1.5 1.5 0 0 1 3 0V11m0-5a1.5 1.5 0 0 1 3 0v6m0-3.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L4.5 14a1.6 1.6 0 0 1 2.6-1.8L8 13"/></svg>' },
+      toms: { name: 'Toms', hint: 'all four, or only the ones you use', icon: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>' },
+      cym: { name: 'Cymbals', hint: 'crash and ride, or one of them', icon: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></svg>' },
+      kick2: { name: 'Kick L', hint: 'second bass drum, left foot' },
+      foot: { name: 'HH foot', hint: 'hi-hat played with the foot' },
+      stick: { name: 'Stickings', hint: 'R / L under the notes', icon: '<svg viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11m0-6.5a1.5 1.5 0 0 1 3 0V11m0-5a1.5 1.5 0 0 1 3 0v6m0-3.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L4.5 14a1.6 1.6 0 0 1 2.6-1.8L8 13"/></svg>' },
     };
 
     // ----- options (default: the view you liked: one long strip, free glide, whole sheet) -----
@@ -207,6 +216,10 @@
     var selBar = 0;
     var follow = true, followPaused = false;
 
+    var GRP_ORDER = ['toms', 'cym', 'stick', 'kick2', 'foot'];
+    var GRP_MEMBERS = { toms: ['t1', 't2', 't3', 't4'], cym: ['crash', 'ride'] };
+    var ROW_SHORT = { t1: 'Tom 1', t2: 'Tom 2', t3: 'Tom 3', t4: 'Tom 4', crash: 'Crash', ride: 'Ride' };
+    function members(g) { return GRP_MEMBERS[g] || [g]; }
     function hasGrp(g) { return bars.some(function (b) { return ROWS.some(function (r) { return r.grp === g && b[r.k].some(Boolean); }); }); }
     function visibleRows() { return ROWS.filter(function (r) { return !r.grp || showGrp[r.grp]; }); }
 
@@ -288,12 +301,9 @@
       LEVELS.forEach(function (l) { g += '<option value="' + l + '"' + (l === lvl && !mixed ? ' selected' : '') + '>' + LEVEL_NAME[l] + '</option>'; });
       if (mixed) g += '<option value="mixed" selected disabled>Mixed</option>';
       g += '</select>';
-      var t = function (grp) {
-        var on = showGrp[grp], has = hasGrp(grp);
-        return '<button type="button" class="rowbtn' + (on ? ' on' : '') + (has ? ' has' : '') + '" data-grp="' + grp + '" aria-pressed="' + on + '" title="' + GRP[grp].name +
-          ' rows' + (has && !on ? ' (closed, but they hold notes)' : '') + '">' + GRP[grp].icon + '<span>' + GRP[grp].name + '</span></button>';
-      };
-      return '<div class="tools">' + g + '<span class="rowbtns">' + t('toms') + t('cym') + t('stick') + '</span></div>';
+      var n = Object.keys(showGrp).filter(function (k) { return showGrp[k]; }).length;
+      return '<div class="tools">' + g + '<span class="rowbtns"><button type="button" class="rowbtn instbtn' + (n ? ' on' : '') + '" aria-haspopup="true" title="Toms, cymbals, stickings, left kick and hi-hat foot">' +
+        '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Instruments</span>' + (n ? '<b class="instcnt">' + n + '</b>' : '') + '</button></span></div>';
     }
 
     function renderEditor(noFit) {
@@ -621,14 +631,8 @@
       if (rn) { if ($('beatMenu')) closeBeatMenu(); else rowMenu(rn); return; }
       var bm = e.target.closest('.barmenu');
       if (bm) { if ($('beatMenu')) closeBeatMenu(); else barMenu(bm); return; }
-      var gb = e.target.closest('.tools .rowbtn[data-grp]');
-      if (gb) {
-        var g = gb.dataset.grp;
-        showGrp[g] = !showGrp[g];
-        if (!showGrp[g] && hasGrp(g)) toast(GRP[g].name + ' closed: their notes still play and stay on the sheet', '', null);
-        layout();
-        return;
-      }
+      var ib = e.target.closest('.tools .instbtn');
+      if (ib) { if ($('beatMenu')) closeBeatMenu(); else instMenu(ib); return; }
       if (e.target.id === 'pv-addBar') {
         var last = bars[bars.length - 1], nb = { ts: last.ts.slice(), dv: last.dv.slice() };
         KEYS.forEach(function (k) { nb[k] = last[k].slice(); });
@@ -646,10 +650,40 @@
       p.querySelector('i').textContent = mark(r, v);
       if (v && r !== 'sk') preview(r, v);
       editor.querySelectorAll('.map').forEach(updateMapNotes);
-      editor.querySelectorAll('.tools .rowbtn[data-grp]').forEach(function (bt) { bt.classList.toggle('has', hasGrp(bt.dataset.grp)); });
       renderSheet();
       setSel(bi, false);
       commit();
+    }
+    // the Instruments menu: which extra rows the editor shows (a row that holds notes can be closed: its notes
+    // still play and stay on the sheet)
+    function instMenu(btn) {
+      var html = function (note) {
+        return '<div class="bm-t">Rows in the editor</div><div class="bm-list bm-inst">' + GRP_ORDER.map(function (k) {
+          var ms = members(k), on = ms.filter(function (x) { return showGrp[x]; }).length;
+          var has = ms.some(hasGrp), all = on === ms.length;
+          var h = '<button type="button" data-keep="1" data-grp="' + k + '" class="' + (all ? 'on' : on ? 'some' : '') + '" role="menuitemcheckbox" aria-checked="' + (all ? 'true' : on ? 'mixed' : 'false') + '">' +
+            '<span class="ck"></span><span class="tx"><b>' + GRP[k].name + (has ? ' <i class="dot"></i>' : '') + '</b><small>' + GRP[k].hint + '</small></span></button>';
+          // each tom, the crash and the ride on their own
+          if (ms.length > 1) h += '<div class="chips">' + ms.map(function (x) {
+            return '<button type="button" data-keep="1" data-row="' + x + '" class="chip' + (showGrp[x] ? ' on' : '') + (hasGrp(x) ? ' has' : '') + '" aria-pressed="' + showGrp[x] + '">' + ROW_SHORT[x] + '</button>';
+          }).join('') + '</div>';
+          return h;
+        }).join('') + '</div>' + (note ? '<div class="bm-note">' + note + '</div>' : '');
+      };
+      popMenu(btn, html(), function (o, m) {
+        var g = o.dataset.grp, x = o.dataset.row, list;
+        if (g) {
+          list = members(g);
+          var open = !list.every(function (k) { return showGrp[k]; });
+          list.forEach(function (k) { showGrp[k] = open; });
+        } else if (x) {
+          list = [x];
+          showGrp[x] = !showGrp[x];
+        } else return;
+        layout();
+        var closedWithNotes = list.filter(function (k) { return !showGrp[k] && hasGrp(k); });
+        m.innerHTML = html(closedWithNotes.length ? closedWithNotes.map(function (k) { return ROW_SHORT[k] || GRP[k].name; }).join(', ') + ' closed: the notes still play and stay on the sheet.' : '');
+      });
     }
     var WORD_AT = function (b, s) { var u = U(b), bt = Math.floor(s / u), k = Math.round((s % u) / (u / b.dv[bt])); return k ? WORDS[b.dv[bt]][k - 1] : String(bt + 1); };
     function noteMenu(p) {
@@ -709,11 +743,11 @@
       } else if (r === 'sn') {
         add('All accented', allOn(2)); add('All normal', allOn(1)); add('All ghosts', allOn(3));
         [[1, 'Normal'], [2, 'Accent'], [3, 'Ghost'], [6, 'Flam'], [7, 'Drag'], [4, 'Cross stick'], [8, 'Rim'], [5, 'Buzz']].forEach(function (c, i) { add('→ convert to ' + c[1], conv(c[0]), i === 0); });
-      } else if (r === 'kk') {
+      } else if (r === 'kk' || r === 'k2') {
         add('All kicks on', allOn(1));
-        [[1, 'Kick'], [2, 'Hi-hat foot'], [3, 'Kick + hi-hat foot']].forEach(function (c, i) { add('→ convert to ' + c[1], conv(c[0]), i === 0); });
-        var foot = function (want) { return function (b, count) { for (var p = 0; p < barLen(b); p += 12) { if ((p % 24 === 0) !== want) continue; ensurePlace(b, p, count); b.kk[p] = b.kk[p] === 1 || b.kk[p] === 3 ? 3 : 2; } }; };
-        add('Hi-hat foot on the numbers', foot(true), true); add('Hi-hat foot on the &s', foot(false));
+      } else if (r === 'hf') {
+        var foot = function (want) { return function (b, count) { for (var p = 0; p < barLen(b); p += 12) { if ((p % 24 === 0) !== want) continue; ensurePlace(b, p, count); b.hf[p] = 1; } }; };
+        add('Hi-hat foot on the numbers', foot(true)); add('Hi-hat foot on the &s', foot(false)); add('All hi-hat foot on', allOn(1));
       } else if (r === 'hh') {
         add('Quarter notes (on the beat)', function (b, c) { fillRow(b, 'hh', 24, null, c); });
         add('8th notes', function (b, c) { fillRow(b, 'hh', 12, null, c); });
@@ -726,7 +760,7 @@
         clear();
         add('All hi-hats on', allOn(1));
         [[1, 'Normal'], [3, 'Accent'], [2, 'Open']].forEach(function (c, i) { add('→ convert to ' + c[1], conv(c[0]), i === 0); });
-        var move = function (to, v) { return function (b) { b.hh.forEach(function (x, p) { if (x) { b[to][p] = v; b.hh[p] = 0; } }); showGrp.cym = true; }; };
+        var move = function (to, v) { return function (b) { b.hh.forEach(function (x, p) { if (x) { b[to][p] = v; b.hh[p] = 0; } }); showGrp[to === 'rd' ? 'ride' : 'crash'] = true; }; };
         add('→ convert to Ride', move('rd', 1)); add('→ convert to Ride bell', move('rd', 2)); add('→ convert to Crash', move('cr', 1));
       } else {
         add('All ' + name + ' on', allOn(1));
@@ -1015,8 +1049,8 @@
       // a place in the bar -> x: each beat's own cells spread over the beat
       var sx = function (s) { var bt = Math.floor(s / u), d = b.dv[bt], j = Math.round((s % u) / (u / d)); return x0 + pad + bt * bw + ((j + 0.5) / d) * bw; };
       // where each instrument sits on the staff (drum notation)
-      var Y = { cr: top - sp, hh: top - 0.5 * sp, rd: top, t1: top + 0.5 * sp, t2: top + sp, sn: top + 1.5 * sp, t3: top + 2 * sp, t4: top + 2.5 * sp, kk: top + 3.5 * sp };
-      var X = { hh: 1, rd: 1, cr: 1 };
+      var Y = { cr: top - sp, hh: top - 0.5 * sp, rd: top, t1: top + 0.5 * sp, t2: top + sp, sn: top + 1.5 * sp, t3: top + 2 * sp, t4: top + 2.5 * sp, kk: top + 3.5 * sp, k2: top + 4 * sp, hf: top + 4.5 * sp };
+      var X = { hh: 1, rd: 1, cr: 1, hf: 1 };
       var yStem = top - 20;
       // how many beams a beat needs
       var beams = function (bt) {
@@ -1043,10 +1077,7 @@
               var xh = function (yy) { return '<path class="svg-x" d="M' + (x - 3) + ' ' + (yy - 3) + 'l6 6m0 -6l-6 6"/>'; };
               var head = function (yy) { return '<ellipse class="svg-note" cx="' + x + '" cy="' + yy + '" rx="4" ry="3" transform="rotate(-20 ' + x + ' ' + yy + ')"/>'; };
               var above = function (t) { return '<text class="svg-tup" text-anchor="middle" x="' + x + '" y="' + (yStem - 4 - (key === 'sn' ? 0 : 8)) + '">' + t + '</text>'; };
-              if (key === 'kk') {
-                if (v !== 2) g += head(y);
-                if (v >= 2) { g += xh(top + 4.5 * sp); y = Math.max(v === 3 ? y : 0, top + 4.5 * sp); }
-              } else if (key === 'rd' && v === 2) g += '<path class="svg-note" d="M' + x + ' ' + (y - 4) + 'l4 4l-4 4l-4 -4z"/>'; // ride bell: a diamond
+              if (key === 'rd' && v === 2) g += '<path class="svg-note" d="M' + x + ' ' + (y - 4) + 'l4 4l-4 4l-4 -4z"/>'; // ride bell: a diamond
               else if (key === 'hh' && v === 4) g += '<path class="svg-x" d="M' + (x - 4) + ' ' + (y + 3) + 'l4 -7l4 7z"/>'; // cowbell: a triangle
               else if (key === 'hh' && v >= 5) g += '<circle class="svg-note" cx="' + x + '" cy="' + y + '" r="3"/>'; // click
               else if (key === 'cr' && v === 3) g += xh(y) + '<circle class="svg-x" cx="' + x + '" cy="' + y + '" r="5"/>'; // stacker
@@ -1201,7 +1232,10 @@
       var ch = function (key, v) { return v ? STATES[key][v][1] : '-'; };
       var row = function (key) { return '|' + bars.map(function (b) { return places(b, function (b, p) { return ch(key, b[key][p]); }); }).join('|') + '|'; };
       var H = '|' + bars.map(function (b) { return places(b, function (b, s) { return b.cr[s] ? ch('cr', b.cr[s]) : b.rd[s] ? ch('rd', b.rd[s]) : ch('hh', b.hh[s]); }); }).join('|') + '|';
-      var q = 'TimeSig=' + base.join('/') + '&Div=' + 4 * L + '&Measures=' + bars.length + '&H=' + H + '&S=' + row('sn') + '&K=' + row('kk');
+      // the kick and the hi-hat foot share K= in a link: o kick, x hi-hat foot, X both
+      var K = '|' + bars.map(function (b) { return places(b, function (b, p) { return b.kk[p] && b.hf[p] ? 'X' : b.hf[p] ? 'x' : b.kk[p] ? 'o' : '-'; }); }).join('|') + '|';
+      var q = 'TimeSig=' + base.join('/') + '&Div=' + 4 * L + '&Measures=' + bars.length + '&H=' + H + '&S=' + row('sn') + '&K=' + K;
+      if (bars.some(function (b) { return b.k2.some(Boolean); })) q += '&K2=' + row('k2');
       ['t1', 't2', 't3', 't4'].forEach(function (k, i) { if (bars.some(function (b) { return b[k].some(Boolean); })) q += '&T' + (i + 1) + '=' + row(k); });
       if (bars.some(function (b) { return b.sk.some(Boolean); }))
         q += '&Stickings=' + row('sk');
@@ -1292,7 +1326,7 @@
       cr: [0, 'Db3', 'A3', 'E3'],
       rd: [0, 'Eb3', 'F3'],
       sn: [0, 'D2', 'Bb0', 'A0', 'Db2', 'Ab7', 'B7', 'G7', 'Bb7'],
-      kk: [0, 'B1', 'Ab2', 'B1'],
+      kk: [0, 'B1'], k2: [0, 'B1'], hf: [0, 'Ab2'],
       t1: [0, 'C3'], t2: [0, 'B2'], t3: [0, 'A2'], t4: [0, 'G2'],
     };
     var KIT_VEL = { hh: [0, 85, 85, 120, 85, 85, 120, 85], sn: [0, 85, 120, 50, 85, 85, 85, 85, 85] };
@@ -1326,7 +1360,6 @@
       if (!k || !kit[k]) return false;
       var vel = (KIT_VEL[r] && KIT_VEL[r][v]) || 85;
       sample(k, t, vel);
-      if (r === 'kk' && v === 3) sample('Ab2', t, 85);
       return true;
     }
     var TOM_HZ = { t1: 220, t2: 170, t3: 130, t4: 95 };
@@ -1362,7 +1395,8 @@
       if (r === 'sn' && v === 5) return noise(t, 'bandpass', 2200, 0.4, 0.35);
       if (r === 'sn' && v === 7) { [0.05, 0.025].forEach(function (d) { if (t - d > ac.currentTime) noise(t - d, 'bandpass', 1800, 0.05, 0.25); }); return noise(t, 'bandpass', 1800, 0.16, 0.7); }
       if (r === 'sn' && v === 6) { noise(t - 0.025 > ac.currentTime ? t - 0.025 : t, 'bandpass', 1800, 0.08, 0.3); return noise(t, 'bandpass', 1800, 0.16, 0.7); }
-      if (r === 'kk' && v >= 2) { noise(t, 'highpass', 6000, 0.04, 0.3); if (v === 2) return; }
+      if (r === 'hf') return noise(t, 'highpass', 6000, 0.04, 0.3);
+      if (r === 'k2') r = 'kk';
       var g = ac.createGain();
       g.connect(ac.destination);
       if (r === 'kk' || TOM_HZ[r]) {
@@ -1601,7 +1635,7 @@
       if (!(ts0[0] > 0 && (ts0[1] === 4 || ts0[1] === 8 || ts0[1] === 2 || ts0[1] === 16))) ts0 = [4, 4];
       var div = +P.Div || 16, L = div / 4; // cells per quarter note
       var lines = {}, nBars = 0;
-      ['H', 'S', 'K', 'T1', 'T2', 'T3', 'T4', 'Stickings'].forEach(function (k) {
+      ['H', 'S', 'K', 'K2', 'T1', 'T2', 'T3', 'T4', 'Stickings'].forEach(function (k) {
         if (!P[k]) return;
         var parts = P[k].split('|').filter(function (x, i, a) { return !(x === '' && (i === 0 || i === a.length - 1)); });
         lines[k] = parts;
@@ -1628,7 +1662,12 @@
           else put('hh', j, LET.hh[c] || 1);
         });
         row('S').split('').forEach(function (c, j) { if (c !== '-') put('sn', j, LET.sn[c] || 1); });
-        row('K').split('').forEach(function (c, j) { if (c !== '-') put('kk', j, LET.kk[c] || 1); });
+        row('K').split('').forEach(function (c, j) {
+          if (c === '-') return;
+          if (c === 'x' || c === 'X') put('hf', j, 1);
+          if (c !== 'x') put('kk', j, 1);
+        });
+        row('K2').split('').forEach(function (c, j) { if (c !== '-') put('k2', j, 1); });
         ['T1', 'T2', 'T3', 'T4'].forEach(function (T, i) { row(T).split('').forEach(function (c, j) { if (c !== '-') put('t' + (i + 1), j, 1); }); });
         row('Stickings').split('').forEach(function (c, j) { if (c !== '-') put('sk', j, LET.sk[c] || LET.sk[c.toUpperCase()] || LET.sk[c.toLowerCase()] || 0); });
         // every beat: its grid from &Grid=, else the coarsest one that holds its notes
