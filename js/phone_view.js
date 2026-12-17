@@ -124,14 +124,14 @@
     // rows top to bottom, like the real editor; 'grp' rows show with their button (or when they hold notes)
     var ROWS = [
       { k: 'sk', name: 'Sticking', grp: 'stick' },
-      { k: 'cr', name: 'Crash', grp: 'cym' },
-      { k: 'rd', name: 'Ride', grp: 'cym' },
+      { k: 'cr', name: 'Crash', grp: 'crash' },
+      { k: 'rd', name: 'Ride', grp: 'ride' },
       { k: 'hh', name: 'Hi-hat' },
-      { k: 't1', name: 'Tom 1', grp: 'toms' },
-      { k: 't2', name: 'Tom 2', grp: 'toms' },
+      { k: 't1', name: 'Tom 1', grp: 't1' },
+      { k: 't2', name: 'Tom 2', grp: 't2' },
       { k: 'sn', name: 'Snare' },
-      { k: 't3', name: 'Tom 3', grp: 'toms' },
-      { k: 't4', name: 'Tom 4', grp: 'toms' },
+      { k: 't3', name: 'Tom 3', grp: 't3' },
+      { k: 't4', name: 'Tom 4', grp: 't4' },
       { k: 'kk', name: 'Kick' },
       { k: 'k2', name: 'Kick L', grp: 'kick2' },
       { k: 'hf', name: 'HH foot', grp: 'foot' },
@@ -194,10 +194,11 @@
       mk('x-x-x-x-x-x-----', '----x-------x---', 'x-------x-------'),
     ];
     // extra rows start closed: simple editing first, open them when you want them
-    var showGrp = { toms: false, cym: false, stick: false, kick2: false, foot: false };
+    // every row opens on its own (each tom, the crash, the ride); the Instruments menu groups toms and cymbals
+    var showGrp = { t1: false, t2: false, t3: false, t4: false, crash: false, ride: false, stick: false, kick2: false, foot: false };
     var GRP = {
-      toms: { name: 'Toms', hint: 'tom 1 to 4', icon: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>' },
-      cym: { name: 'Cymbals', hint: 'crash and ride rows', icon: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></svg>' },
+      toms: { name: 'Toms', hint: 'all four, or only the ones you use', icon: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>' },
+      cym: { name: 'Cymbals', hint: 'crash and ride, or one of them', icon: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></svg>' },
       kick2: { name: 'Kick L', hint: 'second bass drum, left foot' },
       foot: { name: 'HH foot', hint: 'hi-hat played with the foot' },
       stick: { name: 'Stickings', hint: 'R / L under the notes', icon: '<svg viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11m0-6.5a1.5 1.5 0 0 1 3 0V11m0-5a1.5 1.5 0 0 1 3 0v6m0-3.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L4.5 14a1.6 1.6 0 0 1 2.6-1.8L8 13"/></svg>' },
@@ -216,6 +217,9 @@
     var follow = true, followPaused = false;
 
     var GRP_ORDER = ['toms', 'cym', 'stick', 'kick2', 'foot'];
+    var GRP_MEMBERS = { toms: ['t1', 't2', 't3', 't4'], cym: ['crash', 'ride'] };
+    var ROW_SHORT = { t1: 'Tom 1', t2: 'Tom 2', t3: 'Tom 3', t4: 'Tom 4', crash: 'Crash', ride: 'Ride' };
+    function members(g) { return GRP_MEMBERS[g] || [g]; }
     function hasGrp(g) { return bars.some(function (b) { return ROWS.some(function (r) { return r.grp === g && b[r.k].some(Boolean); }); }); }
     function visibleRows() { return ROWS.filter(function (r) { return !r.grp || showGrp[r.grp]; }); }
 
@@ -297,7 +301,7 @@
       LEVELS.forEach(function (l) { g += '<option value="' + l + '"' + (l === lvl && !mixed ? ' selected' : '') + '>' + LEVEL_NAME[l] + '</option>'; });
       if (mixed) g += '<option value="mixed" selected disabled>Mixed</option>';
       g += '</select>';
-      var n = GRP_ORDER.filter(function (k) { return showGrp[k]; }).length;
+      var n = Object.keys(showGrp).filter(function (k) { return showGrp[k]; }).length;
       return '<div class="tools">' + g + '<span class="rowbtns"><button type="button" class="rowbtn instbtn' + (n ? ' on' : '') + '" aria-haspopup="true" title="Toms, cymbals, stickings, left kick and hi-hat foot">' +
         '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Instruments</span>' + (n ? '<b class="instcnt">' + n + '</b>' : '') + '</button></span></div>';
     }
@@ -655,16 +659,30 @@
     function instMenu(btn) {
       var html = function (note) {
         return '<div class="bm-t">Rows in the editor</div><div class="bm-list bm-inst">' + GRP_ORDER.map(function (k) {
-          return '<button type="button" data-keep="1" data-grp="' + k + '" class="' + (showGrp[k] ? 'on' : '') + '" role="menuitemcheckbox" aria-checked="' + showGrp[k] + '">' +
-            '<span class="ck"></span><span class="tx"><b>' + GRP[k].name + (hasGrp(k) ? ' <i class="dot"></i>' : '') + '</b><small>' + GRP[k].hint + '</small></span></button>';
+          var ms = members(k), on = ms.filter(function (x) { return showGrp[x]; }).length;
+          var has = ms.some(hasGrp), all = on === ms.length;
+          var h = '<button type="button" data-keep="1" data-grp="' + k + '" class="' + (all ? 'on' : on ? 'some' : '') + '" role="menuitemcheckbox" aria-checked="' + (all ? 'true' : on ? 'mixed' : 'false') + '">' +
+            '<span class="ck"></span><span class="tx"><b>' + GRP[k].name + (has ? ' <i class="dot"></i>' : '') + '</b><small>' + GRP[k].hint + '</small></span></button>';
+          // each tom, the crash and the ride on their own
+          if (ms.length > 1) h += '<div class="chips">' + ms.map(function (x) {
+            return '<button type="button" data-keep="1" data-row="' + x + '" class="chip' + (showGrp[x] ? ' on' : '') + (hasGrp(x) ? ' has' : '') + '" aria-pressed="' + showGrp[x] + '">' + ROW_SHORT[x] + '</button>';
+          }).join('') + '</div>';
+          return h;
         }).join('') + '</div>' + (note ? '<div class="bm-note">' + note + '</div>' : '');
       };
       popMenu(btn, html(), function (o, m) {
-        var g = o.dataset.grp;
-        if (!g) return;
-        showGrp[g] = !showGrp[g];
+        var g = o.dataset.grp, x = o.dataset.row, list;
+        if (g) {
+          list = members(g);
+          var open = !list.every(function (k) { return showGrp[k]; });
+          list.forEach(function (k) { showGrp[k] = open; });
+        } else if (x) {
+          list = [x];
+          showGrp[x] = !showGrp[x];
+        } else return;
         layout();
-        m.innerHTML = html(!showGrp[g] && hasGrp(g) ? GRP[g].name + ' closed: their notes still play and stay on the sheet.' : '');
+        var closedWithNotes = list.filter(function (k) { return !showGrp[k] && hasGrp(k); });
+        m.innerHTML = html(closedWithNotes.length ? closedWithNotes.map(function (k) { return ROW_SHORT[k] || GRP[k].name; }).join(', ') + ' closed: the notes still play and stay on the sheet.' : '');
       });
     }
     var WORD_AT = function (b, s) { var u = U(b), bt = Math.floor(s / u), k = Math.round((s % u) / (u / b.dv[bt])); return k ? WORDS[b.dv[bt]][k - 1] : String(bt + 1); };
@@ -742,7 +760,7 @@
         clear();
         add('All hi-hats on', allOn(1));
         [[1, 'Normal'], [3, 'Accent'], [2, 'Open']].forEach(function (c, i) { add('→ convert to ' + c[1], conv(c[0]), i === 0); });
-        var move = function (to, v) { return function (b) { b.hh.forEach(function (x, p) { if (x) { b[to][p] = v; b.hh[p] = 0; } }); showGrp.cym = true; }; };
+        var move = function (to, v) { return function (b) { b.hh.forEach(function (x, p) { if (x) { b[to][p] = v; b.hh[p] = 0; } }); showGrp[to === 'rd' ? 'ride' : 'crash'] = true; }; };
         add('→ convert to Ride', move('rd', 1)); add('→ convert to Ride bell', move('rd', 2)); add('→ convert to Crash', move('cr', 1));
       } else {
         add('All ' + name + ' on', allOn(1));

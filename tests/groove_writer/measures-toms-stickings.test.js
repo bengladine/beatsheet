@@ -320,6 +320,40 @@ describe('toggleBarRows (one bar)', () => {
     expect(gw.barRowShown(2, 'kick2')).toBe(true);
   });
 
+  it('opens one tom, or the crash or ride alone', () => {
+    const bar1 = document.getElementById('staff-container1');
+    gw.toggleBarRows(0, 't2');
+    const vis = (t) => bar1.querySelector('#tom' + t + '-container').style.display;
+    expect([1, 2, 3, 4].map(vis)).toEqual(['none', 'block', 'none', 'none']);
+    expect(gw.barRowShown(0, 'toms')).toBe(true);
+    // the group: ticking opens the four, unticking closes them
+    gw.setBarRows(0, 'toms', true);
+    expect([1, 2, 3, 4].map(vis)).toEqual(['block', 'block', 'block', 'block']);
+    gw.setBarRows(0, 'toms', false);
+    expect(gw.barRowShown(0, 'toms')).toBe(false);
+    gw.toggleBarRows(0, 'ride');
+    expect([gw.barRowShown(0, 'ride'), gw.barRowShown(0, 'crash'), gw.barRowShown(0, 'cym')]).toEqual([true, false, true]);
+    expect(bar1.querySelector('.ben-cym-ride')).not.toBeNull();
+    expect(bar1.querySelector('.ben-cym-crash')).toBeNull();
+    gw.toggleBarRows(0, 'crash');
+    const rows = [...bar1.querySelectorAll('.ben-cym-crash, .ben-cym-ride')].map((r) => (r.classList.contains('ben-cym-crash') ? 'crash' : 'ride'));
+    expect(rows).toEqual(['crash', 'ride']);
+  });
+
+  it('the Instruments menu has a chip per tom and per cymbal', () => {
+    gw.instrumentsMenu(null, 0);
+    const menu = document.getElementById('benRowsMenu');
+    const chip = (k) => menu.querySelector('.ben-rows-chip[data-kind="' + k + '"]');
+    expect(['t1', 't2', 't3', 't4', 'crash', 'ride'].every((k) => chip(k))).toBe(true);
+    chip('t3').onclick();
+    expect(gw.barRowShown(0, 't3')).toBe(true);
+    expect(gw.barRowShown(0, 't1')).toBe(false);
+    const toms = menu.querySelector('input[data-kind="toms"]');
+    expect(toms.indeterminate).toBe(true);
+    toms.onchange();
+    expect(['t1', 't2', 't3', 't4'].every((k) => gw.barRowShown(0, k))).toBe(true);
+  });
+
   it('reverses the stickings of one bar, or of every bar', () => {
     const npm = 16;
     gw.noteLabelClick({ preventDefault() {}, stopPropagation() {} }, 'stickings', 1);

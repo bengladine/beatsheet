@@ -6769,33 +6769,48 @@ function GrooveWriter() {
   // them to every bar) and always when they hold notes, so a note is never hidden. Links carry these
   // notes whenever the groove has them: what is open only changes what the editor shows.
   // ---------------------------------------------------------------------
-  var ROW_KINDS = ['toms', 'cym', 'stick', 'kick2', 'foot'];
+  // every row on its own (each tom, the crash and the ride too); 'toms' and 'cym' name their group
+  var ROW_KINDS = ['t1', 't2', 't3', 't4', 'crash', 'ride', 'stick', 'kick2', 'foot'];
+  var ROW_GROUPS = { toms: ['t1', 't2', 't3', 't4'], cym: ['crash', 'ride'] };
+  function rowMembers(kind) {
+    return ROW_GROUPS[kind] || [kind];
+  }
   var ROW_INFO = {
-    toms: { name: 'Toms', short: 'Toms', icon: 'fa-circle-o', hint: 'tom 1 to 4' },
-    cym: { name: 'Cymbals (crash and ride)', short: 'Cymbals', icon: 'fa-dot-circle-o', hint: 'crash and ride rows' },
+    t1: { short: 'Tom 1' },
+    t2: { short: 'Tom 2' },
+    t3: { short: 'Tom 3' },
+    t4: { short: 'Tom 4' },
+    crash: { short: 'Crash' },
+    ride: { short: 'Ride' },
+    toms: { name: 'Toms', short: 'Toms', icon: 'fa-circle-o', hint: 'all four, or only the ones you use' },
+    cym: { name: 'Cymbals (crash and ride)', short: 'Cymbals', icon: 'fa-dot-circle-o', hint: 'crash and ride, or one of them' },
     stick: { name: 'Stickings', short: 'Stickings', icon: 'fa-hand-paper-o', hint: 'R / L under the notes' },
     kick2: { name: 'Left kick (second bass drum, mi on the sheet)', short: 'Kick L', icon: 'fa-circle', hint: 'second bass drum, left foot' },
     foot: { name: 'Hi-hat foot', short: 'HH foot', icon: 'fa-times', hint: 'hi-hat played with the foot' },
   };
-  var class_rows_open = {}; // bar index → { toms, cym, stick, kick2, foot } opened in that bar
+  var class_rows_open = {}; // bar index → { t1..t4, crash, ride, stick, kick2, foot } opened in that bar
   // "Same rows in every bar": while on, opening or closing a row does it in every bar (and new bars
   // get the same rows); turning it off gives every bar back the rows it had before
   var class_rows_same = null; // null, or { rows: {kind: open}, saved: copy of class_rows_open }
 
   function barHasRow(m, kind) {
+    if (ROW_GROUPS[kind]) return ROW_GROUPS[kind].some((k) => barHasRow(m, k));
     var npm = class_notes_per_measure;
+    var tom = /^t[1-4]$/.test(kind) ? +kind[1] : 0;
     for (var j = 0; j < npm; j++) {
       var id = m * npm + j;
-      if (kind === 'toms') {
-        for (var t = 1; t <= 4; t++)
-          if (document.getElementById('tom_circle' + t + '-' + id) && get_tom_state(id, t, 'URL') !== '-') return true;
+      if (tom) {
+        if (document.getElementById('tom_circle' + tom + '-' + id) && get_tom_state(id, tom, 'URL') !== '-') return true;
       } else if (kind === 'stick') {
         if (document.getElementById('sticking_right' + id) && get_sticking_state(id, 'URL') !== '-') return true;
       } else if (kind === 'kick2') {
         if (get_kick2_state(id, 'URL') !== '-') return true;
       } else if (kind === 'foot') {
         if (document.getElementById('kick_splash' + id) && kick_foot_parts(id).foot) return true;
-      } else if (document.getElementById('hi-hat' + id) && cymRowFor(get_hh_state(id, 'URL'))) return true;
+      } else if (document.getElementById('hi-hat' + id)) {
+        var cym = cymRowFor(get_hh_state(id, 'URL'));
+        if (cym && cym.key === kind) return true;
+      }
     }
     return false;
   }
@@ -6805,6 +6820,7 @@ function GrooveWriter() {
   }
   // a row that holds notes stays open, also after its last note is taken away (until you close it)
   function rowShown(m, kind) {
+    if (ROW_GROUPS[kind]) return ROW_GROUPS[kind].some((k) => rowShown(m, k));
     if (!class_rows_open[m] && class_rows_same) class_rows_open[m] = Object.assign({}, class_rows_same.rows);
     var o = (class_rows_open[m] = class_rows_open[m] || {});
     if (!o[kind] && barHasRow(m, kind)) o[kind] = true;
@@ -6814,14 +6830,16 @@ function GrooveWriter() {
     for (var m = 0; m < class_number_of_measures; m++) {
       var c = document.getElementById('staff-container' + (m + 1));
       if (!c) continue;
-      var toms = rowShown(m, 'toms');
       var stick = rowShown(m, 'stick');
       var kick2 = rowShown(m, 'kick2');
       var foot = rowShown(m, 'foot');
-      c.querySelectorAll('.toms-container, .tom-label').forEach((el) => (el.style.visibility = toms ? 'visible' : 'hidden'));
-      c.querySelectorAll('#tom2-container, #tom3-container, #tom2-label, #tom3-label').forEach(
-        (el) => (el.style.display = toms ? 'block' : 'none')
-      );
+      for (var t = 1; t <= 4; t++) {
+        var tomOn = rowShown(m, 't' + t);
+        c.querySelectorAll('#tom' + t + '-container, #tom' + t + '-label').forEach(function (el) {
+          el.style.visibility = tomOn ? 'visible' : 'hidden';
+          el.style.display = tomOn ? 'block' : 'none';
+        });
+      }
       c.querySelectorAll('.stickings-container, .stickings-label').forEach((el) => (el.style.display = stick ? 'block' : 'none'));
       c.querySelectorAll('.ben-kick2-container, .ben-kick2-label').forEach((el) => (el.style.display = kick2 ? '' : 'none'));
       c.querySelectorAll('.ben-foot-container, .ben-foot-label').forEach((el) => (el.style.display = foot ? '' : 'none'));
@@ -6834,8 +6852,9 @@ function GrooveWriter() {
   }
   function setRows(bars, kind, open) {
     bars.forEach(function (m) {
+      rowShown(m, 'stick'); // a new bar starts from "Same rows in every bar"
       class_rows_open[m] = class_rows_open[m] || {};
-      class_rows_open[m][kind] = open;
+      rowMembers(kind).forEach((k) => (class_rows_open[m][k] = open));
     });
     renderRideRows();
     fitBarsToScreen();
@@ -6857,10 +6876,14 @@ function GrooveWriter() {
     return false;
   }
   root.toggleBarRows = function (m, kind) {
-    var open = rowShown(m, kind);
-    if (open && barHasRow(m, kind)) return false;
-    if (class_rows_same) class_rows_same.rows[kind] = !open;
-    setRows(class_rows_same ? allBars() : [m], kind, !open);
+    return root.setBarRows(m, kind, !rowShown(m, kind));
+  };
+  // open or close a row (or a group: 'toms', 'cym') in bar m, or in every bar while "Same rows in every bar" is on.
+  // false: nothing closed, because the rows hold notes (they stay open)
+  root.setBarRows = function (m, kind, open) {
+    if (!open && rowMembers(kind).every((k) => !rowShown(m, k) || barHasRow(m, k))) return false;
+    if (class_rows_same) rowMembers(kind).forEach((k) => (class_rows_same.rows[k] = open));
+    setRows(class_rows_same ? allBars() : [m], kind, open);
     // the sticking row reserves (or gives back) the room for its letters on the sheet now, not at the first R/L
     if (kind === 'stick') updateSheetMusic();
     if (window.benCount) window.benCount('bar-rows-' + kind);
@@ -6952,17 +6975,24 @@ function GrooveWriter() {
       everyBox.checked = !!class_rows_same;
       head.textContent = class_rows_same ? 'Rows in every bar' : 'Rows in bar ' + (m + 1);
       list.textContent = '';
-      ROW_KINDS.forEach(function (k) {
-        var has = barHasRow(m, k);
+      var stays = function (k) {
+        note.textContent = ROW_INFO[k].short + ' has notes in this bar, so the row stays open. Clear them to close it.';
+      };
+      ['toms', 'cym', 'stick', 'kick2', 'foot'].forEach(function (k) {
+        var members = rowMembers(k);
+        var shown = members.filter((x) => rowShown(m, x)).length;
         var l = document.createElement('label');
-        l.className = 'ben-rows-item' + (has ? ' has' : '');
+        l.className = 'ben-rows-item' + (barHasRow(m, k) ? ' has' : '');
         var cb = document.createElement('input');
         cb.type = 'checkbox';
-        cb.checked = rowShown(m, k);
+        cb.checked = shown === members.length;
+        cb.indeterminate = shown > 0 && shown < members.length;
         cb.setAttribute('data-kind', k);
+        // a group: ticked opens all its rows, unticked closes them (rows with notes stay)
         cb.onchange = function () {
-          var ok = root.toggleBarRows(m, k);
-          note.textContent = ok === false ? ROW_INFO[k].short + ' has notes in this bar, so the row stays open. Clear them to close it.' : '';
+          note.textContent = '';
+          var open = shown < members.length;
+          if (!root.setBarRows(m, k, open) && !open) stays(k);
           menu.benRedraw();
         };
         l.appendChild(cb);
@@ -6972,6 +7002,26 @@ function GrooveWriter() {
         t.querySelector('small').textContent = ROW_INFO[k].hint;
         l.appendChild(t);
         list.appendChild(l);
+        if (members.length < 2) return;
+        // each tom, the crash and the ride on their own
+        var chips = document.createElement('div');
+        chips.className = 'ben-rows-chips';
+        members.forEach(function (x) {
+          var on = rowShown(m, x);
+          var c = document.createElement('button');
+          c.type = 'button';
+          c.className = 'ben-rows-chip' + (on ? ' on' : '') + (barHasRow(m, x) ? ' has' : '');
+          c.setAttribute('data-kind', x);
+          c.setAttribute('aria-pressed', String(on));
+          c.textContent = ROW_INFO[x].short;
+          c.onclick = function () {
+            note.textContent = '';
+            if (root.toggleBarRows(m, x) === false) stays(x);
+            menu.benRedraw();
+          };
+          chips.appendChild(c);
+        });
+        list.appendChild(chips);
       });
     };
     menu.benRedraw();
@@ -7105,17 +7155,35 @@ function GrooveWriter() {
       }
       if (!hhRow) continue;
       var hhLabel = container.querySelector('.hh-label:not(.ben-ride-label)');
-      CYM_ROWS.forEach(function (cym) {
-        var row = container.querySelector('.ben-cym-' + cym.key);
-        if (!row) hhRow.parentNode.insertBefore(buildCymRow(container, hhRow, cym), hhRow);
-        if (!container.querySelector('.ben-label-' + cym.key) && hhLabel) {
-          var label = document.createElement('div');
-          label.className = 'hh-label ben-ride-label ben-label-' + cym.key;
-          label.textContent = cym.label;
-          label.title = 'Click a cell: ' + cym.label.toLowerCase() + ' on/off. Right-click a cell: more options';
-          hhLabel.parentNode.insertBefore(label, hhLabel);
-        }
-      });
+      // the crash and the ride each have a row of their own (crash on top), each opened on its own
+      CYM_ROWS.slice()
+        .reverse()
+        .forEach(function (cym) {
+          var row = container.querySelector('.ben-cym-' + cym.key);
+          var label = container.querySelector('.ben-label-' + cym.key);
+          if (!rowShown(m, cym.key)) {
+            if (row) row.remove();
+            if (label) label.remove();
+            return;
+          }
+          // above the hi-hat row, and above the rows of the cymbals below it in CYM_ROWS
+          var nextRow = hhRow;
+          var nextLabel = hhLabel;
+          CYM_ROWS.slice(CYM_ROWS.indexOf(cym) + 1).forEach(function (later) {
+            var r = container.querySelector('.ben-cym-' + later.key);
+            var l = container.querySelector('.ben-label-' + later.key);
+            if (r && nextRow === hhRow) nextRow = r;
+            if (l && nextLabel === hhLabel) nextLabel = l;
+          });
+          if (!row) hhRow.parentNode.insertBefore(buildCymRow(container, hhRow, cym), nextRow);
+          if (!label && hhLabel) {
+            label = document.createElement('div');
+            label.className = 'hh-label ben-ride-label ben-label-' + cym.key;
+            label.textContent = cym.label;
+            label.title = 'Click a cell: ' + cym.label.toLowerCase() + ' on/off. Right-click a cell: more options';
+            hhLabel.parentNode.insertBefore(label, nextLabel);
+          }
+        });
       // sync cells, visibility and spacers with the hi-hat row
       for (var j = 0; j < npm; j++) {
         var id = m * npm + j;
