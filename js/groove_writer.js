@@ -4046,7 +4046,7 @@ function GrooveWriter() {
     window.open(PRACTIME + '?ds=' + encodeURIComponent(q) + '#/leraar/drumsheet', '_blank', 'noopener');
     window.benCount && window.benCount(count);
   }
-  // the Homework button next to Share
+  // the Practise button next to Share (practise it yourself or give it as homework, in Practime)
   root.sendAsHomework = function () {
     class_share_bar = null; // always the whole groove
     openInPractime('bottom-homework');
@@ -7243,12 +7243,19 @@ function GrooveWriter() {
   }
 
   // ---- sheet layout: on top (default), side by side (sheet left or right), or in its own window.
-  // The choice is remembered in this browser (Look menu, or the menu on the sheet).
+  // The choice is remembered in this browser (Look menu, or the menu on the sheet), except the own
+  // window: a browser only opens a window on a click, so the app always opens with the sheet in the
+  // page, and the own window lasts until it is closed.
   var SHEET_LAYOUTS = ['top', 'split', 'split-right', 'window'];
   var class_sheet_layout = 'top';
   try {
     class_sheet_layout = localStorage.getItem('benLayout') || 'top';
     if (SHEET_LAYOUTS.indexOf(class_sheet_layout) < 0) class_sheet_layout = 'top';
+    // saved by an older version: open with the sheet in the page it was in before
+    if (class_sheet_layout == 'window') {
+      class_sheet_layout = lastPageLayout();
+      localStorage.setItem('benLayout', class_sheet_layout);
+    }
     var savedH = localStorage.getItem('benSheetMaxH');
     if (savedH) document.documentElement.style.setProperty('--ben-sheet-maxh', savedH);
   } catch (e) {
@@ -7258,8 +7265,6 @@ function GrooveWriter() {
     var de = document.documentElement;
     de.classList.toggle('ben-split', class_sheet_layout == 'split' || class_sheet_layout == 'split-right');
     de.classList.toggle('ben-split-right', class_sheet_layout == 'split-right');
-    // 'window' after a reload: a browser only opens a window on a click, so the page shows a
-    // button for it (see renderPopNote) instead of falling back to another layout
     de.classList.toggle('ben-popped', class_sheet_layout == 'window');
     var lay = document.getElementById('benSheetLayout');
     if (lay) lay.value = class_sheet_layout;
@@ -7305,6 +7310,8 @@ function GrooveWriter() {
         '<div id="s"><div id="m"><div id="mc"></div></div><div id="o"></div></div></body></html>'
     );
     d.close();
+    // playing from this window while it covers the page: the page counts as in use (see groove_utils.js)
+    GrooveUtils.addPlaybackWindow(w);
     d.getElementById('play').onclick = function () {
       root.myGrooveUtils.startOrStopMIDI_playback();
       updatePopupBar();
@@ -7340,11 +7347,9 @@ function GrooveWriter() {
       w._t = setTimeout(root.refresh_ABC, 200);
     });
     w.addEventListener('beforeunload', function () {
-      // closed by the user: the sheet comes back in the page for now, but the saved choice stays
-      // "own window" (next visit shows the "open the sheet window" button again)
-      setTimeout(function () {
-        if (!benPopupOpen() && class_sheet_layout == 'window') setSheetLayout(lastPageLayout(), true);
-      }, 300);
+      GrooveUtils.removePlaybackWindow(w);
+      // closed by the user: the sheet comes back in the page
+      setTimeout(sheetBackIfWindowGone, 300);
     });
     startPopupTick();
     w.focus();
@@ -7360,7 +7365,18 @@ function GrooveWriter() {
     }
     return SHEET_LAYOUTS.indexOf(l) >= 0 && l != 'window' ? l : 'top';
   }
+  // the sheet window is gone (closed, also without telling this page): the sheet comes back in the page
+  function sheetBackIfWindowGone() {
+    if (class_sheet_layout == 'window' && !benPopupOpen()) setSheetLayout(lastPageLayout());
+  }
+  // e.g. back in this page after closing the sheet window
+  window.addEventListener('focus', sheetBackIfWindowGone);
+  // this page closes or reloads: the sheet window would stay behind as a copy that no longer works
+  window.addEventListener('pagehide', function () {
+    if (benPopupOpen()) benPop.close();
+  });
   // forNow: change the layout without saving it as the choice for next time
+  // ('window' is never saved: see SHEET_LAYOUTS)
   function setSheetLayout(mode, forNow) {
     if (SHEET_LAYOUTS.indexOf(mode) < 0) mode = 'top';
     if (mode == 'window' && class_sheet_layout != 'window')
@@ -7370,16 +7386,18 @@ function GrooveWriter() {
         /* ignore */
       }
     if (mode == 'window') {
-      if (!benPopupOpen() && !openSheetWindow()) mode = 'top';
+      // blocked: the sheet stays where it was
+      if (!benPopupOpen() && !openSheetWindow()) mode = lastPageLayout();
     } else if (benPopupOpen()) {
       var w = benPop;
       benPop = null;
+      GrooveUtils.removePlaybackWindow(w);
       w.close();
     }
     class_sheet_layout = mode;
     applySheetLayoutClasses();
     try {
-      if (!forNow) localStorage.setItem('benLayout', mode);
+      if (!forNow && mode != 'window') localStorage.setItem('benLayout', mode);
     } catch (e) {
       /* ignore */
     }
@@ -7407,7 +7425,7 @@ function GrooveWriter() {
       note.addEventListener('click', function (e) {
         var b = e.target.closest && e.target.closest('button[data-act]');
         if (!b) return;
-        if (b.getAttribute('data-act') == 'here') setSheetLayout('top');
+        if (b.getAttribute('data-act') == 'here') setSheetLayout(lastPageLayout());
         else if (benPopupOpen()) benPop.focus();
         else if (openSheetWindow()) {
           root.refresh_ABC();

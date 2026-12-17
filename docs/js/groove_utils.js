@@ -56,28 +56,28 @@ import {
   constant_OUR_MIDI_TOM2_NORMAL,
   constant_OUR_MIDI_TOM3_NORMAL,
   constant_OUR_MIDI_TOM4_NORMAL,
-} from './constants.js?v=1797451180';
+} from './constants.js?v=1797526878';
 import {
   getBrowserInfo as _getBrowserInfo,
   is_touch_device as _is_touch_device,
-} from './browserInfo.js?v=1797451180';
-import { createGrooveData } from './grooveData.js?v=1797451180';
-import { postToHost } from './hostMessages.js?v=1797451180';
+} from './browserInfo.js?v=1797526878';
+import { createGrooveData } from './grooveData.js?v=1797526878';
+import { postToHost } from './hostMessages.js?v=1797526878';
 import {
   getQueryVariableFromString as _getQueryVariableFromString,
   getGrooveDataFromUrlString as _urlParse,
   getUrlStringFromGrooveData as _urlBuild,
-} from './urlSerialization.js?v=1797451180';
+} from './urlSerialization.js?v=1797526878';
 import {
   MIDI_build_midi_url_count_in_track as _MIDI_build_midi_url_count_in_track,
   MIDI_from_HH_Snare_Kick_Arrays as _MIDI_from_HH_Snare_Kick_Arrays,
   create_MIDIURLFromGrooveData as _create_MIDIURLFromGrooveData,
-} from './midiFile.js?v=1797451180';
+} from './midiFile.js?v=1797526878';
 import {
   get_top_ABC_BoilerPlate as _get_top_ABC_BoilerPlate,
   create_ABC_from_snare_HH_kick_arrays as _create_ABC_from_snare_HH_kick_arrays,
   createABCFromGrooveData as _createABCFromGrooveData,
-} from './abcNotation.js?v=1797451180';
+} from './abcNotation.js?v=1797526878';
 import {
   parseTimeSigString as _parseTimeSigString,
   calc_notes_per_measure as _calc_notes_per_measure,
@@ -87,7 +87,7 @@ import {
   notesPerMeasureInFullSizeArray as _notesPerMeasureInFullSizeArray,
   getNoteScaler as _getNoteScaler,
   scaleNoteArrayToFullSize as _scaleNoteArrayToFullSize,
-} from './musicMath.js?v=1797451180';
+} from './musicMath.js?v=1797526878';
 import {
   noteArraysFromURLData as _noteArraysFromURLData,
   tabLineFromAbcNoteArray as _tabLineFromAbcNoteArray,
@@ -103,7 +103,7 @@ import {
   create_note_mapping_array_for_highlighting as _create_note_mapping_array_for_highlighting,
   figure_out_sticking_count_for_index as _figure_out_sticking_count_for_index,
   convert_sticking_counts_to_actual_counts as _convert_sticking_counts_to_actual_counts,
-} from './noteArrays.js?v=1797451180';
+} from './noteArrays.js?v=1797526878';
 
 var global_num_GrooveUtilsCreated = 0;
 // This module's own URL, used by getGrooveUtilsBaseLocation() to locate sibling
@@ -123,17 +123,61 @@ var global_total_midi_repeats = 0;
 // the GrooveUtils whose groove is playing (several can live on one page)
 var global_playing_grooveUtils = null;
 
-// Page goes to the background (other tab, other app, minimized): pause playback.
+// Other windows of the app that show (and control) the playback, e.g. the sheet music in its own
+// window: while one of them is on screen the app is in use, even when this page itself is hidden
+// (a window on top of it covers it, and browsers then report the page as hidden).
+var global_other_windows = [];
+function appIsVisible() {
+  if (typeof document === 'undefined' || !document.hidden) return true;
+  return global_other_windows.some(function (w) {
+    try {
+      return !w.closed && !w.document.hidden;
+    } catch (e) {
+      return false;
+    }
+  });
+}
+
+// unmute.js suspends the audio context while this page is hidden. With another window of the app
+// open, that would also happen while the user plays from that window (nothing to hear, and coming
+// back to this page played every queued note late), so then it leaves the context alone and the
+// pause below (which knows about the other windows) does the job.
+function setUpUnmute() {
+  if (
+    typeof unmute !== 'function' ||
+    typeof MIDI === 'undefined' ||
+    !MIDI.Player ||
+    !MIDI.Player.ctx
+  )
+    return;
+  var background = global_other_windows.length > 0;
+  var ctl = MIDI.Player.unmuteController;
+  if (ctl && ctl.background === background) return;
+  if (ctl) ctl.dispose();
+  ctl = unmute(MIDI.Player.ctx, background);
+  ctl.background = background;
+  MIDI.Player.unmuteController = ctl;
+}
+
+// The app goes to the background (other tab, other app, minimized): pause playback.
 // unmute.js suspends the audio context there, but MIDI.Player's timers keep running and queue
 // every repeat onto the frozen audio clock; coming back then played all of them at once, and
 // pause could only stop the last one. Pausing here keeps one clean playback to resume.
-if (typeof document !== 'undefined') {
-  document.addEventListener('visibilitychange', function () {
-    if (!document.hidden || !global_playing_grooveUtils) return;
-    if (typeof MIDI !== 'undefined' && MIDI.Player && MIDI.Player.playing)
-      global_playing_grooveUtils.pauseMIDI_playback();
+function pauseIfAppHidden() {
+  // a window that closed without saying so (its beforeunload did not run) no longer counts
+  var open = global_other_windows.filter(function (w) {
+    return !w.closed;
   });
+  if (open.length !== global_other_windows.length) {
+    global_other_windows = open;
+    setUpUnmute();
+  }
+  if (appIsVisible() || !global_playing_grooveUtils) return;
+  if (typeof MIDI !== 'undefined' && MIDI.Player && MIDI.Player.playing)
+    global_playing_grooveUtils.pauseMIDI_playback();
 }
+if (typeof document !== 'undefined')
+  document.addEventListener('visibilitychange', pauseIfAppHidden);
 
 // GrooveUtils class.   The only one in this file.
 // Consumed cross-file as a global by groove_display.js and groove_writer.js
@@ -1113,6 +1157,8 @@ function GrooveUtils() {
       root.isMIDIPaused &&
       false === root.midiEventCallbacks.doesMidiDataNeedRefresh(root.midiEventCallbacks.classRoot)
     ) {
+      // the context may have been suspended while the app was hidden
+      if (MIDI.Player.ctx && MIDI.Player.ctx.resume) MIDI.Player.ctx.resume();
       global_current_midi_start_time = new Date();
       global_last_midi_update_time = 0;
       MIDI.Player.resume();
@@ -1196,14 +1242,7 @@ function GrooveUtils() {
         // iOS: keep a silent media track playing so Web Audio uses the media channel
         // (audible with the silent switch on) and auto-resume the context on interaction.
         // No-op if unmute.js isn't loaded or there's no Web Audio context (audiotag fallback).
-        if (
-          typeof unmute === 'function' &&
-          MIDI.Player &&
-          MIDI.Player.ctx &&
-          !MIDI.Player.unmuteController
-        ) {
-          MIDI.Player.unmuteController = unmute(MIDI.Player.ctx);
-        }
+        setUpUnmute();
         root.midiEventCallbacks.midiInitialized(root.midiEventCallbacks.classRoot);
       },
     });
@@ -1836,6 +1875,27 @@ function GrooveUtils() {
     root.swingEnabled(root.doesDivisionSupportSwing(division));
   };
 } // end of class
+
+// Another window of the app shows the playback (the sheet in its own window): see appIsVisible.
+GrooveUtils.addPlaybackWindow = function (w) {
+  if (!w) return;
+  if (global_other_windows.indexOf(w) < 0) global_other_windows.push(w);
+  try {
+    // (a reused window gets a new document: listen on the current one)
+    w.document.addEventListener('visibilitychange', pauseIfAppHidden);
+  } catch (e) {
+    /* not readable: it only counts as hidden */
+  }
+  setUpUnmute();
+};
+// that window is closed (or about to be)
+GrooveUtils.removePlaybackWindow = function (w) {
+  var i = global_other_windows.indexOf(w);
+  if (i < 0) return;
+  global_other_windows.splice(i, 1);
+  setUpUnmute();
+  pauseIfAppHidden();
+};
 
 // ES module exports: the GrooveUtils constructor plus the constants that other
 // modules (groove_writer) consume. Vendored globals (Abc, MIDI, Midi) remain
