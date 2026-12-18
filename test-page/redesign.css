@@ -742,3 +742,634 @@ html.rd-computer #rdActions .bottomButtonLabel::first-letter,
 html.rd-computer #rdEditBar .bottomButtonLabel::first-letter {
   text-transform: uppercase;
 }
+
+/* =====================================================================
+   COMPUTER: one bar at a time, bar tabs, the bar panel (js/rd-bars.js)
+   ===================================================================== */
+#rdEditBar,
+#rdEditFoot,
+#rdTitle {
+  display: none;
+}
+
+/* top bar: the groove title; Grooves, Install, Help, Look and Dark mode move into the ☰ menu */
+html.rd-computer #rdTitle {
+  display: block;
+  width: 240px;
+  min-width: 120px;
+  flex: 0 1 240px;
+  height: 36px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--rd-ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+}
+html.rd-computer #rdTitle:hover {
+  border-color: var(--rd-line);
+}
+html.rd-computer #rdTitle:focus {
+  outline: none;
+  border-color: var(--rd-brand);
+  background: var(--rd-card);
+}
+html.rd-computer #groovesAnchor,
+html.rd-computer #benInstallBtn,
+html.rd-computer #helpAnchor,
+html.rd-computer #benLookToggle,
+html.rd-computer #benThemeToggle {
+  display: none !important;
+}
+html.rd-computer #benUndoRedo {
+  margin: 0 0 0 4px !important;
+}
+html.rd-computer #upperRight {
+  margin-left: auto;
+}
+html.rd-computer #benMenuBtn {
+  display: inline-flex !important;
+  order: 99;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 38px;
+  margin-left: 6px;
+  border-radius: 10px;
+  font-size: 18px;
+  padding: 0 !important;
+}
+html.rd-computer #TopNav {
+  display: flex;
+  align-items: center;
+}
+html.rd-computer #rdActions {
+  order: 98;
+}
+html.rd-computer #benMenuPanel {
+  position: fixed;
+  z-index: 3000;
+  top: 56px;
+  right: 12px;
+  width: 300px;
+  max-height: calc(100vh - 150px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 8px;
+  background: var(--rd-card);
+  color: var(--rd-ink);
+  border: 1px solid var(--rd-line);
+  border-radius: 14px;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.18);
+}
+html.rd-computer #benMenuPanel .ben-mi-h {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--rd-muted);
+  margin: 6px;
+}
+html.rd-computer #benMenuPanel .ben-mi-row {
+  display: flex;
+  gap: 6px;
+  padding: 0 4px 6px;
+}
+html.rd-computer #benMenuPanel .ben-mi-row button,
+html.rd-computer #benMenuPanel .ben-mi-row select {
+  flex: 1;
+  min-height: 34px;
+  font: inherit;
+  font-size: 13px;
+  border-radius: 8px;
+  border: 1px solid var(--rd-line);
+  background: transparent;
+  color: var(--rd-ink);
+  padding: 0 6px;
+  cursor: pointer;
+}
+html.rd-computer #benMenuPanel .ben-mi-row button.on {
+  background: var(--rd-brand);
+  border-color: var(--rd-brand);
+  color: #fff;
+}
+html.rd-computer #benMenuPanel .ben-mi-sep {
+  height: 1px;
+  background: var(--rd-line);
+  margin: 6px 4px;
+}
+html.rd-computer #benMenuPanel .ben-mi {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 38px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--rd-ink);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+html.rd-computer #benMenuPanel .ben-mi:hover {
+  background: var(--rd-soft);
+}
+html.rd-computer #benMenuPanel .ben-mi i {
+  width: 18px;
+  text-align: center;
+  color: var(--rd-muted);
+}
+
+/* the editor card: tabs row on top */
+html.rd-computer #rdEditBar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: nowrap;
+  padding: 14px 18px 10px;
+}
+html.rd-computer #rdBarTabs {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding: 2px;
+}
+html.rd-computer .rd-bartab {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 92px;
+  height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--rd-line);
+  border-radius: 12px;
+  background: var(--rd-card);
+  color: var(--rd-ink);
+  font: inherit;
+  font-size: 13px;
+  line-height: 44px;
+  cursor: pointer;
+  text-align: left;
+}
+html.rd-computer .rd-bartab b {
+  font-weight: 700;
+}
+html.rd-computer .rd-bartab span {
+  color: var(--rd-muted);
+  font-size: 12px;
+}
+html.rd-computer .rd-bartab:hover {
+  border-color: var(--rd-brand);
+}
+html.rd-computer .rd-bartab.on {
+  border: 1.5px solid var(--rd-brand);
+  background: var(--rd-soft);
+  color: var(--rd-brand);
+}
+html.rd-computer .rd-bartab.on span {
+  color: var(--rd-brand);
+}
+html.rd-computer .rd-addbar {
+  flex: none;
+  height: 46px;
+  padding: 0 16px;
+  border: 1.5px dashed var(--rd-line);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--rd-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+html.rd-computer .rd-addbar:hover {
+  border-color: var(--rd-brand);
+  color: var(--rd-brand);
+}
+html.rd .rd-seg {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--rd-soft);
+}
+html.rd .rd-seg button {
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--rd-muted);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+html.rd .rd-seg button.on {
+  background: var(--rd-card);
+  color: var(--rd-ink);
+  box-shadow: 0 1px 2px rgba(23, 21, 31, 0.15);
+}
+
+/* the editor card: legend, hint, grid of all bars and clear all at the bottom */
+html.rd-computer #rdEditFoot {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 10px 18px 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--rd-line);
+  font-size: 12.5px;
+  color: var(--rd-muted);
+}
+html.rd-computer #musicalInput {
+  padding-bottom: 14px;
+}
+html.rd-computer .rd-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+html.rd-computer .rd-key {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  margin-left: 6px;
+  background: var(--rd-brand);
+  opacity: 0.7;
+}
+html.rd-computer .rd-key.a {
+  opacity: 1;
+  filter: brightness(0.8);
+}
+html.rd-computer .rd-key.g {
+  opacity: 0.25;
+}
+html.rd-computer #rdEditFoot #benGridAll {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+html.rd-computer #rdEditFoot #benGridAllLabel {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--rd-muted);
+}
+html.rd-computer #rdEditFoot #benGridAll select {
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--rd-line);
+  padding: 0 8px;
+  background: var(--rd-card);
+  color: var(--rd-ink);
+  font-size: 12.5px;
+}
+html.rd-computer #rdEditFoot #clearAllNotesButton {
+  display: inline-flex !important;
+  flex-direction: row;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  width: auto;
+  margin: 0;
+  padding: 0 12px !important;
+  border-radius: 8px;
+  border: 1px solid var(--rd-line);
+  background: var(--rd-card);
+  box-shadow: none;
+  cursor: pointer;
+}
+html.rd-computer #rdEditFoot #clearAllNotesButton .bottomButtonIcon {
+  margin: 0;
+  height: auto;
+}
+html.rd-computer #rdEditFoot #clearAllNotesButton .bottomButtonIcon i {
+  font-size: 13px !important;
+}
+html.rd-computer #rdEditFoot .bottomButtonLabel {
+  display: inline-block;
+  font-size: 12.5px;
+  margin: 0;
+  text-transform: lowercase !important;
+}
+html.rd-computer #rdEditFoot .bottomButtonLabel::first-letter {
+  text-transform: uppercase;
+}
+
+/* one bar: only the selected card, full width, cells scaled up; its controls are in the panel */
+html.rd-computer.rd-onebar #measureContainer {
+  display: block !important;
+  padding: 0 18px;
+}
+html.rd-computer.rd-onebar #measureContainer > .staff-container:not(.rd-cur),
+html.rd-computer.rd-onebar #addMeasureButton {
+  display: none !important;
+}
+html.rd-computer.rd-onebar #measureContainer > .staff-container.rd-cur {
+  display: block !important;
+  max-width: none !important;
+  width: auto !important;
+  justify-self: stretch !important;
+  margin: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 6px 0 !important;
+}
+html.rd-computer.rd-onebar .staff-container.rd-cur .ben-bar-controls {
+  display: none !important;
+}
+html.rd-computer.rd-onebar .staff-container.rd-cur .notes-row-container {
+  zoom: var(--rd-z, 1) !important;
+}
+/* all bars: the selected one is marked */
+html.rd-computer:not(.rd-onebar) .staff-container.rd-cur {
+  outline: 2px solid var(--rd-brand);
+  outline-offset: 2px;
+}
+
+/* the bar panel: a column on the right on a wide screen, under the editor otherwise */
+#rdBarPanel {
+  display: none;
+}
+html.rd-computer #rdBarPanel {
+  display: block;
+  box-sizing: border-box;
+  margin: 16px 24px 0;
+  padding: 18px 20px;
+  background: var(--rd-card);
+  border: 1px solid var(--rd-line);
+  border-radius: var(--rd-r);
+  color: var(--rd-ink);
+  font-size: 13px;
+}
+@media (min-width: 1240px) {
+  html.rd-computer:not(.ben-split) #RightHandContent {
+    padding-right: 344px;
+    box-sizing: border-box;
+  }
+  html.rd-computer:not(.ben-split) #rdBarPanel {
+    position: fixed;
+    z-index: 30;
+    top: 76px;
+    right: 24px;
+    width: 320px;
+    max-height: calc(100vh - 76px - 96px);
+    overflow-y: auto;
+    margin: 0;
+  }
+}
+html.rd-computer .rd-p-head b {
+  font-size: 18px;
+  font-weight: 800;
+}
+html.rd-computer .rd-p-head span {
+  color: var(--rd-muted);
+}
+html.rd-computer .rd-p-head small {
+  display: block;
+  margin-top: 2px;
+  color: var(--rd-muted);
+  font-size: 12.5px;
+}
+html.rd-computer .rd-p-sec {
+  margin-top: 20px;
+}
+html.rd-computer .rd-p-h {
+  margin-bottom: 9px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--rd-muted);
+}
+html.rd-computer .rd-p-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+html.rd-computer #rdBarPanel select {
+  height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--rd-line);
+  border-radius: 9px;
+  background: var(--rd-card);
+  color: var(--rd-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+html.rd-computer #rdBarPanel .ben-meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--rd-muted);
+}
+html.rd-computer #rdBarPanel .ben-meter select {
+  width: 62px;
+}
+html.rd-computer .rd-p-common {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--rd-muted);
+  font-size: 12.5px;
+}
+html.rd-computer .rd-chip {
+  height: 28px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--rd-soft);
+  color: var(--rd-ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+html.rd-computer .rd-chip:hover {
+  color: var(--rd-brand);
+}
+html.rd-computer .rd-p-grid {
+  flex-wrap: wrap;
+}
+html.rd-computer .rd-p-beats {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  color: var(--rd-muted);
+  font-size: 12.5px;
+}
+html.rd-computer #rdBarPanel .ben-beat {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--rd-muted);
+}
+html.rd-computer #rdBarPanel .ben-beat select {
+  height: 28px;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 0 4px;
+  border-radius: 7px;
+}
+html.rd-computer #rdBarPanel .ben-inst-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--rd-brand);
+  border-radius: 999px;
+  background: var(--rd-soft);
+  color: var(--rd-brand);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+html.rd-computer .rd-p-tools {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+html.rd-computer .rd-p-tools button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 62px;
+  border: 1px solid var(--rd-line);
+  border-radius: 11px;
+  background: var(--rd-card);
+  color: var(--rd-ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+html.rd-computer .rd-p-tools button i {
+  font-size: 15px;
+}
+html.rd-computer .rd-p-tools button:hover:not(:disabled) {
+  border-color: var(--rd-brand);
+  color: var(--rd-brand);
+}
+html.rd-computer .rd-p-tools button.on {
+  border-color: var(--rd-brand);
+  background: var(--rd-soft);
+  color: var(--rd-brand);
+}
+html.rd-computer .rd-p-tools button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+html.rd-computer .rd-p-tools .ben-tool-del {
+  color: #dc2626;
+}
+html.rd-computer .rd-p-tools .ben-tool-lbl {
+  display: inline !important;
+  font-size: 12.5px !important;
+}
+
+/* =====================================================================
+   PHONE: bar chips over the phone editor (js/rd-phonebars.js)
+   ===================================================================== */
+#rdPhoneBars {
+  display: none;
+}
+html.rd-pbars #rdPhoneBars {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 4px;
+}
+html.rd-pbars .rd-pb-list {
+  display: flex;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+html.rd-pbars .rd-pb-list::-webkit-scrollbar {
+  display: none;
+}
+html.rd-pbars #rdPhoneBars button {
+  flex: none;
+  height: 40px;
+  min-width: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--rd-line);
+  border-radius: 12px;
+  background: var(--rd-card);
+  color: var(--rd-ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+html.rd-pbars #rdPhoneBars .rd-pb.on {
+  background: var(--rd-brand);
+  border-color: var(--rd-brand);
+  color: #fff;
+}
+html.rd-pbars #rdPhoneBars .rd-pb-add {
+  border-style: dashed;
+  color: var(--rd-muted);
+}
+html.rd-pbars #rdPhoneBars .rd-pb-ts {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+html.rd-pbars #rdPhoneBars .rd-pb-menu {
+  padding: 0;
+  width: 40px;
+  font-size: 18px;
+}
+/* the chips replace the groove strip and the Add bar button under the editor */
+html.rd-pbars #benPV .global-map,
+html.rd-pbars #benPV #pv-addBar {
+  display: none !important;
+}
+/* the editor's edges page through the beats */
+html.rd-pbars #benPV .hwrap > .edge {
+  pointer-events: auto;
+  cursor: pointer;
+}
+html.rd-pbars #benPV .hwrap > .edge::after {
+  content: '\f105';
+  font: normal 20px FontAwesome;
+  color: var(--rd-brand);
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+}
+html.rd-pbars #benPV .hwrap > .edge.l::after {
+  content: '\f104';
+  right: auto;
+  left: 6px;
+}
