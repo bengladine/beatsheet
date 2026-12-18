@@ -270,7 +270,7 @@ export function setupPhoneView(gw) {
       view = window.benPhoneView(root, host);
     } else {
       if (!loading)
-        loading = import('./phone_view.js?v=1797593736').then(() => {
+        loading = import('./phone_view.js?v=1797594778').then(() => {
           if (active && !view) view = window.benPhoneView(root, host);
           lastSig = noteSig(gw.benGetURL());
         });

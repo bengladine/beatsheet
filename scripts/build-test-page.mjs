@@ -18,8 +18,11 @@ rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 cpSync(join(ROOT, 'js'), join(OUT, 'js'), { recursive: true });
 cpSync(join(ROOT, 'css'), join(OUT, 'css'), { recursive: true });
-cpSync(join(ROOT, 'test-page', 'redesign.css'), join(OUT, 'css', 'redesign.css'));
-cpSync(join(ROOT, 'test-page', 'redesign.js'), join(OUT, 'js', 'redesign.js'));
+// the new look: test-page/*.css into css/, test-page/*.js into js/
+for (const f of readdirSync(join(ROOT, 'test-page'))) {
+  const to = extname(f) === '.css' ? 'css' : extname(f) === '.js' ? 'js' : null;
+  if (to) cpSync(join(ROOT, 'test-page', f), join(OUT, to, f));
+}
 
 const must = (text, from, to, what) => {
   if (!text.includes(from)) throw new Error('build-test-page: cannot find ' + what);

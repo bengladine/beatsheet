@@ -1,4 +1,4 @@
-/* global window, document, setInterval, setTimeout */
+/* global window, document, setInterval, setTimeout, Event */
 // Drumsheet test page (drumsheet.app/test/): the new look.
 // Every control here is the app's own element, moved to a new place, or a small button that presses one of them.
 // Nothing changes what the app does: the phone menu and all other code find the elements by id, wherever they are.
@@ -8,6 +8,8 @@
 //   phone:    top bar with Share, playback in a dark dock above a tab bar (Edit, Sheet, Library, My grooves)
 //   sideways: playback in a dark rail on the left
 /* global myGrooveWriter */
+import { barsOn, barsOff } from './rd-bars.js?v=1797594778';
+import { phoneBarsOn, phoneBarsOff } from './rd-phonebars.js?v=1797594778';
 
 const PHONE = window.matchMedia('(max-width: 720px), (max-height: 520px)');
 const SIDEWAYS = window.matchMedia('(max-height: 520px) and (orientation: landscape)');
@@ -166,22 +168,60 @@ function computerLayout() {
   const row = $('playerControlsRow1');
   moveTo($('metronomeContainer'), row, $('rdMoreTempo'));
 
-  // the editor gets its own toolbar: grid of all bars and clear all
+  // the groove title, in the top bar (it writes into the app's own title field)
+  const title = $('tuneTitle');
+  if (title && !$('rdTitle')) {
+    const t = make('input', {
+      id: 'rdTitle',
+      type: 'text',
+      placeholder: 'Untitled groove',
+      title: 'Groove title',
+    });
+    t.setAttribute('aria-label', 'Groove title');
+    t.addEventListener('change', () => {
+      title.value = t.value;
+      title.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    // the app fills the title when a groove loads
+    setInterval(() => {
+      if (document.activeElement !== t && t.value !== title.value) t.value = title.value;
+    }, 500);
+    t.value = title.value;
+    nav.insertBefore(t, $('benUndoRedo'));
+  }
+
+  // the editor card: bar tabs on top, the hint, grid of all bars and clear all at the bottom
   const input = $('musicalInput');
   let bar = $('rdEditBar');
   if (!bar && input) {
     bar = make('div', { id: 'rdEditBar', className: 'nonPrintable' });
-    bar.appendChild(make('span', { className: 'rd-edit-title' }, 'Beat editor'));
-    bar.appendChild(
-      make('span', { className: 'rd-edit-hint' }, 'Click: note · again: accent · right-click: more')
-    );
-    bar.appendChild(make('span', { className: 'rd-flex' }));
     input.parentNode.insertBefore(bar, input);
   }
-  if (bar) {
-    moveTo($('benGridAll'), bar);
-    moveTo($('clearAllNotesButton'), bar);
+  let foot = $('rdEditFoot');
+  if (!foot && input) {
+    foot = make('div', { id: 'rdEditFoot', className: 'nonPrintable' });
+    foot.appendChild(
+      make(
+        'span',
+        { className: 'rd-legend' },
+        '<i class="rd-key n"></i>Note <i class="rd-key a"></i>Accent <i class="rd-key g"></i>Ghost'
+      )
+    );
+    foot.appendChild(
+      make(
+        'span',
+        { className: 'rd-edit-hint' },
+        'Click to add · again for accent · right-click for more'
+      )
+    );
+    foot.appendChild(make('span', { className: 'rd-flex' }));
   }
+  if (foot && input) {
+    moveTo(foot, input);
+    moveTo($('benGridAll'), foot);
+    moveTo($('clearAllNotesButton'), foot);
+  }
+  if (bar) barsOn(bar, $('RightHandContent'));
 }
 
 function apply() {
@@ -193,7 +233,17 @@ function apply() {
   root.classList.toggle('rd-sideways', SIDEWAYS.matches);
   root.classList.toggle('rd-computer', !PHONE.matches);
   root.classList.remove('rd-dock-open');
+  barsOff();
+  phoneBarsOff();
   if (!PHONE.matches) computerLayout();
+  else {
+    // the phone editor is built after the page: wait for it
+    let tries = 0;
+    const phone = () => {
+      if (PHONE.matches && !phoneBarsOn() && ++tries < 50) setTimeout(phone, 100);
+    };
+    phone();
+  }
 }
 
 function start() {
