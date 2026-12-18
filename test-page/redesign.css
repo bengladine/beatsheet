@@ -1,0 +1,744 @@
+/* Drumsheet test page (drumsheet.app/test/): the new look. Loaded after the app's own styles.
+   html.rd is set by js/redesign.js; rd-computer / rd-phone / rd-sideways say which layout is on.
+   Colours come from the app's own theme (--ben-*), so the colour picker and dark mode keep working. */
+
+html.rd {
+  --rd-brand: var(--ben-brand, #6d28d9);
+  --rd-soft: var(--ben-brand-soft, #f5f3ff);
+  --rd-card: var(--ben-surface, #fff);
+  --rd-line: var(--ben-line, #e5e7eb);
+  --rd-ink: var(--ben-ink, #111827);
+  --rd-muted: var(--ben-muted, #6b7280);
+  --rd-dock: #17151f;
+  --rd-dock-2: #2a2736;
+  --rd-r: 16px;
+}
+html.rd body,
+html.rd #GrooveWriter,
+html.rd #RightHandContent {
+  background: var(--ben-bg, #f6f5fa);
+}
+
+/* ---------- the small buttons this page adds ---------- */
+html.rd .rd-step {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+html.rd .rd-step:hover {
+  background: var(--rd-soft);
+  color: var(--rd-brand);
+}
+#rdMoreTempo,
+#rdTabs,
+#rdShareBtn {
+  display: none;
+}
+
+/* =====================================================================
+   COMPUTER
+   ===================================================================== */
+html.rd-computer #TopNav {
+  height: 60px;
+  padding: 0 16px;
+  gap: 6px;
+  background: var(--rd-card) !important;
+  border-bottom: 1px solid var(--rd-line);
+  box-shadow: none;
+}
+html.rd-computer #logoTextUpperLeft {
+  margin-right: 10px;
+  padding-right: 14px;
+  border-right: 1px solid var(--rd-line);
+}
+html.rd-computer #upperLeft {
+  display: none;
+}
+html.rd-computer #benUndoRedo {
+  border: 0;
+  margin-right: auto;
+}
+html.rd-computer #benUndoRedo .rightButtons,
+html.rd-computer #upperRight .rightButtons {
+  height: 38px;
+  border-radius: 10px;
+  padding: 0 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+}
+/* the page actions, now in the top bar */
+html.rd-computer #rdActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 8px;
+  padding-left: 14px;
+  border-left: 1px solid var(--rd-line);
+}
+html.rd-computer #rdActions .pageBottomButton {
+  display: inline-flex !important;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0 14px !important;
+  border-radius: 10px;
+  border: 1px solid var(--rd-line);
+  background: var(--rd-card);
+  color: var(--rd-ink);
+  box-shadow: none;
+  cursor: pointer;
+}
+html.rd-computer #rdActions .pageBottomButton:hover {
+  border-color: var(--rd-brand);
+  color: var(--rd-brand);
+}
+html.rd-computer #rdActions .bottomButtonIcon {
+  margin: 0;
+  height: auto;
+}
+html.rd-computer #rdActions .bottomButtonIcon i {
+  font-size: 15px !important;
+}
+html.rd-computer #rdActions .bottomButtonLabel {
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  margin: 0;
+}
+html.rd-computer #rdActions #printButton .bottomButtonLabel {
+  display: none;
+}
+html.rd-computer #rdActions #shareSaveButton {
+  background: var(--rd-brand);
+  border-color: var(--rd-brand);
+  color: #fff;
+}
+html.rd-computer #rdActions #shareSaveButton:hover {
+  filter: brightness(1.08);
+  color: #fff;
+}
+@media (max-width: 1280px) {
+  html.rd-computer #rdActions #benHomeworkButton .bottomButtonLabel,
+  html.rd-computer #rdActions #downloadButton .bottomButtonLabel {
+    display: none;
+  }
+}
+html.rd-computer #bottomButtonRow {
+  display: none !important;
+}
+
+/* playback, docked at the bottom like a music player */
+html.rd-computer #midiPlayer {
+  top: auto !important;
+  bottom: 0;
+  height: auto;
+  background: var(--rd-card) !important;
+  border-top: 1px solid var(--rd-line);
+  box-shadow: 0 -6px 20px rgba(23, 21, 31, 0.06) !important;
+}
+html.rd-computer #midiPlayer .playerControl,
+html.rd-computer #midiPlayer .playerControlsRow {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+html.rd-computer #playerControlsRow1 {
+  display: flex !important;
+  align-items: center;
+  gap: 18px;
+  height: 72px;
+  padding: 0 24px;
+  box-sizing: border-box;
+}
+html.rd-computer #midiPlayImage1 {
+  width: 50px !important;
+  height: 50px !important;
+  flex: none;
+  margin: 0 !important;
+}
+html.rd-computer #MIDIPlayTime1 {
+  width: auto !important;
+  min-width: 64px;
+  font-size: 20px !important;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+html.rd-computer #tempoAndProgress1 {
+  display: flex !important;
+  flex-direction: row;
+  align-items: center;
+  gap: 22px;
+  width: auto !important;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: auto !important;
+}
+html.rd-computer #tempoAndProgress1 .tempoRow,
+html.rd-computer #tempoAndProgress1 .swingRow {
+  display: flex !important;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  width: auto !important;
+}
+html.rd-computer #tempoAndProgress1 .tempoRow {
+  flex: 1 1 420px;
+  min-width: 300px;
+}
+html.rd-computer #tempoAndProgress1 .swingRow {
+  flex: 0 1 260px;
+  min-width: 180px;
+}
+html.rd-computer .tempoRow .tempoInput,
+html.rd-computer .swingRow .swingInput {
+  flex: 1 1 auto;
+  width: auto !important;
+  min-width: 60px;
+  margin-left: 8px !important;
+}
+html.rd-computer .tempoLabel,
+html.rd-computer .swingLabel {
+  width: auto !important;
+  font-size: 11px !important;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--rd-muted) !important;
+  margin-right: 4px;
+}
+html.rd-computer #tempoTextField1 {
+  width: 46px !important;
+  height: 32px !important;
+  font-size: 16px !important;
+  font-weight: 700;
+  text-align: center;
+  border-radius: 8px !important;
+}
+/* metronome, now in the playback bar */
+html.rd-computer #playerControlsRow1 #metronomeContainer {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--rd-soft);
+  flex: none;
+}
+html.rd-computer #playerControlsRow1 #metronomeLabel {
+  font-size: 0 !important;
+  padding: 0 6px;
+}
+html.rd-computer #playerControlsRow1 #metronomeLabel::before {
+  content: '\f0a1';
+  font: normal 15px FontAwesome;
+  color: var(--rd-muted);
+}
+html.rd-computer #playerControlsRow1 .metronomeButton {
+  height: 30px !important;
+  line-height: 30px !important;
+  padding: 0 10px !important;
+  border-radius: 8px !important;
+  border: 0 !important;
+  margin: 0 !important;
+  font-size: 13px !important;
+  font-weight: 600;
+  background: transparent;
+}
+html.rd-computer #playerControlsRow1 .metronomeButton.buttonSelected {
+  background: var(--rd-card) !important;
+  color: var(--rd-ink) !important;
+  box-shadow: 0 1px 2px rgba(23, 21, 31, 0.15);
+}
+
+/* content: under the 60px top bar, above the 72px playback bar */
+html.rd-computer #RightHandContent {
+  top: 60px;
+  padding-bottom: 96px;
+}
+html.rd-computer #sheetMusicDiv.ben-pinned {
+  top: var(--ben-header-h, 60px) !important;
+}
+
+/* the sheet and the editor as cards (sheet on top) */
+html.rd-computer:not(.ben-split) #sheetMusicDiv {
+  margin: 16px 24px 0;
+  width: auto;
+  box-sizing: border-box;
+  border: 1px solid var(--rd-line);
+  border-radius: var(--rd-r);
+  background: var(--rd-card) !important;
+  overflow: hidden;
+}
+html.rd-computer:not(.ben-split) #sheetMusicDiv .svgTarget {
+  background: var(--rd-card);
+}
+html.rd-computer #rdEditBar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin: 16px 24px 0;
+  padding: 12px 18px;
+  background: var(--rd-card);
+  border: 1px solid var(--rd-line);
+  border-bottom: 0;
+  border-radius: var(--rd-r) var(--rd-r) 0 0;
+}
+html.rd-computer .rd-edit-title {
+  font-size: 14px;
+  font-weight: 700;
+}
+html.rd-computer .rd-edit-hint {
+  font-size: 12.5px;
+  color: var(--rd-muted);
+}
+html.rd-computer .rd-flex {
+  flex: 1;
+}
+html.rd-computer #rdEditBar #benGridAll {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+html.rd-computer #rdEditBar #benGridAllLabel {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--rd-muted);
+}
+html.rd-computer #rdEditBar #benGridAll select {
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid var(--rd-line);
+  padding: 0 10px;
+  background: var(--rd-card);
+  color: var(--rd-ink);
+  font-size: 13px;
+}
+html.rd-computer #rdEditBar #clearAllNotesButton {
+  display: inline-flex !important;
+  flex-direction: row;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  width: auto;
+  margin: 0;
+  padding: 0 12px !important;
+  border-radius: 9px;
+  border: 1px solid var(--rd-line);
+  background: var(--rd-card);
+  box-shadow: none;
+  cursor: pointer;
+}
+html.rd-computer #rdEditBar #clearAllNotesButton .bottomButtonIcon {
+  margin: 0;
+  height: auto;
+}
+html.rd-computer #rdEditBar #clearAllNotesButton .bottomButtonIcon i {
+  font-size: 14px !important;
+}
+html.rd-computer #rdEditBar #clearAllNotesButton .bottomButtonLabel {
+  font-size: 12.5px;
+  margin: 0;
+}
+html.rd-computer #musicalInput {
+  margin: 0 24px;
+  width: auto !important;
+  box-sizing: border-box;
+  padding: 8px 0 18px;
+  background: var(--rd-card);
+  border: 1px solid var(--rd-line);
+  border-top: 1px solid var(--rd-line);
+  border-radius: 0 0 var(--rd-r) var(--rd-r);
+}
+html.rd-computer #musicalInput .staff-container {
+  box-shadow: none;
+}
+/* the footer: quieter, under the cards */
+html.rd-computer #benFooter {
+  margin-top: 28px;
+  opacity: 0.9;
+}
+html.rd-computer #benSuggestTab {
+  top: auto;
+  bottom: 110px;
+  transform: none;
+}
+
+/* sheet left / right: the cards sit in the editor column */
+html.rd-computer.ben-split #rdEditBar,
+html.rd-computer.ben-split #musicalInput {
+  margin-left: 12px;
+  margin-right: 12px;
+}
+
+/* =====================================================================
+   PHONE (upright)
+   ===================================================================== */
+html.rd-phone #TopNav {
+  position: sticky !important;
+  top: 0;
+  z-index: 40;
+  background: var(--rd-card) !important;
+  border-bottom: 1px solid var(--rd-line);
+}
+html.rd-phone #rdShareBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 36px;
+  border: 0;
+  background: transparent;
+  color: var(--rd-brand) !important;
+  font-size: 18px;
+}
+html.rd-phone #benUndoRedo {
+  margin-left: auto;
+}
+
+/* playback: a dark dock above the tab bar */
+html.rd-phone:not(.rd-sideways) #midiPlayer {
+  position: fixed !important;
+  height: auto !important;
+  padding: 0 !important;
+  top: auto !important;
+  left: 10px !important;
+  right: 10px !important;
+  width: auto !important;
+  bottom: calc(66px + env(safe-area-inset-bottom));
+  z-index: 60;
+  border-radius: 20px;
+  background: var(--rd-dock) !important;
+  box-shadow: 0 8px 24px rgba(23, 21, 31, 0.3) !important;
+}
+html.rd-phone #midiPlayer .playerControl,
+html.rd-phone #midiPlayer .playerControlsRow {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+html.rd-phone:not(.rd-sideways) #playerControlsRow1 {
+  display: flex !important;
+  align-items: center;
+  gap: 6px;
+  height: 62px;
+  padding: 0 8px;
+  box-sizing: border-box;
+}
+html.rd-phone #midiPlayer,
+html.rd-phone #midiPlayer span,
+html.rd-phone #midiPlayer .MIDIPlayTime,
+html.rd-phone #midiPlayer .tempoLabel,
+html.rd-phone #midiPlayer .swingLabel,
+html.rd-phone #midiPlayer .swingOutput {
+  color: #fff !important;
+}
+html.rd-phone #midiPlayImage1 {
+  width: 46px !important;
+  height: 46px !important;
+  flex: none;
+  margin: 0 !important;
+}
+html.rd-phone:not(.rd-sideways) #MIDIPlayTime1 {
+  width: auto !important;
+  min-width: 0 !important;
+  padding: 0 4px !important;
+  font-size: 15px !important;
+  font-weight: 700;
+  flex: none;
+  display: inline-block !important;
+  height: auto !important;
+  line-height: 1 !important;
+  margin: 0 !important;
+}
+html.rd-phone:not(.rd-sideways) #tempoAndProgress1 {
+  display: flex !important;
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto !important;
+  height: auto !important;
+  justify-content: flex-end;
+}
+html.rd-phone:not(.rd-sideways) #tempoAndProgress1 .tempoRow {
+  display: flex !important;
+  align-items: center;
+  gap: 2px;
+  width: auto !important;
+  height: 44px;
+  padding: 0 4px;
+  border-radius: 12px;
+  background: var(--rd-dock-2);
+}
+html.rd-phone:not(.rd-sideways) #tempoAndProgress1 .tempoLabel,
+html.rd-phone:not(.rd-sideways) #tempoAndProgress1 .tempoInput,
+html.rd-phone:not(.rd-sideways) #tempoAndProgress1 .swingRow {
+  display: none !important;
+}
+html.rd-phone #midiPlayer .rd-step {
+  color: #fff;
+  width: 30px;
+  height: 36px;
+}
+html.rd-phone #midiPlayer .rd-step:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+html.rd-phone #tempoTextField1 {
+  width: 38px !important;
+  height: 30px !important;
+  font-size: 16px !important;
+  font-weight: 700;
+  text-align: center;
+  background: transparent !important;
+  border: 0 !important;
+  color: #fff !important;
+  padding: 0 !important;
+}
+html.rd-phone #midiPlayer #benTapTempo {
+  height: 30px;
+  background: transparent;
+  color: #c9b8ff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  font-size: 11px;
+}
+html.rd-phone #rdMoreTempo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 0;
+  border-radius: 12px;
+  background: var(--rd-dock-2);
+  color: #c9b8ff;
+  font-size: 18px;
+  cursor: pointer;
+}
+html.rd-phone:not(.rd-sideways) #rdMoreTempo b,
+html.rd-phone:not(.rd-sideways) #rdMoreTempo small {
+  display: none;
+}
+html.rd-phone.rd-dock-open #rdMoreTempo {
+  margin-left: auto;
+  background: var(--rd-brand);
+  color: #fff;
+}
+/* the sliders: open above the dock */
+html.rd-phone.rd-dock-open:not(.rd-sideways) #tempoAndProgress1 {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 8px);
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--rd-dock);
+  box-shadow: 0 8px 24px rgba(23, 21, 31, 0.3);
+}
+html.rd-phone.rd-dock-open:not(.rd-sideways) #tempoAndProgress1 .tempoLabel,
+html.rd-phone.rd-dock-open:not(.rd-sideways) #tempoAndProgress1 .tempoInput {
+  display: inline-block !important;
+}
+html.rd-phone.rd-dock-open:not(.rd-sideways) #tempoAndProgress1 .tempoInput {
+  flex: 1;
+  width: auto !important;
+}
+html.rd-phone.rd-dock-open:not(.rd-sideways) #tempoAndProgress1 .swingRow {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  width: auto !important;
+}
+html.rd-phone.rd-dock-open #tempoAndProgress1 .swingInput {
+  flex: 1;
+  width: auto !important;
+}
+
+/* tab bar */
+html.rd-phone:not(.rd-sideways) #rdTabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 55;
+  height: calc(58px + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  box-sizing: border-box;
+  background: var(--rd-card);
+  border-top: 1px solid var(--rd-line);
+}
+html.rd .rd-tab {
+  border: 0;
+  background: transparent;
+  color: var(--rd-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font:
+    600 11px system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  cursor: pointer;
+}
+html.rd .rd-tab i {
+  font-size: 19px;
+}
+html.rd .rd-tab.on {
+  color: var(--rd-brand);
+}
+/* room at the bottom of the page for the dock and the tabs */
+html.rd-phone:not(.rd-sideways) #RightHandContent {
+  padding-bottom: 150px;
+}
+html.rd-phone:not(.rd-sideways) #benSuggestTab {
+  bottom: 160px;
+}
+/* the phone editor and the bottom buttons as cards */
+html.rd-phone:not(.rd-sideways) #bottomButtonRow {
+  position: static !important;
+  transform: none !important;
+  margin: 16px auto 0 !important;
+  border-radius: var(--rd-r) !important;
+}
+
+/* =====================================================================
+   PHONE ON ITS SIDE: playback in a dark rail on the left
+   ===================================================================== */
+html.rd-sideways #midiPlayer {
+  position: fixed !important;
+  left: 0 !important;
+  top: 0 !important;
+  bottom: 0;
+  width: calc(72px + env(safe-area-inset-left)) !important;
+  height: auto !important;
+  padding: 0 0 0 env(safe-area-inset-left) !important;
+  box-sizing: border-box;
+  z-index: 60;
+  background: var(--rd-dock) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html.rd-sideways #playerControl1 {
+  height: 100%;
+  width: 72px !important;
+}
+html.rd-sideways #playerControlsRow1 {
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  height: 100%;
+  padding: 10px 0 !important;
+  box-sizing: border-box;
+}
+html.rd-sideways #MIDIPlayTime1 {
+  width: auto !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  height: auto !important;
+  font-size: 13px !important;
+  font-weight: 700;
+  line-height: 1.2 !important;
+}
+html.rd-sideways #rdMoreTempo {
+  width: 52px;
+  height: 52px;
+  font-size: 0;
+}
+html.rd-sideways #rdMoreTempo b {
+  font-size: 16px;
+  color: #fff;
+}
+html.rd-sideways #rdMoreTempo small {
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  color: #b9b6c8;
+}
+html.rd-sideways #tempoAndProgress1 {
+  display: none !important;
+}
+html.rd-sideways.rd-dock-open #tempoAndProgress1 {
+  display: flex !important;
+  flex-direction: column;
+  gap: 8px;
+  position: fixed;
+  left: calc(80px + env(safe-area-inset-left));
+  top: 8px;
+  width: 340px !important;
+  height: auto !important;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--rd-dock);
+  box-shadow: 0 8px 24px rgba(23, 21, 31, 0.35);
+}
+html.rd-sideways.rd-dock-open #tempoAndProgress1 .tempoRow,
+html.rd-sideways.rd-dock-open #tempoAndProgress1 .swingRow {
+  display: flex !important;
+  align-items: center;
+  gap: 6px;
+  width: auto !important;
+  height: 40px;
+}
+html.rd-sideways.rd-dock-open #tempoAndProgress1 .tempoInput {
+  flex: 1;
+  width: auto !important;
+}
+/* top bar and page, right of the rail */
+html.rd-sideways #TopNav {
+  position: fixed !important;
+  left: calc(72px + env(safe-area-inset-left)) !important;
+  right: 0 !important;
+  width: auto !important;
+  height: 40px !important;
+  background: transparent !important;
+  border: 0 !important;
+  justify-content: flex-end;
+}
+html.rd-sideways #RightHandContent {
+  margin-left: calc(72px + env(safe-area-inset-left));
+  width: auto !important;
+  padding-top: 40px;
+}
+html.rd-sideways #bottomButtonRow {
+  left: calc(50% + 36px) !important;
+}
+html.rd-sideways #benSuggestTab {
+  display: none;
+}
+
+/* the app writes these labels in capitals; show them in sentence case */
+html.rd-computer #rdActions .bottomButtonLabel,
+html.rd-computer #rdEditBar .bottomButtonLabel {
+  display: inline-block;
+  text-transform: lowercase !important;
+}
+html.rd-computer #rdActions .bottomButtonLabel::first-letter,
+html.rd-computer #rdEditBar .bottomButtonLabel::first-letter {
+  text-transform: uppercase;
+}
