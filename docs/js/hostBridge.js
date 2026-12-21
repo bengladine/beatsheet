@@ -1,4 +1,4 @@
-import { HOSTS } from './hostMessages.js?v=1797853595';
+import { HOSTS } from './hostMessages.js?v=1797874254';
 
 // Drumsheet inside another page: the Drumhof teacher page (drumhof.com/huiswerk/leraar.html, "✏️ Drumsheet"
 // tab) and the practice app (practime.app, groove items and homework):
@@ -26,6 +26,8 @@ function count(name) {
 }
 
 if (window.parent !== window) {
+  // css/phone_view.css: at the end of its own scrolling, the editor and the sheet let the page around this frame scroll
+  document.documentElement.classList.add('ben-framed');
   // the editor updates the address (history.replaceState) after every change to the groove
   const replace = history.replaceState.bind(history);
   history.replaceState = function (...args) {

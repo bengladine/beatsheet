@@ -26,6 +26,8 @@ function count(name) {
 }
 
 if (window.parent !== window) {
+  // css/phone_view.css: at the end of its own scrolling, the editor and the sheet let the page around this frame scroll
+  document.documentElement.classList.add('ben-framed');
   // the editor updates the address (history.replaceState) after every change to the groove
   const replace = history.replaceState.bind(history);
   history.replaceState = function (...args) {
