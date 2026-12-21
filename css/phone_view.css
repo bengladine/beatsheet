@@ -637,6 +637,13 @@ html.ben-dark .pv-embed {
 .pv .hscroll.snap {
   scroll-snap-type: x mandatory;
 }
+.pv .hscroll.dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+.pv .hscroll.dragging .p {
+  cursor: grabbing;
+}
 .pv .track {
   display: inline-flex;
   align-items: stretch;
