@@ -634,12 +634,19 @@
       var ib = e.target.closest('.tools .instbtn');
       if (ib) { if ($('beatMenu')) closeBeatMenu(); else instMenu(ib); return; }
       if (e.target.id === 'pv-addBar') {
-        var last = bars[bars.length - 1], nb = { ts: last.ts.slice(), dv: last.dv.slice() };
-        KEYS.forEach(function (k) { nb[k] = last[k].slice(); });
-        bars.push(nb);
-        renderAll();
-        commit(true);
-        setSel(bars.length - 1, true);
+        if ($('beatMenu')) { closeBeatMenu(); return; }
+        // a new bar at the end: empty (same meter and grid as the last bar) or a copy of the last bar
+        var n = bars.length;
+        popMenu(e.target, '<div class="bm-t">Add a bar</div><div class="bm-list">' +
+          '<button type="button" data-a="empty">Empty bar</button><button type="button" data-a="copy">Copy of bar ' + n + '</button></div>', function (o) {
+          var last = bars[bars.length - 1], nb;
+          if (o.dataset.a === 'copy') nb = JSON.parse(JSON.stringify(last));
+          else { nb = emptyBar(last.ts); nb.dv = last.dv.slice(); }
+          bars.push(nb);
+          renderAll();
+          commit(true);
+          setSel(bars.length - 1, true);
+        });
       }
     });
     // put a state on a pad, redraw what depends on it
@@ -837,6 +844,56 @@
       map.addEventListener('pointerup', up);
       map.addEventListener('pointercancel', up);
     });
+    // a mouse: the wheel scrolls the strip sideways (a trackpad's sideways swipe already does), and dragging the
+    // strip moves it like a finger does; a click without dragging still sets a note
+    editor.addEventListener('wheel', function (e) {
+      var sc = e.target.closest('.hscroll');
+      if (!sc || e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+      // up / down view: the wheel keeps scrolling the bars up and down, unless Shift is held
+      if (opts.bars === 'vertical' && !e.shiftKey) return;
+      var max = sc.scrollWidth - sc.clientWidth;
+      if (max <= 0) return;
+      var d = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? sc.clientWidth : 1);
+      if ((d < 0 && sc.scrollLeft <= 0) || (d > 0 && sc.scrollLeft >= max - 1)) return;
+      e.preventDefault();
+      sc.style.scrollSnapType = 'none';
+      sc.scrollLeft += d;
+      clearTimeout(sc._wheelT);
+      sc._wheelT = setTimeout(function () { var l = sc.scrollLeft; sc.style.scrollSnapType = ''; sc.scrollLeft = l; }, 150);
+    }, { passive: false });
+    var drag = null, dragClick = false;
+    editor.addEventListener('pointerdown', function (e) {
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      var sc = e.target.closest('.hscroll');
+      if (!sc || e.target.closest('button, select, input, .rowname, .labels')) return;
+      drag = { sc: sc, x: e.clientX, left: sc.scrollLeft, id: e.pointerId, moved: false };
+    });
+    window.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.x;
+      if (!drag.moved) {
+        if (Math.abs(dx) < 6) return;
+        drag.moved = true;
+        clearTimeout(holdT);
+        drag.sc.style.scrollSnapType = 'none';
+        drag.sc.classList.add('dragging');
+        pauseFollow();
+      }
+      drag.sc.scrollLeft = drag.left - dx;
+    });
+    ['pointerup', 'pointercancel'].forEach(function (ev) {
+      window.addEventListener(ev, function (e) {
+        if (!drag || e.pointerId !== drag.id) return;
+        var d = drag;
+        drag = null;
+        if (!d.moved) return;
+        dragClick = true;   // the click that follows the drag is not a note
+        setTimeout(function () { dragClick = false; }, 0);
+        d.sc.classList.remove('dragging');
+        var l = d.sc.scrollLeft; d.sc.style.scrollSnapType = ''; d.sc.scrollLeft = l;
+      });
+    });
+    editor.addEventListener('click', function (e) { if (dragClick) { e.stopPropagation(); e.preventDefault(); dragClick = false; } }, true);
     ['touchstart', 'wheel'].forEach(function (ev) {
       editor.addEventListener(ev, function (e) { if (!e.target.closest('.edge, .tools')) pauseFollow(); }, { passive: true });
       sheet.addEventListener(ev, pauseFollow, { passive: true });
