@@ -1,4 +1,4 @@
-import { HOSTS } from './hostMessages.js?v=1797534532';
+import { HOSTS } from './hostMessages.js?v=1797852332';
 
 // Drumsheet inside another page: the Drumhof teacher page (drumhof.com/huiswerk/leraar.html, "✏️ Drumsheet"
 // tab) and the practice app (practime.app, groove items and homework):
@@ -35,7 +35,17 @@ if (window.parent !== window) {
   };
   window.addEventListener('message', (e) => {
     if (!HOSTS.includes(e.origin) || !e.data) return;
-    if (e.data.type === 'drumsheet-get') send();
+    if (e.data.type === 'drumsheet-get') {
+      // the phone editor keeps its last edits until something outside it is tapped (js/phoneViewBridge.js); a tap in
+      // the host page ("Done writing") isn't one, so apply them first: the host gets the groove as it is on screen
+      const pe = /** @type {any} */ (window).benPhoneEditor;
+      try {
+        if (pe && pe.flush) pe.flush();
+      } catch (err) {
+        /* send what there is */
+      }
+      send();
+    }
     if (e.data.type === 'drumsheet-count') count(e.data.name);
   });
   window.addEventListener('load', send);
