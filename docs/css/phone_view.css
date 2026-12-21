@@ -414,6 +414,12 @@ html.ben-dark .pv-embed {
   overscroll-behavior: contain;
   padding: 8px 8px 16px;
 }
+/* inside another page (Practime's homework panel, js/hostBridge.js): once the editor or the sheet is at its top or
+   bottom, the wheel or a swipe goes on to scroll that page, instead of stopping at the frame */
+html.ben-framed .pv .editor,
+html.ben-framed .pv .sheet {
+  overscroll-behavior-y: auto;
+}
 .pv .editor.vsnap {
   scroll-snap-type: y proximity;
 }

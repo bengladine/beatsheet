@@ -844,23 +844,7 @@
       map.addEventListener('pointerup', up);
       map.addEventListener('pointercancel', up);
     });
-    // a mouse: the wheel scrolls the strip sideways (a trackpad's sideways swipe already does), and dragging the
-    // strip moves it like a finger does; a click without dragging still sets a note
-    editor.addEventListener('wheel', function (e) {
-      var sc = e.target.closest('.hscroll');
-      if (!sc || e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
-      // up / down view: the wheel keeps scrolling the bars up and down, unless Shift is held
-      if (opts.bars === 'vertical' && !e.shiftKey) return;
-      var max = sc.scrollWidth - sc.clientWidth;
-      if (max <= 0) return;
-      var d = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? sc.clientWidth : 1);
-      if ((d < 0 && sc.scrollLeft <= 0) || (d > 0 && sc.scrollLeft >= max - 1)) return;
-      e.preventDefault();
-      sc.style.scrollSnapType = 'none';
-      sc.scrollLeft += d;
-      clearTimeout(sc._wheelT);
-      sc._wheelT = setTimeout(function () { var l = sc.scrollLeft; sc.style.scrollSnapType = ''; sc.scrollLeft = l; }, 150);
-    }, { passive: false });
+    // a mouse: dragging the strip moves it like a finger does; a click without dragging still sets a note
     var drag = null, dragClick = false;
     editor.addEventListener('pointerdown', function (e) {
       if (e.pointerType !== 'mouse' || e.button !== 0) return;
