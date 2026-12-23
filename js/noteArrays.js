@@ -38,7 +38,7 @@ import {
   constant_ABC_T3_Normal,
   constant_ABC_T4_Normal,
 } from './constants.js';
-import { calc_notes_per_measure, isTripletDivision } from './musicMath.js';
+import { calc_notes_per_measure, fullSizeDivision } from './musicMath.js';
 
 function tablatureToABCNotationPerNote(drumType, tablatureChar) {
   switch (tablatureChar) {
@@ -547,6 +547,12 @@ export function figure_out_sticking_count_for_index(
       else if (note_index % 3 == 1) new_state = '&';
       else new_state = 'a';
       break;
+    case 96: // Drumsheet: 1/32 notes and triplets in one groove, 24 cells per beat
+      if (note_index % 24 === 0) new_state = note_index / 24 + 1;
+      else
+        new_state =
+          { 6: 'e', 12: '&', 18: 'a', 8: '&', 16: 'a', 4: '&', 20: 'a' }[note_index % 24] || '+';
+      break;
     case 16:
     case 32: // fall through
     default:
@@ -568,8 +574,7 @@ export function convert_sticking_counts_to_actual_counts(
   timeSigTop,
   timeSigBottom
 ) {
-  var cur_div_of_array = 32;
-  if (isTripletDivision(time_division)) cur_div_of_array = 48;
+  var cur_div_of_array = fullSizeDivision(time_division);
 
   var actual_notes_per_measure_in_this_array = calc_notes_per_measure(
     cur_div_of_array,
@@ -577,7 +582,7 @@ export function convert_sticking_counts_to_actual_counts(
     timeSigBottom
   );
 
-  // Time division is 4, 8, 16, 32, 12, 24, or 48
+  // Time division is 4, 8, 16, 32, 12, 24, 48 or 96
   var notes_per_measure_in_time_division = (time_division / 4) * timeSigTop * (4 / timeSigBottom);
 
   for (var i in sticking_array) {

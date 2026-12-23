@@ -54,6 +54,14 @@ export function getBrowserInfo() {
   };
 }
 
+// Drumsheet: phones and tablets (the Capacitor apps too). An iPad calls itself a Mac, but has a touch screen.
+export function isMobileDevice() {
+  var ua = navigator.userAgent;
+  return (
+    /iPhone|iPad|iPod|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)
+  );
+}
+
 export function is_touch_device() {
   return (
     'ontouchstart' in window ||

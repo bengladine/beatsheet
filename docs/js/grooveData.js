@@ -6,7 +6,7 @@
 // *consumed* by the notation and audio generators (abcNotation / midiFile), so
 // this module is the single place its shape is defined and constructed.
 
-import { constant_DEFAULT_TEMPO } from './constants.js?v=1797874254';
+import { constant_DEFAULT_TEMPO } from './constants.js?v=1798038086';
 
 // A fresh 32-slot note lane, every slot a rest. Each note array in a GrooveData
 // is a copy of this (never a shared reference), so mutating one lane or measure
@@ -54,7 +54,8 @@ const EMPTY_NOTE_ARRAY = [
  *
  * @typedef {Object} GrooveData
  * @property {number} notesPerMeasure  Slots per measure at the current subdivision.
- * @property {number} timeDivision     Subdivision (4, 8, 16, 32, or triplet forms 6/12/24/48).
+ * @property {number} timeDivision     Subdivision (4, 8, 16, 32, or triplet forms 6/12/24/48, or 96 = 1/32 notes and triplets together).
+ * @property {string|null} beatGrid     Grid level per beat, e.g. '8t.16.16t.32' (URL &Grid=).
  * @property {number} numberOfMeasures  Measure count.
  * @property {Array<[number,number]>|null} measureMeters  Per-measure time signatures (mixed meters), null when uniform.
  * @property {number} numBeats         Time-signature numerator (top).

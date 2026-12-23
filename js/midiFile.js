@@ -137,11 +137,17 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
   var isTriplets = isTripletDivisionFromNotesPerMeasure(num_notes, timeSigTop, timeSigBottom);
   var offsetClickStartBeat = gu.getMetronomeOptionsOffsetClickStartRotation(isTriplets);
   var delay_for_next_note = 0;
+  // Drumsheet: 24 cells per beat when 1/32 notes and triplets share a groove, otherwise 12 (triplets) or 8
+  var cells96 = (num_notes / timeSigTop) * timeSigBottom == 96;
+  var cellScale = cells96 ? 2 : 1;
 
   for (var i = 0; i < num_notes; i++) {
     var duration = 0;
 
-    if (isTriplets) {
+    if (cells96) {
+      // 5 1/3 ticks: whole ticks that add up to exactly 128 per beat (the file drops fractions)
+      duration = Math.round(((i + 1) * 16) / 3) - Math.round((i * 16) / 3);
+    } else if (isTriplets) {
       duration = 10.666; // "ticks"   16 for 32nd notes.  10.66 for 48th triplets
     } else {
       duration = 16;
@@ -174,12 +180,12 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
     var metronome_note = false;
     var metronome_velocity = constant_OUR_MIDI_VELOCITY_ACCENT;
     if (metronome_frequency > 0) {
-      var quarterNoteFrequency = isTriplets ? 12 : 8;
-      var eighthNoteFrequency = isTriplets ? 6 : 4;
+      var quarterNoteFrequency = isTriplets ? 12 * cellScale : 8;
+      var eighthNoteFrequency = isTriplets ? 6 * cellScale : 4;
       // Ben: in a triplet-based grid a 16th is 3 cells (it used to be 2, which clicked sextuplets)
-      var sixteenthNoteFrequency = isTriplets ? 3 : 2;
-      var tripletCellsPerClick = 4; // 3 clicks per beat (triplet grid only)
-      var sextupletCellsPerClick = 2; // 6 clicks per beat (triplet grid only)
+      var sixteenthNoteFrequency = isTriplets ? 3 * cellScale : 2;
+      var tripletCellsPerClick = 4 * cellScale; // 3 clicks per beat (triplet grid only)
+      var sextupletCellsPerClick = 2 * cellScale; // 6 clicks per beat (triplet grid only)
 
       var metronome_specific_index = i;
       switch (offsetClickStartBeat) {
