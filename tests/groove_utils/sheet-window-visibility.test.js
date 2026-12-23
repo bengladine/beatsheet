@@ -45,11 +45,18 @@ function setWindowHidden(w, h) {
   w.document.dispatchEvent(new Event('visibilitychange'));
 }
 
+const DESKTOP_UA = navigator.userAgent;
+let userAgent = DESKTOP_UA;
+const PHONE_UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/130.0 Mobile Safari/537.36';
+
+// phones and tablets pause in the background; a computer plays on (last test)
 describe('playback while the sheet is in its own window', () => {
   let GrooveUtils, gu, unmuteCalls;
   const open = [];
 
   beforeAll(async () => {
+    Object.defineProperty(navigator, 'userAgent', { configurable: true, get: () => userAgent });
+    userAgent = PHONE_UA;
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => pageHidden });
     globalThis.MIDI = makeMidiMock();
     unmuteCalls = [];
@@ -75,6 +82,7 @@ describe('playback while the sheet is in its own window', () => {
   afterEach(() => {
     while (open.length) GrooveUtils.removePlaybackWindow(open.pop());
     pageHidden = false;
+    userAgent = PHONE_UA;
   });
   const play = () => {
     gu.startMIDI_playback();
@@ -86,6 +94,23 @@ describe('playback while the sheet is in its own window', () => {
     GrooveUtils.addPlaybackWindow(w);
     return w;
   };
+
+  it('on a computer a hidden page plays on, and unmute.js leaves the audio running', () => {
+    userAgent = DESKTOP_UA;
+    play();
+    setPageHidden(true);
+    expect(globalThis.MIDI.Player.pause).not.toHaveBeenCalled();
+    const w = addWindow();
+    open.pop();
+    GrooveUtils.removePlaybackWindow(w);
+    expect(unmuteCalls.at(-1).background).toBe(true);
+    // back to the phone's controller for the tests below
+    userAgent = PHONE_UA;
+    pageHidden = false;
+    addWindow();
+    GrooveUtils.removePlaybackWindow(open.pop());
+    expect(unmuteCalls.at(-1).background).toBe(false);
+  });
 
   it('without the window, a hidden page pauses playback', () => {
     play();

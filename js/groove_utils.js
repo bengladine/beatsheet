@@ -60,6 +60,7 @@ import {
 import {
   getBrowserInfo as _getBrowserInfo,
   is_touch_device as _is_touch_device,
+  isMobileDevice,
 } from './browserInfo.js';
 import { createGrooveData } from './grooveData.js';
 import { postToHost } from './hostMessages.js';
@@ -138,10 +139,16 @@ function appIsVisible() {
   });
 }
 
-// unmute.js suspends the audio context while this page is hidden. With another window of the app
-// open, that would also happen while the user plays from that window (nothing to hear, and coming
-// back to this page played every queued note late), so then it leaves the context alone and the
-// pause below (which knows about the other windows) does the job.
+// On a computer the groove plays on while you look at another tab or window. A phone or tablet pauses
+// it: there "hidden" means another app or a locked screen, and the system freezes the page's timers.
+function playsInBackground() {
+  return !isMobileDevice();
+}
+
+// unmute.js suspends the audio context while this page is hidden, unless it is told that background
+// playback is allowed: on a computer, and while another window of the app is open. (Suspended while
+// the user plays from that window, there was nothing to hear, and coming back to this page played
+// every queued note late.) On phones the pause below, which knows about the other windows, does the job.
 function setUpUnmute() {
   if (
     typeof unmute !== 'function' ||
@@ -150,7 +157,7 @@ function setUpUnmute() {
     !MIDI.Player.ctx
   )
     return;
-  var background = global_other_windows.length > 0;
+  var background = playsInBackground() || global_other_windows.length > 0;
   var ctl = MIDI.Player.unmuteController;
   if (ctl && ctl.background === background) return;
   if (ctl) ctl.dispose();
@@ -159,7 +166,7 @@ function setUpUnmute() {
   MIDI.Player.unmuteController = ctl;
 }
 
-// The app goes to the background (other tab, other app, minimized): pause playback.
+// The app goes to the background on a phone (other tab, other app, locked): pause playback.
 // unmute.js suspends the audio context there, but MIDI.Player's timers keep running and queue
 // every repeat onto the frozen audio clock; coming back then played all of them at once, and
 // pause could only stop the last one. Pausing here keeps one clean playback to resume.
@@ -172,7 +179,7 @@ function pauseIfAppHidden() {
     global_other_windows = open;
     setUpUnmute();
   }
-  if (appIsVisible() || !global_playing_grooveUtils) return;
+  if (playsInBackground() || appIsVisible() || !global_playing_grooveUtils) return;
   if (typeof MIDI !== 'undefined' && MIDI.Player && MIDI.Player.playing)
     global_playing_grooveUtils.pauseMIDI_playback();
 }

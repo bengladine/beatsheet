@@ -24,8 +24,9 @@
 // GrooveUtils and the drum-notation / MIDI constants come from groove_utils.js.
 // Vendored libraries (Midi, MIDI, Pablo, ShareButton) remain window globals
 // provided by the classic <script> tags loaded before this module.
-import { addInlineMeter, barFraction, chooseBaseMeter } from './meters.js?v=1797874254';
-import { GrooveUtils } from './groove_utils.js?v=1797874254';
+import { addInlineMeter, barFraction, chooseBaseMeter } from './meters.js?v=1798038086';
+import { fullSizeDivision } from './musicMath.js?v=1798038086';
+import { GrooveUtils } from './groove_utils.js?v=1798038086';
 import {
   constant_ABC_HH_Accent,
   constant_ABC_HH_Close,
@@ -91,10 +92,10 @@ import {
   constant_sticking_left_on_color_rgb,
   constant_sticking_both_on_color_rgb,
   constant_sticking_count_on_color_rgb,
-} from './constants.js?v=1797874254';
-import * as _perm from './permutations.js?v=1797874254';
-import * as _view from './viewHtml.js?v=1797874254';
-import * as _grid from './gridState.js?v=1797874254';
+} from './constants.js?v=1798038086';
+import * as _perm from './permutations.js?v=1798038086';
+import * as _view from './viewHtml.js?v=1798038086';
+import * as _grid from './gridState.js?v=1798038086';
 
 // GrooveWriter class.   The only one in this file.
 
@@ -170,7 +171,7 @@ function GrooveWriter() {
     return class_notes_per_measure;
   };
 
-  // is the division a triplet groove?   12, 24, or 48 notes
+  // is the division a triplet groove?   12, 24, 48 or 96 notes
   function usingTriplets() {
     if (root.myGrooveUtils.isTripletDivision(class_time_division)) return true;
 
@@ -711,7 +712,7 @@ function GrooveWriter() {
     var note_id_in_32 = Math.floor(
       percent_complete *
         root.myGrooveUtils.calc_notes_per_measure(
-          usingTriplets() ? 48 : 32,
+          fullSizeDivision(class_time_division),
           class_num_beats_per_measure,
           class_note_value_per_measure
         ) *
@@ -1126,10 +1127,10 @@ function GrooveWriter() {
   };
 
   function setupPermutationMenu() {
-    if (class_num_beats_per_measure == 4 && class_note_value_per_measure == 4) {
+    if (class_num_beats_per_measure == 4 && class_note_value_per_measure == 4 && class_time_division != 96) {
       addOrRemoveKeywordFromClassById('permutationAnchor', 'enabled', true);
     } else {
-      // permutations disabled except in 4/4 time
+      // permutations disabled except in 4/4 time, and with 1/32 and triplets together (they have no patterns for it)
       addOrRemoveKeywordFromClassById('permutationAnchor', 'enabled', false);
       root.permutationPopupClick('none'); // make sure permutation is off
     }
@@ -1137,6 +1138,10 @@ function GrooveWriter() {
 
   root.permutationPopupClick = function (perm_type) {
     if (class_permutation_type == perm_type) return;
+    if (perm_type != 'none' && class_time_division == 96) {
+      alert('Permutations do not work in a groove with both 1/32 notes and triplets or sextuplets.');
+      return;
+    }
 
     class_permutation_type = perm_type;
 
@@ -1790,8 +1795,7 @@ function GrooveWriter() {
   // 2/4 would be 16 notes
   // 4/2 would be 32 notes
   function get_empty_note_array_in_32nds() {
-    var notes_per_4_beats = 32;
-    if (usingTriplets()) notes_per_4_beats = 48;
+    var notes_per_4_beats = fullSizeDivision(class_time_division);
     var num_notes =
       (class_num_beats_per_measure * notes_per_4_beats) / class_note_value_per_measure;
 
@@ -2296,7 +2300,7 @@ function GrooveWriter() {
     var myGrooveData = root.grooveDataFromClickableUI();
 
     var notesPerMeasureInTab = root.myGrooveUtils.calc_notes_per_measure(
-      usingTriplets() ? 48 : 32,
+      fullSizeDivision(class_time_division),
       class_num_beats_per_measure,
       class_note_value_per_measure
     );
@@ -4624,7 +4628,7 @@ function GrooveWriter() {
     '16t': 'sextuplets',
   };
   var LEVEL_ORDER = ['4', '8', '16', '8t', '16t', '32'];
-  var DIV_FOR_CELLS_PER_QUARTER = { 1: 4, 2: 8, 4: 16, 8: 32, 3: 12, 6: 24, 12: 48 };
+  var DIV_FOR_CELLS_PER_QUARTER = { 1: 4, 2: 8, 4: 16, 8: 32, 3: 12, 6: 24, 12: 48, 24: 96 }; // 24: 1/32 and triplets
 
   function cellsPerQuarter() {
     return parseInt(class_time_division, 10) / 4;
@@ -4642,7 +4646,7 @@ function GrooveWriter() {
     var div = parseInt(class_time_division, 10);
     if (div == 12) return '8t';
     if (div == 24) return '16t';
-    if (div == 48) return '16';
+    if (div == 48 || div == 96) return '16';
     return String(Math.min(div, 16));
   }
 
@@ -4846,7 +4850,7 @@ function GrooveWriter() {
   // 8th grid, straight 8ths on a triplet grid…) the whole groove moves to a finer grid first;
   // the other notes stay exactly where they are.
   var HH_FILL_NOTE = { fill_4: 4, fill_8: 8, fill_16: 16, fill_8t: 12, fill_8_off: 8, fill_8_acc: 8, fill_8_open_and: 8, fill_8_open_last: 8 };
-  var GRID_DIVS = [4, 8, 16, 32, 12, 24, 48];
+  var GRID_DIVS = [4, 8, 16, 32, 12, 24, 48, 96];
 
   function rescaleNotes(arr, fromDiv, toDiv, cells) {
     var out = new Array(cells).fill('-');
@@ -5642,72 +5646,21 @@ function GrooveWriter() {
     var bars = readBars();
     dropBeatNotes(bars[m], b, level, cpq);
     bars[m].levels[b] = level;
-    var stuck = relaxGridConflicts(bars, level);
-    var lcm = 1;
+    commitBars(bars, divisionForBars(bars));
+  };
+
+  // the division that holds every beat's level: 1/32 with triplets or sextuplets gives 96
+  function divisionForBars(bars) {
     var gcd = (x, y) => (y ? gcd(y, x % y) : x);
+    var lcm = 1;
     bars.forEach(function (bar) {
       bar.levels.forEach(function (lv) {
-        var c = LEVEL_CELLS[lv];
+        // a beat that fits no level (an old "mixed" link) is stored as the division itself
+        var c = LEVEL_CELLS[lv] || parseInt(lv, 10) / 4;
         lcm = (lcm * c) / gcd(lcm, c);
       });
     });
-    var newDiv = DIV_FOR_CELLS_PER_QUARTER[lcm];
-    if (!newDiv) {
-      alert(gridConflictMessage(stuck));
-      applyGridVisibility();
-      return;
-    }
-    commitBars(bars, newDiv);
-  };
-
-  // Ben: 1/32 and triplets can't share one groove. Before giving up, move beats of the
-  // "other" kind to a plain grid when their notes allow it (empty beats always can).
-  function relaxGridConflicts(bars, keep) {
-    var cpq = cellsPerQuarter();
-    var isTrip = (lv) => lv == '8t' || lv == '16t';
-    var hasTrip = false;
-    var has32 = false;
-    bars.forEach((bar) => bar.levels.forEach((lv) => ((hasTrip = hasTrip || isTrip(lv)), (has32 = has32 || lv == '32'))));
-    if (!hasTrip || !has32) return '';
-    var keepTrip = isTrip(keep);
-    var stuck = '';
-    bars.forEach(function (bar, m) {
-      bar.levels.forEach(function (lv, b) {
-        var conflicting = keepTrip ? lv == '32' : isTrip(lv);
-        if (!conflicting) return;
-        var offs = [];
-        for (var j = 0; j < cpq; j++) {
-          var cell = b * cpq + j;
-          if (cell >= bar.notes.H.length) break;
-          if (BAR_INSTRUMENTS.some((inst) => inst != 'Stickings' && bar.notes[inst][cell] !== '-')) offs.push(j);
-        }
-        var to = ['16', '8', '4'].find(function (l) {
-          var step = cpq / LEVEL_CELLS[l];
-          return Number.isInteger(step) && offs.every((o) => o % step === 0);
-        });
-        if (!to) {
-          // its notes need the old grid: move it to 1/16 anyway and drop what does not fit
-          to = '16';
-          for (var j2 = 0; j2 < cpq; j2++) {
-            var cell2 = b * cpq + j2;
-            if (cell2 >= bar.notes.H.length) break;
-            if (Number.isInteger(j2 / (cpq / LEVEL_CELLS['16']))) continue;
-            BAR_INSTRUMENTS.forEach(function (inst) {
-              if (bar.notes[inst][cell2] !== undefined) bar.notes[inst][cell2] = '-';
-            });
-          }
-        }
-        bar.levels[b] = to;
-      });
-    });
-    return stuck;
-  }
-
-  function gridConflictMessage(stuck) {
-    return (
-      '1/32 notes and triplets/sextuplets cannot be combined in one groove' +
-      (stuck ? ' (' + stuck + ' still has notes that need its current grid).' : '.')
-    );
+    return DIV_FOR_CELLS_PER_QUARTER[lcm];
   }
 
   // Ben: one grid for every beat of a bar (scope = bar index) or of the whole groove (scope = 'all')
@@ -5740,23 +5693,8 @@ function GrooveWriter() {
         bar.levels[b] = level;
       }
     });
-    var stuck = relaxGridConflicts(bars, level);
-    var gcd = (x, y) => (y ? gcd(y, x % y) : x);
-    var lcm = 1;
-    bars.forEach(function (bar) {
-      bar.levels.forEach(function (lv) {
-        var c = LEVEL_CELLS[lv];
-        lcm = (lcm * c) / gcd(lcm, c);
-      });
-    });
-    var newDiv = DIV_FOR_CELLS_PER_QUARTER[lcm];
-    if (!newDiv) {
-      alert(gridConflictMessage(stuck));
-      applyGridVisibility();
-      return;
-    }
     class_bar_stash = {};
-    commitBars(bars, newDiv);
+    commitBars(bars, divisionForBars(bars));
   };
 
   root.addBar = function (mode) {
@@ -6230,7 +6168,7 @@ function GrooveWriter() {
 
   function fullSlotsPerMeasure() {
     var base = baseMeter();
-    return root.myGrooveUtils.calc_notes_per_measure(usingTriplets() ? 48 : 32, base[0], base[1]);
+    return root.myGrooveUtils.calc_notes_per_measure(fullSizeDivision(class_time_division), base[0], base[1]);
   }
 
   // ---------------------------------------------------------------------
@@ -7880,7 +7818,7 @@ function GrooveWriter() {
   var MY_KEY = 'benMyGrooves';
   var acct = null; // the account module, loaded only when needed
   function loadAccount() {
-    if (!acct) acct = import('./account.js?v=1797874254');
+    if (!acct) acct = import('./account.js?v=1798038086');
     return acct;
   }
   function localLoad() {
@@ -8386,7 +8324,7 @@ function GrooveWriter() {
       var ok = card.querySelector('.ben-wn-ok');
       if (ok) ok.onclick = close;
     }
-    import('./updates.js?v=1797874254')
+    import('./updates.js?v=1798038086')
       .then(function (m) {
         root.showWhatsNew = function () {
           show(m.UPDATES, true);

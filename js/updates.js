@@ -3,6 +3,14 @@
 // a returning visitor gets every entry newer than the last one they saw, by date.
 export const UPDATES = [
   {
+    id: 10,
+    date: '23 Dec 2026',
+    items: [
+      '<b>1/32 notes and triplets together:</b> every beat can have its own grid now, e.g. triplets, 16ths, sextuplets and 32nds in one bar.',
+      '<b>Keeps playing in the background:</b> on a computer the groove plays on when you switch to another tab. Phones and tablets still pause.',
+    ],
+  },
+  {
     id: 9,
     date: '17 Dec 2026',
     items: [

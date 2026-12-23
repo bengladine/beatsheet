@@ -7,18 +7,19 @@ import {
   constant_NUMBER_OF_TOMS,
   constant_ABC_STICK_OFF,
   constant_ABC_STICK_SPACER,
-} from './constants.js?v=1797874254';
-import { meterFor, usedSlots, addInlineMeter } from './meters.js?v=1797874254';
+} from './constants.js?v=1798038086';
+import { meterFor, usedSlots, addInlineMeter } from './meters.js?v=1798038086';
 import {
+  calc_notes_per_measure,
+  fullSizeDivision,
   isTripletDivisionFromNotesPerMeasure,
-  notesPerMeasureInFullSizeArray,
   scaleNoteArrayToFullSize,
-} from './musicMath.js?v=1797874254';
+} from './musicMath.js?v=1798038086';
 import {
   create_note_mapping_array_for_highlighting,
   convert_sticking_counts_to_actual_counts,
   mergeLeftKickIntoKick,
-} from './noteArrays.js?v=1797874254';
+} from './noteArrays.js?v=1798038086';
 
 function moveAccentsOrOtherModifiersOutsideOfGroup(abcNoteStrings, modifier_to_look_for) {
   var found_modifier = false;
@@ -171,6 +172,58 @@ function count_active_notes_in_arrays(array_of_arrays, start_index, how_far_to_m
   return num_active_notes;
 }
 
+// Drumsheet: a groove with both 1/32 notes and triplets has 24 cells per beat (Div=96). A beat with
+// notes on the odd cells is a straight 1/32 beat; every other beat fits the 12 cells per beat that
+// snare_HH_kick_ABC_for_triplets draws. Splits the arrays into those halved ones and the 1/32 beats.
+function splitStraight32Beats(
+  sticking_array,
+  HH_array,
+  snare_array,
+  kick_array,
+  toms_array,
+  num_notes
+) {
+  var pick = function (arr, start, count, step) {
+    var out = [];
+    for (var j = 0; j < count; j++) out.push(arr[start + j * step] || false);
+    return out;
+  };
+  var drums = [snare_array, HH_array, kick_array].concat(toms_array || []);
+  var straight = {}; // beat number -> that beat's arrays, 8 cells long
+  for (var beat = 0; beat * 24 < num_notes; beat++) {
+    var start = beat * 24;
+    var is32 = false;
+    for (var c = 1; c < 24; c += 2) {
+      if (drums.some((arr) => arr[start + c])) is32 = true;
+      // an empty place in an open sticking row is not false but an invisible text
+      var stick = sticking_array[start + c];
+      if (stick && stick !== constant_ABC_STICK_OFF) is32 = true;
+    }
+    if (!is32) continue;
+    straight[beat] = {
+      sticking: pick(sticking_array, start, 8, 3),
+      hands: [snare_array, HH_array].concat(toms_array || []).map((arr) => pick(arr, start, 8, 3)),
+      kick: pick(kick_array, start, 8, 3),
+    };
+  }
+  var half = (arr) => pick(arr, 0, num_notes / 2, 2);
+  return {
+    sticking_array: half(sticking_array),
+    HH_array: half(HH_array),
+    snare_array: half(snare_array),
+    kick_array: half(kick_array),
+    toms_array: toms_array && toms_array.map(half),
+    straight: straight,
+  };
+}
+
+// one voice of a straight 1/32 beat: a rest up to the first note, then the notes
+function getABCforStraight32Beat(arrays, use_hidden_rest) {
+  var abc = getABCforRest(arrays, 0, 8, 1, use_hidden_rest);
+  for (var j = 0; j < 8; j++) abc += getABCforNote(arrays, j, 8 - j, 1);
+  return abc;
+}
+
 function snare_HH_kick_ABC_for_triplets(
   sticking_array,
   HH_array,
@@ -184,7 +237,8 @@ function snare_HH_kick_ABC_for_triplets(
   kick_stems_up,
   timeSigTop,
   timeSigBottom,
-  numberOfMeasuresPerLine
+  numberOfMeasuresPerLine,
+  straight_beats // Drumsheet: the 1/32 beats, see splitStraight32Beats (optional)
 ) {
   var scaler = 1; // we are always in 48 notes here, and the ABC needs to think we are in 48 since the specified division is 1/32
   var ABC_String = '';
@@ -228,8 +282,21 @@ function snare_HH_kick_ABC_for_triplets(
     if (i % abc_gen_note_grouping_size(true, timeSigTop, timeSigBottom) === 0) {
       // Look for some special cases that will format beats as non triplet groups.   Quarter notes, 1/8th and 1/16th notes only.
 
-      // look for a whole beat of rests
-      if (0 == count_active_notes_in_arrays(all_drum_array_of_array, i, 12)) {
+      var straight_beat = straight_beats && straight_beats[i / 12];
+      if (straight_beat) {
+        skip_adding_more_notes = true;
+        stickings_voice_string += getABCforStraight32Beat([straight_beat.sticking], true);
+        // the kick goes last: see the note in snare_HH_kick_ABC_for_quads
+        hh_snare_voice_string += getABCforStraight32Beat(
+          kick_stems_up ? straight_beat.hands.concat([straight_beat.kick]) : straight_beat.hands,
+          false
+        );
+        if (kick_stems_up) kick_voice_string = '';
+        else kick_voice_string += getABCforStraight32Beat([straight_beat.kick], false);
+        i += 11; // skip past to the next beat
+
+        // look for a whole beat of rests
+      } else if (0 == count_active_notes_in_arrays(all_drum_array_of_array, i, 12)) {
         // there are no notes in the next beat.   Let's output a special string for a quarter note rest
         skip_adding_more_notes = true;
         stickings_voice_string += 'x8';
@@ -787,6 +854,33 @@ export function create_ABC_from_snare_HH_kick_arrays(
     numberOfMeasuresPerLine = 1;
   }
 
+  if ((notes_per_measure / timeSigTop) * timeSigBottom == 96) {
+    var split = splitStraight32Beats(
+      sticking_array,
+      HH_array,
+      snare_array,
+      kick_array,
+      toms_array,
+      num_notes
+    );
+    return snare_HH_kick_ABC_for_triplets(
+      split.sticking_array,
+      split.HH_array,
+      split.snare_array,
+      split.kick_array,
+      split.toms_array,
+      post_voice_abc,
+      num_notes / 2,
+      48,
+      notes_per_measure / 2,
+      kick_stems_up,
+      timeSigTop,
+      timeSigBottom,
+      numberOfMeasuresPerLine,
+      split.straight
+    );
+  }
+
   if (isTripletDivisionFromNotesPerMeasure(notes_per_measure, timeSigTop, timeSigBottom)) {
     return snare_HH_kick_ABC_for_triplets(
       sticking_array,
@@ -826,7 +920,7 @@ export function create_ABC_from_snare_HH_kick_arrays(
  * Build the complete ABC-notation source for a groove.
  *
  * @param {Object} gu  The owning GrooveUtils instance (for note/tab helpers).
- * @param {import('./grooveData.js?v=1797874254').GrooveData} myGrooveData  The groove to render.
+ * @param {import('./grooveData.js?v=1798038086').GrooveData} myGrooveData  The groove to render.
  * @param {number} renderWidth  Target render width in pixels.
  * @returns {string}
  */
@@ -888,6 +982,15 @@ export function createABCFromGrooveData(gu, myGrooveData, renderWidth) {
     myGrooveData.noteValue
   );
 
+  // the division comes from the arrays, not from timeDivision (GrooveDB tabs can differ)
+  var fullNotesPerMeasure = calc_notes_per_measure(
+    fullSizeDivision(
+      (myGrooveData.notesPerMeasure / myGrooveData.numBeats) * myGrooveData.noteValue
+    ),
+    myGrooveData.numBeats,
+    myGrooveData.noteValue
+  );
+
   var fullABC = gu.get_top_ABC_BoilerPlate(
     false,
     myGrooveData.title,
@@ -903,11 +1006,7 @@ export function createABCFromGrooveData(gu, myGrooveData, renderWidth) {
 
   // Ben: mixed meters -> render measure by measure, each cut to its own length
   if (myGrooveData.measureMeters) {
-    var slotsFull = notesPerMeasureInFullSizeArray(
-      is_triplet_division,
-      myGrooveData.numBeats,
-      myGrooveData.noteValue
-    );
+    var slotsFull = fullNotesPerMeasure;
     var perLine = myGrooveData.notesPerMeasure >= 32 ? 1 : 2;
     var meterOf = (mm) =>
       meterFor(myGrooveData.measureMeters, mm, myGrooveData.numBeats, myGrooveData.noteValue);
@@ -963,11 +1062,7 @@ export function createABCFromGrooveData(gu, myGrooveData, renderWidth) {
     '|\n',
     FullNoteHHArray.length,
     myGrooveData.timeDivision,
-    notesPerMeasureInFullSizeArray(
-      is_triplet_division,
-      myGrooveData.numBeats,
-      myGrooveData.noteValue
-    ), // notes_per_measure, We scaled up to 48/32 above
+    fullNotesPerMeasure, // notes_per_measure, We scaled up to 48/32 above
     myGrooveData.kickStemsUp,
     myGrooveData.numBeats,
     myGrooveData.noteValue

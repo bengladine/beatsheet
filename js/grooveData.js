@@ -54,7 +54,8 @@ const EMPTY_NOTE_ARRAY = [
  *
  * @typedef {Object} GrooveData
  * @property {number} notesPerMeasure  Slots per measure at the current subdivision.
- * @property {number} timeDivision     Subdivision (4, 8, 16, 32, or triplet forms 6/12/24/48).
+ * @property {number} timeDivision     Subdivision (4, 8, 16, 32, or triplet forms 6/12/24/48, or 96 = 1/32 notes and triplets together).
+ * @property {string|null} beatGrid     Grid level per beat, e.g. '8t.16.16t.32' (URL &Grid=).
  * @property {number} numberOfMeasures  Measure count.
  * @property {Array<[number,number]>|null} measureMeters  Per-measure time signatures (mixed meters), null when uniform.
  * @property {number} numBeats         Time-signature numerator (top).
