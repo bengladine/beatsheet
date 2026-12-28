@@ -611,7 +611,8 @@
         setMeter(every ? bars.map(function (x, i) { return i; }) : [bi], ts);
       });
     }
-    function outside(e) { var m = $('beatMenu'); if (m && !m.contains(e.target) && !e.target.closest('.bnum, .tsbtn, .barmenu, .rowname')) closeBeatMenu(); }
+    // the buttons that open a menu are left out: their own click closes it (closed here first, that click would open it again)
+    function outside(e) { var m = $('beatMenu'); if (m && !m.contains(e.target) && !e.target.closest('.bnum, .tsbtn, .barmenu, .rowname, .instbtn, #pv-addBar')) closeBeatMenu(); }
     function closeBeatMenu() { var m = $('beatMenu'); if (m) m.remove(); document.removeEventListener('pointerdown', outside, true); }
 
     // ----- tapping, swiping, mini-map -----
