@@ -3,6 +3,31 @@
 // a returning visitor gets every entry newer than the last one they saw, by date.
 export const UPDATES = [
   {
+    id: 10,
+    date: '23 Dec 2026',
+    items: [
+      '<b>1/32 notes and triplets together:</b> every beat can have its own grid now, e.g. triplets, 16ths, sextuplets and 32nds in one bar.',
+      '<b>Keeps playing in the background:</b> on a computer the groove plays on when you switch to another tab. Phones and tablets still pause.',
+    ],
+  },
+  {
+    id: 9,
+    date: '17 Dec 2026',
+    items: [
+      '<b>Only the toms and cymbals you use:</b> in the Instruments menu, pick Tom 1 to Tom 4, the crash or the ride one by one, or tick Toms or Cymbals for all of them.',
+      '<b>On phones too:</b> the phone editor has the Instruments menu, with Kick L and HH foot.',
+    ],
+  },
+  {
+    id: 8,
+    date: '16 Dec 2026',
+    items: [
+      '<b>Left kick:</b> a second bass drum row for the left foot (written on mi, under the kick on fa).',
+      '<b>Hi-hat foot has its own row:</b> a kick and a hi-hat foot on the same beat no longer share one cell.',
+      '<b>One Instruments button per bar:</b> tick Toms, Cymbals, Stickings, Kick L or HH foot for that bar, or tick "Same rows in every bar" (untick it to give each bar its own rows back).',
+    ],
+  },
+  {
     id: 7,
     date: '30 Nov 2026',
     items: [

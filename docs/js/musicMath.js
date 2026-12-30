@@ -27,7 +27,7 @@ export function calc_notes_per_measure(division, time_sig_top, time_sig_bottom) 
 
 export function isTripletDivision(division) {
   if (division % 12 === 0)
-    // we only support 12 & 24 & 48  1/8th, 1/16, & 1/32 note triplets
+    // we only support 12 & 24 & 48  1/8th, 1/16, & 1/32 note triplets, and 96 (see fullSizeDivision)
     return true;
 
   return false;
@@ -69,6 +69,28 @@ export function noteGroupingSize(notes_per_measure, timeSigTop, timeSigBottom) {
     note_grouping = (notes_per_measure / timeSigTop) * (timeSigBottom / 4);
   }
   return note_grouping;
+}
+
+// Drumsheet: the division the note arrays are scaled up to for the sheet and the MIDI.
+// 32 for straight grooves, 48 for triplets. A groove with both 1/32 notes and triplets or sextuplets
+// needs 96: 24 cells per quarter note, so a 1/32 is 3 cells, a sextuplet 4 and a triplet 8.
+export function fullSizeDivision(division) {
+  if (division == 96) return 96;
+  return isTripletDivision(division) ? 48 : 32;
+}
+
+// Drumsheet: the coarsest division that holds both a link's Div= and every level in its Grid=
+// (e.g. Div=48 with a '32' beat becomes 96). Unchanged when Grid= already fits, or outside x/4.
+var GRID_LEVEL_DIVISIONS = { 4: 4, 8: 8, 16: 16, 32: 32, '8t': 12, '16t': 24 };
+export function divisionForGrid(division, beatGrid, time_sig_bottom) {
+  if (!beatGrid || time_sig_bottom != 4 || !(division > 0) || division % 4 !== 0) return division;
+  var gcd = (a, b) => (b ? gcd(b, a % b) : a);
+  var out = division;
+  beatGrid.split(/[.,]/).forEach(function (level) {
+    var d = GRID_LEVEL_DIVISIONS[level];
+    if (d) out = (out * d) / gcd(out, d);
+  });
+  return out <= 96 ? out : division;
 }
 
 export function notesPerMeasureInFullSizeArray(is_triplet_division, timeSigTop, timeSigBottom) {

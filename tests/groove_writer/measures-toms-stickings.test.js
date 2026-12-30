@@ -238,6 +238,8 @@ describe('stickingsShowHide / stickingsShowHideToggle (every bar)', () => {
   });
 });
 
+// Drumsheet: toms, cymbals, stickings, the left kick and the hi-hat foot open per bar (the
+// Instruments button in each bar's toolbar). A row that holds notes always shows in its bar.
 describe('toggleBarRows (one bar)', () => {
   beforeEach(async () => {
     document.body.innerHTML = '';
@@ -257,6 +259,171 @@ describe('toggleBarRows (one bar)', () => {
 
     gw.toggleBarRows(1, 'toms');
     expect(bar2.querySelector('.toms-container').style.visibility).toBe('hidden');
+  });
+
+  it('the left kick and hi-hat foot rows are closed by default and open per bar', () => {
+    const bar1 = document.getElementById('staff-container1');
+    const bar2 = document.getElementById('staff-container2');
+    expect(bar1.querySelector('.ben-kick2-container').style.display).toBe('none');
+    expect(bar1.querySelector('.ben-foot-container').style.display).toBe('none');
+    gw.toggleBarRows(0, 'kick2');
+    gw.toggleBarRows(1, 'foot');
+    expect(bar1.querySelector('.ben-kick2-container').style.display).toBe('');
+    expect(bar2.querySelector('.ben-kick2-container').style.display).toBe('none');
+    expect(bar1.querySelector('.ben-foot-container').style.display).toBe('none');
+    expect(bar2.querySelector('.ben-foot-container').style.display).toBe('');
+  });
+
+  it('a row with notes stays open in its bar', () => {
+    gw.toggleBarRows(0, 'kick2');
+    gw.noteLeftClick({ target: {}, preventDefault() {}, stopPropagation() {} }, 'kick2', 2);
+    gw.toggleBarRows(0, 'kick2');
+    expect(gw.barRowShown(0, 'kick2')).toBe(true);
+    gw.noteLeftClick({ target: {}, preventDefault() {}, stopPropagation() {} }, 'kick2', 2);
+    gw.toggleBarRows(0, 'kick2');
+    expect(gw.barRowShown(0, 'kick2')).toBe(false);
+  });
+
+  it('the Instruments menu ticks rows for its bar and copies them to every bar', () => {
+    gw.instrumentsMenu(null, 1);
+    const menu = document.getElementById('benRowsMenu');
+    expect(menu.querySelector('.ben-rows-head').textContent).toBe('Rows in bar 2');
+    const box = (k) => menu.querySelector('input[data-kind="' + k + '"]');
+    expect(box('foot').checked).toBe(false);
+    box('foot').checked = true;
+    box('foot').onchange();
+    expect(gw.barRowShown(1, 'foot')).toBe(true);
+    expect(gw.barRowShown(0, 'foot')).toBe(false);
+    expect(document.querySelector('#staff-container2 .ben-inst-cnt').textContent).toBe('1');
+    expect(document.querySelector('#staff-container1 .ben-inst-cnt')).toBeNull();
+    // Same rows in every bar: on copies bar 2's rows to every bar and keeps them in step
+    const same = menu.querySelector('.ben-rows-every input');
+    same.checked = true;
+    same.onchange();
+    expect(gw.sameRowsEveryBarOn()).toBe(true);
+    expect(gw.barRowShown(0, 'foot')).toBe(true);
+    box('toms').checked = true;
+    box('toms').onchange();
+    expect([gw.barRowShown(0, 'toms'), gw.barRowShown(1, 'toms')]).toEqual([true, true]);
+    // off: every bar gets its own rows back (bar 1 had none, bar 2 had the hi-hat foot)
+    same.checked = false;
+    same.onchange();
+    expect(gw.sameRowsEveryBarOn()).toBe(false);
+    expect([gw.barRowShown(0, 'foot'), gw.barRowShown(1, 'foot')]).toEqual([false, true]);
+    expect([gw.barRowShown(0, 'toms'), gw.barRowShown(1, 'toms')]).toEqual([false, false]);
+  });
+
+  it('a bar added while Same rows in every bar is on gets the same rows', () => {
+    gw.toggleBarRows(0, 'kick2');
+    gw.sameRowsEveryBar(true, 0);
+    gw.addBar('empty');
+    expect(gw.barRowShown(2, 'kick2')).toBe(true);
+  });
+
+  it('opens one tom, or the crash or ride alone', () => {
+    const bar1 = document.getElementById('staff-container1');
+    gw.toggleBarRows(0, 't2');
+    const vis = (t) => bar1.querySelector('#tom' + t + '-container').style.display;
+    expect([1, 2, 3, 4].map(vis)).toEqual(['none', 'block', 'none', 'none']);
+    expect(gw.barRowShown(0, 'toms')).toBe(true);
+    // the group: ticking opens the four, unticking closes them
+    gw.setBarRows(0, 'toms', true);
+    expect([1, 2, 3, 4].map(vis)).toEqual(['block', 'block', 'block', 'block']);
+    gw.setBarRows(0, 'toms', false);
+    expect(gw.barRowShown(0, 'toms')).toBe(false);
+    gw.toggleBarRows(0, 'ride');
+    expect([gw.barRowShown(0, 'ride'), gw.barRowShown(0, 'crash'), gw.barRowShown(0, 'cym')]).toEqual([true, false, true]);
+    expect(bar1.querySelector('.ben-cym-ride')).not.toBeNull();
+    expect(bar1.querySelector('.ben-cym-crash')).toBeNull();
+    gw.toggleBarRows(0, 'crash');
+    const rows = [...bar1.querySelectorAll('.ben-cym-crash, .ben-cym-ride')].map((r) => (r.classList.contains('ben-cym-crash') ? 'crash' : 'ride'));
+    expect(rows).toEqual(['crash', 'ride']);
+  });
+
+  it('the Instruments menu has a chip per tom and per cymbal', () => {
+    gw.instrumentsMenu(null, 0);
+    const menu = document.getElementById('benRowsMenu');
+    const chip = (k) => menu.querySelector('.ben-rows-chip[data-kind="' + k + '"]');
+    expect(['t1', 't2', 't3', 't4', 'crash', 'ride'].every((k) => chip(k))).toBe(true);
+    chip('t3').onclick();
+    expect(gw.barRowShown(0, 't3')).toBe(true);
+    expect(gw.barRowShown(0, 't1')).toBe(false);
+    const toms = menu.querySelector('input[data-kind="toms"]');
+    expect(toms.indeterminate).toBe(true);
+    toms.onchange();
+    expect(['t1', 't2', 't3', 't4'].every((k) => gw.barRowShown(0, k))).toBe(true);
+  });
+
+  it('reverses the stickings of one bar, or of every bar', () => {
+    const npm = 16;
+    gw.noteLabelClick({ preventDefault() {}, stopPropagation() {} }, 'stickings', 1);
+    gw.noteLabelPopupClick('stickings', 'all_right');
+    gw.noteLabelClick({ preventDefault() {}, stopPropagation() {} }, 'stickings', 2);
+    gw.noteLabelPopupClick('stickings', 'all_right');
+    gw.noteLabelClick({ preventDefault() {}, stopPropagation() {} }, 'stickings', 2);
+    gw.noteLabelPopupClick('stickings', 'reverse');
+    const st = (i) => document.getElementById('sticking_right' + i).style.color + '|' + document.getElementById('sticking_left' + i).style.color;
+    const R = st(0);
+    const L = st(npm);
+    expect(st(1)).toBe(R);
+    expect(L).not.toBe(R);
+    gw.stickingsReverseRL(); // every bar
+    expect([st(0), st(npm + 1)]).toEqual([L, R]);
+    gw.instrumentsMenu(null, 1); // bar 2 only
+    const rev = document.querySelector('#benRowsMenu .ben-rows-reverse');
+    expect(rev.style.display).toBe('');
+    rev.onclick();
+    expect([st(0), st(npm + 1)]).toEqual([L, L]);
+  });
+
+  it('a row with notes cannot be unticked, and the menu says why', () => {
+    gw.toggleBarRows(0, 'kick2');
+    gw.noteLeftClick({ target: {}, preventDefault() {}, stopPropagation() {} }, 'kick2', 2);
+    gw.instrumentsMenu(null, 0);
+    const menu = document.getElementById('benRowsMenu');
+    const box = menu.querySelector('input[data-kind="kick2"]');
+    box.checked = false;
+    box.onchange();
+    expect(gw.barRowShown(0, 'kick2')).toBe(true);
+    expect(menu.querySelector('input[data-kind="kick2"]').checked).toBe(true);
+    expect(menu.querySelector('.ben-rows-note').textContent).toMatch(/has notes/);
+  });
+});
+
+// Drumsheet: the kick and the hi-hat foot have a row each; they are still one note in the
+// groove (o, x or X in the K= of a link), so each row's click leaves the other one alone.
+describe('kick and hi-hat foot rows', () => {
+  const click = (type, id) =>
+    gw.noteLeftClick({ target: {}, preventDefault() {}, stopPropagation() {} }, type, id);
+  beforeEach(async () => {
+    document.body.innerHTML = '';
+    gw = await newGrooveWriter();
+    buildMeasureFixture(gw, 1);
+    gw.updateCurrentURL = vi.fn();
+    gw.displayNewSVG = vi.fn();
+  });
+
+  it('a click on the kick keeps the hi-hat foot, and the other way round', () => {
+    click('hhfoot', 0);
+    expect(gw.grooveDataFromClickableUI().kick_array[0]).toBe('^d,');
+    click('kick', 0);
+    expect(gw.grooveDataFromClickableUI().kick_array[0]).toBe('[F^d,]');
+    click('hhfoot', 0);
+    expect(gw.grooveDataFromClickableUI().kick_array[0]).toBe('F');
+    click('kick', 0);
+    expect(gw.grooveDataFromClickableUI().kick_array[0]).toBe(false);
+  });
+
+  it('a hi-hat foot note opens its row', () => {
+    click('hhfoot', 4);
+    expect(gw.barRowShown(0, 'foot')).toBe(true);
+  });
+
+  it('the left kick is its own lane', () => {
+    click('kick2', 3);
+    const gd = gw.grooveDataFromClickableUI();
+    expect(gd.kick2_array[3]).toBe('E');
+    expect(gd.kick_array[3]).toBe(false);
   });
 });
 

@@ -57,6 +57,16 @@ export function buildStaffContainerHTML(baseindex, indexStartForNotes, ctx) {
     ')" oncontextmenu="event.preventDefault(); myGrooveWriter.noteLabelClick(event, \'kick\', ' +
     baseindex +
     ')">Kick</div>\
+									<div class="kick-label ben-kick2-label" onClick="myGrooveWriter.noteLabelClick(event, \'kick2\', ' +
+    baseindex +
+    ')" oncontextmenu="event.preventDefault(); myGrooveWriter.noteLabelClick(event, \'kick2\', ' +
+    baseindex +
+    ')" title="Second bass drum, played with the left foot (mi on the sheet)">Kick L</div>\
+									<div class="kick-label ben-foot-label" onClick="myGrooveWriter.noteLabelClick(event, \'hhfoot\', ' +
+    baseindex +
+    ')" oncontextmenu="event.preventDefault(); myGrooveWriter.noteLabelClick(event, \'hhfoot\', ' +
+    baseindex +
+    ')" title="Hi-hat played with the foot">HH foot</div>\
 								</div>\
 								<div class="music-line-container">\
 									\
@@ -496,9 +506,6 @@ export function buildStaffContainerHTML(baseindex, indexStartForNotes, ctx) {
       ')" onmouseenter="myGrooveWriter.noteOnMouseEnter(event, \'kick\', ' +
       j +
       ')">\
-														<div class="kick_splash note_part" id="kick_splash' +
-      j +
-      '"><i class="fa fa-times"></i></div>\
 														<div class="kick_circle note_part" id="kick_circle' +
       j +
       '"></div>\
@@ -519,6 +526,19 @@ export function buildStaffContainerHTML(baseindex, indexStartForNotes, ctx) {
     baseindex +
     ', false)\'><span class="fa-stack unmuteStack"><i class="fa fa-ban fa-stack-2x" style="color:red"></i><i class="fa fa-volume-down fa-stack-1x"></i></span>';
   newHTML += '<div class="end_note_space"></div>\n</div>\n';
+
+  // Drumsheet: the left kick (second bass drum) and the hi-hat foot, each a row of its own. The hi-hat foot is
+  // still part of the kick's notes (x / X in the K= of a link): its cell holds the kick's splash mark.
+  newHTML += footRowHTML('kick2', 'ben-kick2', indexStartForNotes, ctx, function (k) {
+    return '<div class="kick_circle note_part" id="kick2_circle' + k + '"></div>';
+  });
+  newHTML += footRowHTML('hhfoot', 'ben-foot', indexStartForNotes, ctx, function (k) {
+    return (
+      '<div class="kick_splash note_part" id="kick_splash' +
+      k +
+      '"><i class="fa fa-times"></i></div>'
+    );
+  });
 
   newHTML +=
     '\
@@ -544,6 +564,46 @@ export function buildStaffContainerHTML(baseindex, indexStartForNotes, ctx) {
 
   return newHTML;
 } // end function buildStaffContainerHTML
+
+function footRowHTML(type, cls, indexStartForNotes, ctx, inner) {
+  // cell ids: 'kickleft' + index ('kick2' + 20 would read as 'kick' + 220)
+  var idPrefix = type === 'kick2' ? 'kickleft' : type;
+  var html =
+    '<div class="kick-container ' + cls + '-container"><div class="opening_note_space"> </div> ';
+  for (var j = indexStartForNotes; j < ctx.notesPerMeasure + indexStartForNotes; j++) {
+    html +=
+      '<div id="' +
+      idPrefix +
+      j +
+      '" class="kick ' +
+      cls +
+      '"' +
+      ' onClick="myGrooveWriter.noteLeftClick(event, \'' +
+      type +
+      "', " +
+      j +
+      ')"' +
+      ' oncontextmenu="event.preventDefault(); myGrooveWriter.noteRightClick(event, \'' +
+      type +
+      "', " +
+      j +
+      ')"' +
+      ' onmouseenter="myGrooveWriter.noteOnMouseEnter(event, \'' +
+      type +
+      "', " +
+      j +
+      ')">' +
+      inner(j) +
+      '</div> ';
+    if (
+      (j - (indexStartForNotes - 1)) % ctx.noteGrouping === 0 &&
+      j < ctx.notesPerMeasure + indexStartForNotes - 1
+    )
+      html += '<div class="space_between_note_groups"> </div> ';
+  }
+  html += '<div class="end_note_space"></div>\n</div>\n';
+  return html;
+}
 
 export function buildPermutationOptionsHTML(permutationType, usingTriplets) {
   if (permutationType == 'none') return '';

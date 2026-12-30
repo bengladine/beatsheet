@@ -110,10 +110,10 @@
 
 
 		<link rel="stylesheet" type="text/css" href="font-awesome/4.7.0/css/font-awesome.min.css">
-	    <link rel="stylesheet" type="text/css" href="css/groove_writer_orange.css?v=1797183354">
-		<link rel="stylesheet" type="text/css" href="css/groove_display_orange.css?v=1797183354">
-		<link rel="stylesheet" type="text/css" href="css/groove_ben_modern.css?v=1797183354">
-		<link rel="stylesheet" type="text/css" href="css/phone_view.css?v=1797183354">
+	    <link rel="stylesheet" type="text/css" href="css/groove_writer_orange.css?v=1798453397">
+		<link rel="stylesheet" type="text/css" href="css/groove_display_orange.css?v=1798453397">
+		<link rel="stylesheet" type="text/css" href="css/groove_ben_modern.css?v=1798453397">
+		<link rel="stylesheet" type="text/css" href="css/phone_view.css?v=1798453397">
 
 		<!--   Other peoples JS libraries    -->
 		<!-- <script src="./MIDI.js/js/MIDI/MIDI.JS.min.js" type="text/javascript"></script> -->
@@ -267,14 +267,14 @@
 					<span class=" grooveDB_hidden pageBottomButton" id="downloadButton" onclick="myGrooveWriter.DownloadAnchorClick();"><span class="bottomButtonIcon"><i class="fa fa-download fa-2x"></i></span><span class="bottomButtonLabel">DOWNLOAD</span></span>
 					<span class=" grooveDB_hidden pageBottomButton" id="printButton" onclick="myGrooveWriter.printMusic();"><span class="bottomButtonIcon"><i class="fa fa-print fa-2x"></i></span><span class="bottomButtonLabel">PRINT</span></span>
 					<span class=" grooveDB_hidden pageBottomButton" id="shareSaveButton" onclick="event.preventDefault(); myGrooveWriter.show_FullURLPopup();"><span class="bottomButtonIcon"><i class="fa fa-share fa-2x"></i></span><span class="bottomButtonLabel">SHARE</span></span>
-					<span class=" grooveDB_hidden pageBottomButton" id="benHomeworkButton" title="Send this groove as homework with Practime" onclick="event.preventDefault(); myGrooveWriter.sendAsHomework();"><span class="bottomButtonIcon"><i class="fa fa-graduation-cap fa-2x"></i></span><span class="bottomButtonLabel">HOMEWORK</span></span>
+					<span class=" grooveDB_hidden pageBottomButton" id="benHomeworkButton" title="Practise this groove in Practime, or give it to a student as homework" onclick="event.preventDefault(); myGrooveWriter.sendAsHomework();"><span class="bottomButtonIcon"><i class="fa fa-bullseye fa-2x"></i></span><span class="bottomButtonLabel">PRACTISE</span></span>
 					<span class="ben-bottom-sep" aria-hidden="true"></span>
 					<span class="pageBottomButton edit-block" id="clearAllNotesButton" title="Clear every note (tap twice; Undo brings them back)" onclick="event.preventDefault(); myGrooveWriter.clearAllAsk(this);"><span class="bottomButtonIcon"><i class="fa fa-eraser fa-2x"></i></span><span class="bottomButtonLabel">CLEAR ALL</span></span>
 				</div>
 				<button id="benSuggestTab" type="button" title="Suggestions: post an idea or vote for others" onclick="window.benOpenSuggestions && window.benOpenSuggestions()"><i class="fa fa-lightbulb-o"></i><span>Suggestions</span></button>
 				<div id="benFooter">
 					<a class="ben-teachers" href="teachers.html" onclick="window.benCount && window.benCount('teachers-box-click')"><span class="ben-teachers-icon">&#127891;</span><span><b>For teachers:</b> send grooves as homework with Practime.<br><u>See how it looks &amp; try it free &rarr;</u></span></a>
-					<span class="ben-coffee-wrap"><a class="ben-coffee" href="https://ko-fi.com/gladinathor" target="_blank" rel="noopener">&#9749; Buy me a coffee</a><span class="ben-coffee-note">Drumsheet is free, without ads. An account is optional.<br>If it helps you, a coffee keeps it that way.</span></span>
+					<span class="ben-coffee-wrap"><img class="ben-coffee-photo" src="images/maker.jpg" width="64" height="64" loading="lazy" alt="The maker of Drumsheet"><a class="ben-coffee" href="https://ko-fi.com/gladinathor" target="_blank" rel="noopener">&#9749; Buy me a coffee</a><span class="ben-coffee-note">Drumsheet is free, without ads. An account is optional.<br>If it helps you, a coffee keeps it that way.</span></span>
 					<span>Made by <a href="https://drumhof.com" target="_blank" rel="noopener">Drumhof</a> &middot; drum lessons in Gent</span>
 					<span>Based on <a href="https://github.com/montulli/GrooveScribe" target="_blank" rel="noopener">GrooveScribe</a> by Lou Montulli &amp; Mike Johnston (GPL v2) &middot; <a href="https://github.com/bengladine/beatsheet" target="_blank" rel="noopener">source code</a></span>
 					<a class="ben-privacy" href="javascript:void(0)" onclick="myGrooveWriter.showWhatsNew && myGrooveWriter.showWhatsNew()">What's new</a> &middot; <a class="ben-privacy" href="privacy.html">Privacy</a> &middot; <a class="ben-feedback" href="javascript:void(0)" onclick="window.benOpenSuggestions && window.benOpenSuggestions()"><i class="fa fa-lightbulb-o"></i> Suggestions</a> &middot; <a class="ben-feedback" href="https://forms.gle/rgXMxauXFDep4EJq6" target="_blank" rel="noopener"><i class="fa fa-comment-o"></i> Report a bug</a>
@@ -416,6 +416,10 @@
 			</ul>
 		</div>
 		<div class="noteContextMenu">
+			<ul id="kick2ContextMenu" class="list">
+				<li onclick='myGrooveWriter.notePopupClick("kick2", "off");'>Off</li>
+				<li onclick='myGrooveWriter.notePopupClick("kick2", "normal");'>Left kick</li>
+			</ul>
 			<ul id="kickContextMenu" class="list">
 				<li onclick='myGrooveWriter.notePopupClick("kick", "off");'>Off</li>
 				<li onclick='myGrooveWriter.notePopupClick("kick", "normal");'>Kick Normal</li>
@@ -430,6 +434,8 @@
 				<li onclick='myGrooveWriter.noteLabelPopupClick("stickings", "all_right");'>all <b>R</b>s</li>
 				<li onclick='myGrooveWriter.noteLabelPopupClick("stickings", "all_left");'>all <b>L</b>s</li>
 				<li onclick='myGrooveWriter.noteLabelPopupClick("stickings", "all_count");'><b>C</b>ounts</li>
+				<li onclick='myGrooveWriter.noteLabelPopupClick("stickings", "reverse");'><b>Reverse</b> R/L in this bar</li>
+				<li onclick='myGrooveWriter.noteLabelPopupClick("stickings", "reverse_all");'><b>Reverse</b> R/L in every bar</li>
 				<li onclick='myGrooveWriter.noteLabelPopupClick("stickings", "cancel");'>cancel</li>
 			</ul>
 		</div>
@@ -503,6 +509,17 @@
 			</ul>
 		</div>
 		<div class="noteContextMenu">
+			<ul id="kick2LabelContextMenu" class="list">
+				<li onclick='myGrooveWriter.noteLabelPopupClick("kick2", "all_off");'>all Left kicks <b>Off</b></li>
+				<li onclick='myGrooveWriter.noteLabelPopupClick("kick2", "all_on");'>all Left kicks <b>On</b></li>
+				<li onclick='myGrooveWriter.noteLabelPopupClick("kick2", "cancel");'>cancel</li>
+			</ul>
+			<ul id="hhfootLabelContextMenu" class="list">
+				<li onclick='myGrooveWriter.noteLabelPopupClick("hhfoot", "all_off");'>all HH foot <b>Off</b></li>
+				<li onclick='myGrooveWriter.noteLabelPopupClick("hhfoot", "hh_foot_nums_on");'>HH foot on the <b>numbers</b></li>
+				<li onclick='myGrooveWriter.noteLabelPopupClick("hhfoot", "hh_foot_ands_on");'>HH foot on the <b>&amp;s</b></li>
+				<li onclick='myGrooveWriter.noteLabelPopupClick("hhfoot", "cancel");'>cancel</li>
+			</ul>
 			<ul id="kickLabelContextMenu" class="list">
 				<li onclick='myGrooveWriter.noteLabelPopupClick("kick", "all_off");'>all Kicks <b>Off</b></li>
 				<li onclick='myGrooveWriter.noteLabelPopupClick("kick", "all_on");'>all Kicks <b>On</b></li>
@@ -617,7 +634,7 @@
 
 
 		<!-- App entry point: ES module that boots the app and runs page-load init. -->
-		<script type="module" src="js/main.js?v=1797183354"></script>
+		<script type="module" src="js/main.js?v=1798453397"></script>
 
 
 	</div>

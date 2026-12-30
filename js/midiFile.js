@@ -17,6 +17,7 @@ import {
   constant_ABC_HH_Stacker,
   constant_ABC_HH_Crash2,
   constant_ABC_KI_Normal,
+  constant_ABC_KI_Left,
   constant_ABC_KI_SandK,
   constant_ABC_KI_Splash,
   constant_ABC_SN_Accent,
@@ -45,6 +46,7 @@ import {
   constant_OUR_MIDI_HIHAT_STACKER,
   constant_OUR_MIDI_HIHAT_CRASH2,
   constant_OUR_MIDI_KICK_NORMAL,
+  constant_OUR_MIDI_KICK_LEFT,
   constant_OUR_MIDI_METRONOME_1,
   constant_OUR_MIDI_METRONOME_NORMAL,
   constant_OUR_MIDI_SNARE_ACCENT,
@@ -135,11 +137,17 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
   var isTriplets = isTripletDivisionFromNotesPerMeasure(num_notes, timeSigTop, timeSigBottom);
   var offsetClickStartBeat = gu.getMetronomeOptionsOffsetClickStartRotation(isTriplets);
   var delay_for_next_note = 0;
+  // Drumsheet: 24 cells per beat when 1/32 notes and triplets share a groove, otherwise 12 (triplets) or 8
+  var cells96 = (num_notes / timeSigTop) * timeSigBottom == 96;
+  var cellScale = cells96 ? 2 : 1;
 
   for (var i = 0; i < num_notes; i++) {
     var duration = 0;
 
-    if (isTriplets) {
+    if (cells96) {
+      // 5 1/3 ticks: whole ticks that add up to exactly 128 per beat (the file drops fractions)
+      duration = Math.round(((i + 1) * 16) / 3) - Math.round((i * 16) / 3);
+    } else if (isTriplets) {
       duration = 10.666; // "ticks"   16 for 32nd notes.  10.66 for 48th triplets
     } else {
       duration = 16;
@@ -172,12 +180,12 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
     var metronome_note = false;
     var metronome_velocity = constant_OUR_MIDI_VELOCITY_ACCENT;
     if (metronome_frequency > 0) {
-      var quarterNoteFrequency = isTriplets ? 12 : 8;
-      var eighthNoteFrequency = isTriplets ? 6 : 4;
+      var quarterNoteFrequency = isTriplets ? 12 * cellScale : 8;
+      var eighthNoteFrequency = isTriplets ? 6 * cellScale : 4;
       // Ben: in a triplet-based grid a 16th is 3 cells (it used to be 2, which clicked sextuplets)
-      var sixteenthNoteFrequency = isTriplets ? 3 : 2;
-      var tripletCellsPerClick = 4; // 3 clicks per beat (triplet grid only)
-      var sextupletCellsPerClick = 2; // 6 clicks per beat (triplet grid only)
+      var sixteenthNoteFrequency = isTriplets ? 3 * cellScale : 2;
+      var tripletCellsPerClick = 4 * cellScale; // 3 clicks per beat (triplet grid only)
+      var sextupletCellsPerClick = 2 * cellScale; // 6 clicks per beat (triplet grid only)
 
       var metronome_specific_index = i;
       switch (offsetClickStartBeat) {
@@ -445,7 +453,8 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
       }
 
       if (Toms_Array) {
-        for (var which_array = 0; which_array < constant_NUMBER_OF_TOMS; which_array++) {
+        // the four toms, and the left kick when it rides along after them
+        for (var which_array = 0; which_array < Toms_Array.length; which_array++) {
           var tom_note = false;
           if (Toms_Array[which_array][i] !== undefined) {
             switch (Toms_Array[which_array][i]) {
@@ -460,6 +469,9 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
                 break;
               case constant_ABC_T4_Normal: // Midi code Low Tom 1
                 tom_note = constant_OUR_MIDI_TOM4_NORMAL;
+                break;
+              case constant_ABC_KI_Left: // Drumsheet: the left kick (K2)
+                tom_note = constant_OUR_MIDI_KICK_LEFT;
                 break;
               case false:
                 break;
@@ -547,6 +559,21 @@ export function create_MIDIURLFromGrooveData(gu, myGrooveData, MIDI_type) {
         myGrooveData.noteValue
       );
     }
+
+    // Drumsheet: the left kick (K2) rides along after the toms
+    if (myGrooveData.kick2_array && myGrooveData.kick2_array.some((n) => n))
+      FullNoteTomsArray.push(
+        scaleNoteArrayToFullSize(
+          myGrooveData.kick2_array.slice(
+            myGrooveData.notesPerMeasure * measureIndex,
+            myGrooveData.notesPerMeasure * (measureIndex + 1)
+          ),
+          1,
+          myGrooveData.notesPerMeasure,
+          myGrooveData.numBeats,
+          myGrooveData.noteValue
+        )
+      );
 
     // Ben: a measure may be shorter than the base meter (mixed meters)
     var meter = meterFor(

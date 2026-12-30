@@ -16,6 +16,7 @@ import {
   constant_ABC_HH_Stacker,
   constant_ABC_HH_Crash2,
   constant_ABC_KI_Normal,
+  constant_ABC_KI_Left,
   constant_ABC_KI_SandK,
   constant_ABC_KI_Splash,
   constant_ABC_OFF,
@@ -36,9 +37,8 @@ import {
   constant_ABC_T2_Normal,
   constant_ABC_T3_Normal,
   constant_ABC_T4_Normal,
-  constant_NUMBER_OF_TOMS,
-} from './constants.js?v=1797183354';
-import { calc_notes_per_measure, isTripletDivision } from './musicMath.js?v=1797183354';
+} from './constants.js?v=1798453397';
+import { calc_notes_per_measure, fullSizeDivision } from './musicMath.js?v=1798453397';
 
 function tablatureToABCNotationPerNote(drumType, tablatureChar) {
   switch (tablatureChar) {
@@ -89,6 +89,8 @@ function tablatureToABCNotationPerNote(drumType, tablatureChar) {
         case 'B':
           return constant_ABC_KI_Normal;
         //break;
+        case 'K2':
+          return constant_ABC_KI_Left;
         case 'T1':
           return constant_ABC_T1_Normal;
         //break;
@@ -248,6 +250,7 @@ function abcNotationToTablaturePerNote(drumType, abcChar) {
       break;
     case constant_ABC_SN_Normal:
     case constant_ABC_KI_Normal:
+    case constant_ABC_KI_Left:
     case constant_ABC_T1_Normal:
     case constant_ABC_T2_Normal:
     case constant_ABC_T3_Normal:
@@ -482,7 +485,8 @@ export function create_note_mapping_array_for_highlighting(
 
       // check toms as well with for loop
       if (toms_array) {
-        for (var j = 0; j < constant_NUMBER_OF_TOMS; j++) {
+        // every tom row, and the left kick when it rides along after them (see withLeftKick)
+        for (var j = 0; j < toms_array.length; j++) {
           if (toms_array[j][i] !== undefined && toms_array[j][i] !== false) mapping_array[i] = true;
         }
       }
@@ -490,6 +494,18 @@ export function create_note_mapping_array_for_highlighting(
   }
 
   return mapping_array;
+}
+
+// Drumsheet: the left kick (K2) on the sheet. It goes in the kick's voice as part of the kick's chord, so a right
+// and a left kick together (or the left kick with the hi-hat foot) are one note event: [FE], [^d,E], [F^d,E].
+export function mergeLeftKickIntoKick(kick_array, kick2_array) {
+  if (!kick2_array || !kick2_array.some((n) => n !== false && n !== undefined)) return kick_array;
+  return kick_array.map(function (k, i) {
+    var left = kick2_array[i];
+    if (left === false || left === undefined) return k;
+    if (k === false || k === undefined) return left;
+    return '[' + String(k).replace(/[[\]]/g, '') + left + ']';
+  });
 }
 
 export function figure_out_sticking_count_for_index(
@@ -531,6 +547,12 @@ export function figure_out_sticking_count_for_index(
       else if (note_index % 3 == 1) new_state = '&';
       else new_state = 'a';
       break;
+    case 96: // Drumsheet: 1/32 notes and triplets in one groove, 24 cells per beat
+      if (note_index % 24 === 0) new_state = note_index / 24 + 1;
+      else
+        new_state =
+          { 6: 'e', 12: '&', 18: 'a', 8: '&', 16: 'a', 4: '&', 20: 'a' }[note_index % 24] || '+';
+      break;
     case 16:
     case 32: // fall through
     default:
@@ -552,8 +574,7 @@ export function convert_sticking_counts_to_actual_counts(
   timeSigTop,
   timeSigBottom
 ) {
-  var cur_div_of_array = 32;
-  if (isTripletDivision(time_division)) cur_div_of_array = 48;
+  var cur_div_of_array = fullSizeDivision(time_division);
 
   var actual_notes_per_measure_in_this_array = calc_notes_per_measure(
     cur_div_of_array,
@@ -561,7 +582,7 @@ export function convert_sticking_counts_to_actual_counts(
     timeSigBottom
   );
 
-  // Time division is 4, 8, 16, 32, 12, 24, or 48
+  // Time division is 4, 8, 16, 32, 12, 24, 48 or 96
   var notes_per_measure_in_time_division = (time_division / 4) * timeSigTop * (4 / timeSigBottom);
 
   for (var i in sticking_array) {

@@ -92,6 +92,20 @@ function barLayout(svgTarget) {
   return bars;
 }
 
+// every staff line whose bar tools reach above its own drawing: draw outside it, and push the line down that far
+function roomAbove(bars) {
+  for (const svg of new Set(bars.map((b) => b.svg))) {
+    const tools = svg.querySelectorAll('.bar-tool');
+    if (!tools.length) continue;
+    const top = svg.getBoundingClientRect().top;
+    let min = top;
+    for (const t of tools) min = Math.min(min, t.getBoundingClientRect().top);
+    if (min >= top - 0.5) continue;
+    svg.style.overflow = 'visible';
+    svg.style.marginTop = Math.ceil(top - min + 2) + 'px';
+  }
+}
+
 // &Hide=2,3 in an address: the bar numbers to leave out (valid ones, never all of them)
 export function hiddenBars(search, total) {
   const m = /[?&]Hide=([\d,%C]*)/i.exec(search || '');
@@ -221,6 +235,9 @@ export function setupBarSelect({ gu, svgTarget, query, fullData, total, labels, 
       )
     );
   });
+  // a staff line with nothing above it (no cymbals, e.g. a bar of toms) is drawn without room over the staff,
+  // so the hide / solo buttons would be cut off at its top: let them show, with room above the line
+  roomAbove(bars);
   // hidden bars stay visible as a collapsed stub where they were: their number(s) and an open eye; tap it to
   // bring them back. At a line break (or before the first / after the last bar) it is a thin dashed row between
   // the lines; between two bars on one line a small marker under that bar line.

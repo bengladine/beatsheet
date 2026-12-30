@@ -1,0 +1,1596 @@
+/* Drumsheet's phone editor (the "new view"): index.html uses it on phones, lab-phone.html shows it on its own.
+   Everything is scoped under .pv, so nothing here touches the rest of the page. */
+.pv {
+  --label-w: 54px;
+  --cell: 32px;
+  --gap: 2px;
+  --beat-gap: 10px;
+  --row-h: 36px;
+  --danger: #dc2626;
+  --play: #f59e0b;
+}
+/* the lab page: its own palette */
+.pv-lab {
+  --bg: #f4f5f8;
+  --surface: #fff;
+  --ink: #111827;
+  --muted: #6b7280;
+  --line: #e2e5ec;
+  --brand: #7c3aed;
+  --brand-soft: #ede9fe;
+  --brand-ink: #fff;
+  --pad-off: #eef0f6;
+  --pad-hh: #a78bfa;
+  --pad-rd: #c4b5fd;
+  --pad-sn: #8b5cf6;
+  --pad-kick: #5b21b6;
+  --pad-tom: #14b8a6;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  .pv-lab {
+    --bg: #0d0a16;
+    --surface: #17122a;
+    --ink: #ece9f5;
+    --muted: #9a93b3;
+    --line: #2a2342;
+    --brand: #b79cf8;
+    --brand-soft: #2a2048;
+    --brand-ink: #160f2a;
+    --danger: #f87171;
+    --pad-off: #2a2342;
+    --pad-hh: #d9cbfd;
+    --pad-rd: #ede4ff;
+    --pad-sn: #b79cf8;
+    --pad-kick: #9a74f2;
+    --pad-tom: #5eead4;
+    color-scheme: dark;
+  }
+}
+.pv-lab {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+  padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    14px/1.35 system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+}
+/* on the main page: the main page's own colours (light or dark, and the colour picked under Look) */
+.pv-embed {
+  --bg: var(--ben-bg);
+  --surface: var(--ben-surface);
+  --ink: var(--ben-ink);
+  --muted: var(--ben-muted);
+  --line: var(--ben-line);
+  --brand: var(--ben-brand);
+  --brand-soft: var(--ben-brand-soft);
+  --brand-ink: var(--ben-brand-ink);
+  --pad-rd: color-mix(in srgb, var(--pad-hh) 55%, var(--ben-surface));
+  display: flex;
+  flex-direction: column;
+  color: var(--ink);
+  font:
+    14px/1.35 system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  text-align: left;
+}
+html.ben-dark .pv-embed {
+  --danger: #f87171;
+}
+.pv * {
+  box-sizing: border-box;
+}
+.pv button,
+.pv select {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* top bar + transport */
+.pv .top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 8px 0 12px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+.pv .top b {
+  font-size: 16px;
+  letter-spacing: -0.01em;
+}
+.pv .top b span {
+  color: var(--brand);
+}
+.pv .top .tag {
+  font-size: 11px;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 1px 7px;
+}
+.pv .top .grow {
+  flex: 1;
+}
+.pv .fsbtn {
+  width: 34px;
+  padding: 0;
+  justify-content: center;
+}
+.pv .fsbtn.on {
+  color: var(--brand);
+  border-color: var(--brand);
+}
+.pv .land-only {
+  display: none !important;
+}
+.pv .tmid {
+  display: none;
+}
+
+.pv .btn {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 9px;
+  height: 34px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.pv .btn.on {
+  border-color: var(--brand);
+  color: var(--brand);
+  background: var(--brand-soft);
+}
+.pv .btn.primary {
+  background: var(--brand);
+  color: var(--brand-ink);
+  border-color: var(--brand);
+}
+.pv .transport {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+.pv .playbtn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: none;
+  background: var(--brand);
+  color: var(--brand-ink);
+  font-size: 15px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.pv .bpm {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  font-size: 12px;
+}
+.pv .bpm button {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: transparent;
+}
+.pv .bpm b {
+  color: var(--ink);
+  font-size: 15px;
+  min-width: 30px;
+  text-align: center;
+}
+.pv .where {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: right;
+}
+
+/* sheet */
+.pv .sheet-wrap {
+  position: relative;
+  flex: none;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.pv .sheet-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px 3px;
+}
+.pv .sheet-bar .title {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  padding: 0 6px;
+  margin-left: -6px;
+  font: 700 15px/1 inherit;
+  font-family: inherit;
+  color: var(--ink);
+  text-overflow: ellipsis;
+}
+.pv .sheet-bar .title::placeholder {
+  color: var(--muted);
+  font-weight: 600;
+}
+.pv .sheet-bar .title:hover,
+.pv .sheet-bar .title:focus {
+  border-color: var(--line);
+  background: var(--bg);
+  outline: none;
+}
+.pv .sheet-bar .lbl {
+  font-size: 11px;
+  color: var(--muted);
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pv .sheet-bar .btn {
+  height: 26px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+.pv .sheet {
+  position: relative;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.pv .sheet.locked {
+  scroll-snap-type: y mandatory;
+}
+.pv .sheet .line {
+  display: block;
+  scroll-snap-align: start;
+}
+.pv .sheet .line.nosnap {
+  scroll-snap-align: none;
+}
+.pv .sheet svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.pv .pages {
+  display: flex;
+  gap: 4px;
+}
+.pv .pages i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--line);
+}
+.pv .pages i.on {
+  background: var(--brand);
+}
+.pv .svg-staff {
+  stroke: var(--muted);
+  stroke-width: 1;
+  opacity: 0.7;
+}
+.pv .svg-note {
+  fill: var(--ink);
+}
+.pv .svg-x {
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  fill: none;
+}
+.pv .svg-bar {
+  stroke: var(--ink);
+  stroke-width: 1.2;
+}
+.pv .svg-num {
+  fill: var(--muted);
+  font-size: 10px;
+}
+.pv .svg-tup {
+  fill: var(--ink);
+  font:
+    italic 700 9px/1 Georgia,
+    serif;
+}
+.pv .svg-ts {
+  fill: var(--ink);
+  font:
+    700 15px/1 Georgia,
+    serif;
+}
+.pv .svg-hit {
+  fill: transparent;
+  cursor: pointer;
+}
+.pv .svg-hit.cur {
+  fill: color-mix(in srgb, var(--brand) 10%, transparent);
+}
+.pv .svg-hit.lifted {
+  fill: color-mix(in srgb, var(--brand) 28%, transparent);
+  stroke: var(--brand);
+  stroke-width: 2;
+}
+.pv .svg-play {
+  stroke: var(--play);
+  stroke-width: 2;
+}
+/* moving a bar in the sheet */
+.pv .drop-mark {
+  position: absolute;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--brand);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 30%, transparent);
+  pointer-events: none;
+  z-index: 3;
+  display: none;
+}
+.pv .ghost {
+  position: fixed;
+  z-index: 70;
+  pointer-events: none;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--brand);
+  color: var(--brand-ink);
+  font-weight: 700;
+  font-size: 13px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  transform: translate(-50%, -130%);
+  display: none;
+  white-space: nowrap;
+}
+
+/* full screen sheet */
+.pv .full {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--surface);
+  display: none;
+  flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+.pv .full.on {
+  display: flex;
+}
+.pv .full .bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.pv .full .sheet {
+  flex: 1;
+}
+
+/* editor */
+.pv .editor {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  padding: 8px 8px 16px;
+}
+.pv .editor.vsnap {
+  scroll-snap-type: y proximity;
+}
+.pv .tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 2px 8px;
+  flex-wrap: wrap;
+}
+.pv .tools .btn {
+  height: 32px;
+}
+.pv .tools select {
+  height: 32px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: 0 6px;
+  font-weight: 600;
+  font-size: 13px;
+}
+.pv .tools .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--brand);
+  display: none;
+}
+.pv .tools .btn.has .dot {
+  display: inline-block;
+}
+.pv .strip-card .tools,
+.pv .tools-card .tools {
+  padding: 0 8px 6px;
+  flex-wrap: nowrap;
+}
+.pv .tools-card {
+  padding-top: 8px;
+  margin-bottom: 10px;
+}
+.pv .tools select {
+  flex: none;
+}
+.pv .rowbtns {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+  min-width: 0;
+}
+.pv .rowbtn {
+  position: relative;
+  height: 32px;
+  min-width: 38px;
+  padding: 0 8px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-weight: 600;
+  font-size: 12px;
+}
+.pv .rowbtn svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+.pv .rowbtn.on {
+  border-color: var(--brand);
+  color: var(--brand);
+  background: var(--brand-soft);
+}
+.pv .rowbtn.has::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--brand);
+}
+@media (max-width: 400px) {
+  .pv .rowbtn span {
+    display: none;
+  }
+}
+.pv .card {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  margin-bottom: 10px;
+  scroll-snap-align: start;
+  scroll-margin-top: 8px;
+  overflow: hidden;
+}
+.pv .card.cur {
+  border-color: color-mix(in srgb, var(--brand) 55%, var(--line));
+}
+.pv .card.lift {
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+  z-index: 5;
+  position: relative;
+  border-color: var(--brand);
+}
+.pv .card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 4px;
+}
+.pv .card-head .name {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.pv .handle {
+  width: 34px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px dashed var(--line);
+  background: transparent;
+  color: var(--muted);
+  display: none;
+  place-items: center;
+  touch-action: none;
+}
+.pv .reorder .handle {
+  display: grid;
+}
+
+/* the mini-map: the whole bar (or all bars) small, the part on screen framed, the playhead in orange */
+.pv .map {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--muted) 10%, transparent);
+  touch-action: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  padding: 0 3px;
+  gap: 3px;
+}
+.pv .map .seg {
+  flex: 1;
+  display: flex;
+  gap: 1px;
+  height: 10px;
+  align-items: center;
+}
+.pv .map .seg + .seg.bar0 {
+  margin-left: 4px;
+}
+.pv .map .st {
+  flex: 1;
+  height: 6px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--muted) 30%, transparent);
+}
+.pv .map .st.has {
+  background: color-mix(in srgb, var(--brand) 75%, transparent);
+}
+.pv .map .st.now {
+  background: var(--play);
+  height: 10px;
+}
+.pv .map .win {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  border: 2px solid var(--brand);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--brand) 12%, transparent);
+  pointer-events: none;
+  transition:
+    left 0.06s linear,
+    width 0.06s linear;
+}
+.pv .map .win.full {
+  display: none;
+}
+.pv .global-map {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 2px 8px;
+}
+.pv .global-map .lbl {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* a horizontally scrolling bar (or all bars in one strip) */
+.pv .hwrap {
+  position: relative;
+}
+.pv .hscroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  scroll-padding-left: var(--label-w);
+  -webkit-overflow-scrolling: touch;
+}
+.pv .hscroll::-webkit-scrollbar {
+  display: none;
+}
+.pv .hscroll.snap {
+  scroll-snap-type: x mandatory;
+}
+.pv .track {
+  display: inline-flex;
+  align-items: stretch;
+  min-width: 100%;
+  padding-right: 16px;
+}
+.pv .labels {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  flex: none;
+  width: var(--label-w);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  box-shadow: 6px 0 8px -8px rgba(0, 0, 0, 0.5);
+}
+.pv .labels div {
+  height: var(--row-h);
+  display: flex;
+  align-items: center;
+  padding-left: 8px;
+  font-weight: 600;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.pv .labels .cnt {
+  height: 20px;
+}
+.pv .labels .rowname {
+  all: unset;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 100%;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+}
+.pv .labels .rowname::after {
+  content: '';
+  border: 3px solid transparent;
+  border-top-color: var(--muted);
+  margin-top: 3px;
+}
+.pv .labels .muted .rowname {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.pv .labels .l-sk {
+  font-size: 10px;
+  letter-spacing: -0.01em;
+  padding-left: 5px;
+}
+.pv .labels .hdr {
+  height: 24px;
+}
+.pv .bargroup {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+}
+.pv .bargroup + .bargroup {
+  border-left: 2px solid var(--line);
+  margin-left: 4px;
+  padding-left: 4px;
+}
+.pv .bargroup .hdr {
+  position: sticky;
+  left: var(--label-w);
+  height: 24px;
+  display: flex;
+  align-items: center;
+  padding-left: 34px;
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  width: max-content;
+}
+.pv .bargroup.cur .hdr {
+  color: var(--brand);
+}
+.pv .beats {
+  display: flex;
+}
+.pv .beat {
+  display: flex;
+  padding-right: var(--beat-gap);
+  flex: none;
+}
+.pv .beat.snap {
+  scroll-snap-align: start;
+}
+.pv .step {
+  width: var(--cell);
+  margin-right: var(--gap);
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  border-radius: 8px;
+}
+.pv .step.now {
+  background: color-mix(in srgb, var(--play) 22%, transparent);
+}
+.pv .step .c {
+  height: 20px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 20px;
+  overflow: hidden;
+}
+.pv .step .c.b {
+  color: var(--ink);
+  font-weight: 800;
+}
+.pv .step .bnum {
+  width: 100%;
+  border: none;
+  padding: 0;
+  background: color-mix(in srgb, var(--brand) 10%, transparent);
+  border-radius: 6px;
+  font: 800 12px/20px inherit;
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+.pv .step .bnum::after {
+  content: '';
+  border: 3px solid transparent;
+  border-top-color: var(--muted);
+  margin-top: 3px;
+}
+.pv .beat.odd {
+  background: color-mix(in srgb, var(--brand) 7%, transparent);
+  border-radius: 8px;
+}
+/* (no grid label above a beat: the tint shows it) */
+.pv .beat .btag {
+  position: absolute;
+  right: 12px;
+  top: -19px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--brand);
+  background: var(--brand-soft);
+  border-radius: 5px;
+  padding: 1px 5px;
+  pointer-events: none;
+}
+.pv #pv-beatMenu {
+  position: fixed;
+  z-index: 90;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.35);
+  max-width: calc(100vw - 16px);
+}
+.pv #pv-beatMenu .bm-t {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin: 2px 2px 5px;
+}
+.pv #pv-beatMenu .bm-t + .bm-row + .bm-t {
+  margin-top: 10px;
+}
+.pv #pv-beatMenu .bm-row {
+  display: flex;
+  gap: 3px;
+}
+.pv #pv-beatMenu button {
+  border: 1px solid var(--line);
+  background: transparent;
+  border-radius: 8px;
+  padding: 7px 7px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pv .tsbtn {
+  margin-left: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 6px;
+  padding: 1px 6px;
+  font: 700 11px/16px inherit;
+  font-family: Georgia, serif;
+}
+.pv .tsbtn::after {
+  content: ' \25BE';
+  font-family: system-ui, sans-serif;
+  color: var(--muted);
+  font-size: 9px;
+}
+.pv #pv-beatMenu .bm-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 3px;
+}
+.pv #pv-beatMenu .bm-grid button {
+  font-family: Georgia, serif;
+  font-weight: 700;
+  font-size: 13px;
+  padding: 7px 0;
+}
+.pv #pv-beatMenu .bm-seg {
+  display: flex;
+  gap: 3px;
+  margin-bottom: 6px;
+}
+.pv #pv-beatMenu .bm-seg button {
+  flex: 1;
+}
+.pv #pv-beatMenu .bm-note {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 6px;
+}
+.pv #pv-beatMenu .bm-row {
+  flex-wrap: wrap;
+}
+.pv #pv-beatMenu button:disabled {
+  opacity: 0.35;
+}
+.pv #pv-beatMenu .bm-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 210px;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+.pv #pv-beatMenu hr {
+  border: none;
+  border-top: 1px solid var(--line);
+  margin: 3px 0;
+  width: 100%;
+}
+.pv #pv-beatMenu .bm-list button {
+  text-align: left;
+  padding: 7px 10px;
+  font-size: 13px;
+}
+.pv #pv-beatMenu button.danger {
+  color: var(--danger);
+}
+.pv .barmenu {
+  margin-left: 4px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  border-radius: 6px;
+  padding: 0 7px;
+  font: 700 13px/16px inherit;
+  font-family: inherit;
+}
+.pv #pv-beatMenu button.on {
+  background: var(--brand);
+  color: var(--brand-ink);
+  border-color: var(--brand);
+}
+.pv .step .p {
+  height: var(--row-h);
+  display: grid;
+  place-items: center;
+}
+.pv .step .p i {
+  /* the pads fill their cell, with a small gap between them */
+  width: min(40px, calc(var(--cell) - 6px));
+  height: min(40px, calc(var(--row-h) - 6px), calc(var(--cell) - 6px)); /* never taller than wide */
+  border-radius: 7px;
+  background: var(--pad-off);
+  display: block;
+  transition:
+    background 0.1s,
+    transform 0.08s;
+}
+.pv .step .p:active i {
+  transform: scale(0.9);
+}
+.pv .step .p.hh.on i {
+  background: var(--pad-hh);
+}
+.pv .step .p.rd.on i {
+  background: var(--pad-rd);
+  border-radius: 50%;
+}
+.pv .step .p.sn.on i {
+  background: var(--pad-sn);
+}
+.pv .step .p.kk.on i {
+  background: var(--pad-kick);
+}
+.pv .step .p.cr.on i {
+  background: var(--pad-rd);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 3px var(--pad-hh);
+}
+.pv .step .p.sk i {
+  color: var(--muted);
+  background: transparent;
+  border: 1px dashed var(--line);
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 13px;
+  font-style: normal;
+}
+.pv .step .p.sk.on i {
+  border: none;
+  background: color-mix(in srgb, #2484c0 22%, transparent);
+  color: #2484c0;
+}
+.pv .step .p.sk.on.left i {
+  background: color-mix(in srgb, #e0598b 22%, transparent);
+  color: #e0598b;
+}
+.pv .step .p {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.pv .step .p i {
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-weight: 800;
+  font-size: 10px;
+  line-height: 1;
+  color: var(--brand-ink);
+  overflow: hidden;
+}
+.pv .step .p.sn.gnote i {
+  background: color-mix(in srgb, var(--pad-sn) 40%, var(--pad-off));
+  color: var(--ink);
+}
+.pv .step .p.k2.on i {
+  background: var(--pad-kick);
+}
+.pv .step .p.hf.on i {
+  background: var(--pad-hh);
+}
+.pv .step .p.t1.on i,
+.pv .step .p.t2.on i,
+.pv .step .p.t3.on i,
+.pv .step .p.t4.on i {
+  background: var(--pad-tom);
+}
+
+/* the "there is more this way" cues: next beat peeking in and a fade at the edge */
+.pv .edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 46px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.pv .edge.r {
+  right: 0;
+  justify-content: flex-end;
+  background: linear-gradient(to right, transparent, var(--surface) 75%);
+}
+.pv .edge.l {
+  left: var(--label-w);
+  justify-content: flex-start;
+  background: linear-gradient(
+    to left,
+    transparent,
+    color-mix(in srgb, var(--surface) 80%, transparent) 75%
+  );
+  width: 30px;
+}
+.pv .edge.hide {
+  opacity: 0;
+}
+.pv .hint {
+  font-size: 11px;
+  color: var(--muted);
+  padding: 0 10px 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pv.pv-tight .hint {
+  display: none;
+}
+.pv .hint b {
+  color: var(--brand);
+}
+.pv .strip-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  padding-top: 8px;
+}
+.pv .addbar {
+  display: block;
+  margin: 8px auto 0;
+}
+
+/* bottom action bar */
+.pv .actions {
+  flex: none;
+  display: flex;
+  gap: 4px;
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+.pv .actions button {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 48px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.pv .actions button svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pv .actions button:active {
+  background: var(--brand-soft);
+}
+.pv .actions .sep {
+  width: 1px;
+  background: var(--line);
+  margin: 8px 2px;
+  flex: none;
+}
+.pv .actions .danger {
+  color: var(--danger);
+}
+.pv .actions .danger.ask {
+  background: color-mix(in srgb, var(--danger) 15%, transparent);
+}
+.pv .toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(70px + env(safe-area-inset-bottom));
+  z-index: 80;
+  transform: translate(-50%, 16px);
+  opacity: 0;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 14px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--surface);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+  white-space: nowrap;
+  max-width: calc(100vw - 24px);
+}
+.pv .toast.on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  pointer-events: auto;
+}
+.pv .toast button {
+  border: none;
+  border-radius: 8px;
+  padding: 7px 12px;
+  font-weight: 700;
+  background: var(--brand);
+  color: var(--brand-ink);
+}
+.pv .toast button:empty {
+  display: none;
+}
+
+/* views panel */
+.pv .panel-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(10, 6, 20, 0.45);
+  display: none;
+}
+.pv .panel-bg.on {
+  display: block;
+}
+.pv .panel {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 61;
+  background: var(--surface);
+  border-radius: 18px 18px 0 0;
+  padding: 14px 14px calc(18px + env(safe-area-inset-bottom));
+  transform: translateY(105%);
+  transition: transform 0.22s ease;
+  max-height: 85dvh;
+  overflow-y: auto;
+  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.3);
+}
+.pv .panel.on {
+  transform: none;
+}
+.pv .panel h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+.pv .panel p {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.pv .opt {
+  margin-bottom: 14px;
+}
+.pv .opt .t {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.pv .seg-ctl {
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.pv .seg-ctl button {
+  flex: 1;
+  border: none;
+  background: transparent;
+  padding: 9px 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.pv .seg-ctl button + button {
+  border-left: 1px solid var(--line);
+}
+.pv .seg-ctl button.on {
+  background: var(--brand);
+  color: var(--brand-ink);
+}
+.pv .opt small {
+  display: block;
+  color: var(--muted);
+  font-size: 11.5px;
+  margin-top: 5px;
+}
+
+/* a phone on its side: no title bar (its buttons move into the play row), thinner rows of buttons */
+@media (orientation: landscape) and (max-height: 520px) {
+  .pv-lab .top {
+    display: none;
+  }
+  .pv-lab .land-only {
+    display: inline-flex !important;
+  }
+  .pv-lab .transport {
+    padding: 4px 10px;
+  }
+  .pv-lab .playbtn {
+    width: 32px;
+    height: 32px;
+    font-size: 13px;
+  }
+  .pv-lab .transport .btn {
+    height: 30px;
+  }
+  .pv .sheet-bar {
+    padding: 3px 8px 1px;
+  }
+  .pv .sheet-bar .btn {
+    height: 24px;
+  }
+  .pv-lab .actions {
+    padding-top: 3px;
+    padding-bottom: calc(3px + env(safe-area-inset-bottom));
+  }
+  .pv-lab .actions button {
+    height: 34px;
+    flex-direction: row;
+    gap: 6px;
+  }
+  .pv-lab .actions button svg {
+    width: 16px;
+    height: 16px;
+  }
+  .pv .editor {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  .pv .global-map,
+  .pv .hint,
+  .pv .addbar {
+    display: none;
+  }
+  .pv .strip-card {
+    padding-top: 4px;
+  }
+  .pv .bargroup .hdr,
+  .pv .labels .hdr {
+    height: 20px;
+  }
+  .pv .step .c,
+  .pv .labels .cnt {
+    height: 16px;
+    line-height: 16px;
+  }
+  .pv .strip-card .tools {
+    padding-bottom: 2px;
+  }
+  .pv .tools select,
+  .pv .rowbtn {
+    height: 28px;
+  }
+  .pv-lab .tmid {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+  }
+  .pv-lab .tmid .sheet-bar {
+    flex: 1;
+    min-width: 0;
+    padding: 0 4px;
+  }
+  .pv-lab .tmid .sheet-bar .title {
+    font-size: 14px;
+  }
+  .pv-lab .where {
+    margin-left: 0;
+  }
+}
+@media print {
+  .pv-embed,
+  .pv-embed ~ #pv-beatMenu {
+    display: none !important;
+  }
+  .pv-lab {
+    display: block;
+    height: auto;
+    overflow: visible;
+    background: #fff;
+    padding: 0;
+  }
+  .pv-lab > *:not(.sheet-wrap) {
+    display: none !important;
+  }
+  .pv-lab .sheet-wrap {
+    border: none;
+  }
+  .pv-lab .sheet-bar {
+    display: block;
+    padding: 0 0 12px;
+  }
+  .pv-lab .sheet-bar > *:not(.title) {
+    display: none;
+  }
+  .pv-lab .sheet-bar .title {
+    font-size: 22px;
+    text-align: center;
+    width: 100%;
+    border: none;
+  }
+  .pv-lab .sheet-bar .title:placeholder-shown {
+    display: none;
+  }
+  .pv-lab .sheet {
+    height: auto !important;
+    overflow: visible;
+  }
+  .pv-lab {
+    --ink: #000;
+    --muted: #444;
+    --surface: #fff;
+  }
+  .pv-lab .svg-hit,
+  .pv-lab .svg-play {
+    display: none;
+  }
+}
+
+/* the main page with the phone editor (html.ben-pv, js/phoneViewBridge.js): the classic editor and its sheet stay
+   in the page out of sight (Print, Download and the player use them); the bottom buttons stay on screen */
+html:not(.ben-pv) #benPV {
+  display: none !important;
+}
+@media screen {
+  html.ben-pv #sheetMusicDiv,
+  html.ben-pv #musicalInput {
+    position: absolute !important;
+    left: -10000px !important;
+    top: 0 !important;
+    width: 100vw !important;
+    max-height: 0 !important;
+    overflow: hidden !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+  #RightHandContent > .nonPrintable > #benPV {
+    order: 1;
+  } /* phones order this column (groove_ben_modern.css) */
+}
+/* a phone on its side: nothing scrolls. The top bar's buttons (undo, redo, menu) sit at the right end of the
+   player row, the bottom buttons are a thin dock on the bottom edge, and the sheet's title and buttons sit in the
+   editor's tool row (js/phone_view.js) */
+@media screen and (orientation: landscape) and (max-height: 520px) {
+  html.ben-pv #TopNav {
+    position: fixed !important;
+    top: 0 !important;
+    right: env(safe-area-inset-right, 0px) !important;
+    left: auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    height: 40px !important;
+    padding: 0 6px !important;
+    margin: 0 !important;
+    z-index: 40;
+    display: flex !important;
+    align-items: center;
+    gap: 2px;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+  html.ben-pv #logoTextUpperLeft {
+    display: none !important;
+  }
+  html.ben-pv #midiPlayer {
+    box-sizing: border-box;
+    padding-right: 140px;
+  }
+  html.ben-pv #MIDIPlayTime1 {
+    width: auto !important;
+    min-width: 0 !important;
+    padding: 0 6px !important;
+  }
+  html.ben-pv #bottomButtonRow {
+    position: fixed !important;
+    bottom: 2px;
+    left: 50%;
+    transform: translateX(-50%);
+    margin: 0 !important;
+    padding: 2px !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    width: max-content !important;
+    max-width: calc(100% - 8px) !important;
+  }
+  html.ben-pv #bottomButtonRow > .pageBottomButton {
+    height: 30px !important;
+    flex-direction: row;
+    gap: 6px;
+    padding: 2px 10px !important;
+  }
+  .pv-embed .tools .sheet-bar {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    gap: 4px;
+  }
+  .pv-embed .tools .sheet-bar .title {
+    font-size: 14px;
+    height: 28px;
+  }
+  .pv-embed .tools .sheet-bar .btn {
+    height: 28px;
+  }
+  .pv-embed .sheet-wrap {
+    border-top: 1px solid var(--line);
+  }
+}
+@media screen and (orientation: landscape) and (max-height: 520px) {
+  html.ben-pv.ben-pv-nodock #bottomButtonRow {
+    display: none !important;
+  }
+  .pv-embed .land-only {
+    display: inline-flex !important;
+  }
+  .pv-embed .tools .sheet-bar .fsbtn {
+    padding: 0 6px;
+  }
+  .pv.pv-tight .editor {
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+  .pv.pv-tight .strip-card {
+    padding-top: 2px;
+  }
+  .pv.pv-tight .strip-card .tools {
+    padding-bottom: 0;
+  }
+  .pv-embed .fsbtn.on {
+    background: var(--brand-soft);
+    color: var(--brand);
+  }
+}
+@media screen and (orientation: landscape) and (max-height: 520px) and (max-width: 720px) {
+  .pv-embed .rowbtn span {
+    display: none;
+  }
+}
+
+/* the Instruments button and its checklist (which extra rows the editor shows) */
+.pv .rowbtn.instbtn span,
+.pv-embed .rowbtn.instbtn span {
+  display: inline;
+}
+.pv .rowbtn.instbtn {
+  color: var(--ink);
+  white-space: nowrap;
+}
+.pv .rowbtn.instbtn .instcnt {
+  background: var(--brand);
+  color: #fff;
+  border-radius: 999px;
+  font-size: 10.5px;
+  line-height: 16px;
+  padding: 0 6px;
+}
+.pv #pv-beatMenu .bm-inst {
+  min-width: 240px;
+}
+.pv #pv-beatMenu .bm-inst button {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  border: none;
+  white-space: normal;
+}
+.pv #pv-beatMenu .bm-inst .ck {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border-radius: 5px;
+  border: 1.5px solid var(--muted);
+}
+.pv #pv-beatMenu .bm-inst button,
+.pv #pv-beatMenu .bm-inst button.on {
+  background: transparent;
+  color: var(--ink);
+}
+.pv #pv-beatMenu .bm-inst .ck {
+  display: grid;
+  place-items: center;
+}
+.pv #pv-beatMenu .bm-inst button.on .ck {
+  background: var(--brand);
+  border-color: var(--brand);
+}
+.pv #pv-beatMenu .bm-inst button.on .ck::after {
+  content: '';
+  width: 5px;
+  height: 9px;
+  margin-top: -2px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.pv #pv-beatMenu .bm-inst .tx {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+.pv #pv-beatMenu .bm-inst b {
+  font-size: 14px;
+  color: var(--ink);
+}
+.pv #pv-beatMenu .bm-inst small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.pv #pv-beatMenu .bm-inst .dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--brand);
+  vertical-align: middle;
+  margin-left: 4px;
+}
+
+.pv #pv-beatMenu .bm-inst button.some .ck {
+  background: var(--brand);
+  border-color: var(--brand);
+}
+.pv #pv-beatMenu .bm-inst button.some .ck::after {
+  content: '';
+  width: 9px;
+  height: 2px;
+  background: #fff;
+}
+.pv #pv-beatMenu .bm-inst .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 0 4px 6px 38px;
+}
+.pv #pv-beatMenu .bm-inst button.chip {
+  position: relative;
+  display: inline-block;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.pv #pv-beatMenu .bm-inst button.chip.on {
+  border-color: var(--brand);
+  color: var(--brand);
+  background: var(--brand-soft);
+}
+.pv #pv-beatMenu .bm-inst button.chip.has::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--brand);
+}

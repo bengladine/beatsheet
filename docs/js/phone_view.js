@@ -13,6 +13,7 @@
     '    <button class="btn" id="pv-follow" type="button" title="While playing, the editor and the sheet move along">Follow</button>',
     '    <button class="btn" id="pv-sheetMode" type="button">All</button>',
     '    <button class="btn" id="pv-fullBtn" type="button" aria-label="Sheet full screen">&#x2922; Full</button>',
+    '    <button class="btn fsbtn land-only" type="button" aria-label="Full screen" title="Full screen (hides the browser bars)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>',
     '  </div>',
     '  <div class="sheet" id="pv-sheet"></div>',
     '</div>',
@@ -37,8 +38,11 @@
     '    <div class="seg-ctl" data-opt="bars"><button data-v="vertical">Up / down</button><button data-v="horizontal">One long strip</button></div>',
     '    <small>Up / down: bars below each other, scroll the page. One long strip: keep swiping sideways from bar to bar.</small></div>',
     '  <div class="opt"><div class="t">Sheet music</div>',
-    '    <div class="seg-ctl" data-opt="sheet"><button data-v="lock2">2 bars, page by page</button><button data-v="all">All, free scroll</button></div>',
-    '    <small>"Full" shows the whole groove on the whole screen. Hold a bar in the sheet to move it.</small></div>',
+    '    <div class="seg-ctl" data-opt="sheet"><button data-v="lock1">1 bar</button><button data-v="lock2">2 bars</button><button data-v="all">All</button></div>',
+    '    <small>"1 bar" and "2 bars" go page by page, "All" scrolls freely. The sheet grows into any room the editor leaves. "Full" shows the whole groove on the whole screen. Hold a bar in the sheet to move it.</small></div>',
+    '  <div class="opt"><div class="t">Phone on its side</div>',
+    '    <div class="seg-ctl" data-opt="land"><button data-v="both">Sheet + editor</button><button data-v="editor">Editor only</button></div>',
+    '    <small>Sheet + editor: the sheet always shows; on a short screen the rows get smaller and the bottom buttons move into the menu. The &#x26F6; button (Android) hides the browser bars for more room.</small></div>',
     '  <div class="opt"><div class="t">Drag to reorder bars in the editor (up / down view)</div>',
     '    <div class="seg-ctl" data-opt="reorder"><button data-v="off">Off</button><button data-v="on">On</button></div>',
     '    <small>On: hold the &#8801; handle of a bar and drag it up or down.</small></div>',
@@ -101,8 +105,11 @@
     '    <div class="seg-ctl" data-opt="bars"><button data-v="vertical">Up / down</button><button data-v="horizontal">One long strip</button></div>',
     '    <small>Up / down: bars below each other, scroll the page. One long strip: keep swiping sideways from bar to bar.</small></div>',
     '  <div class="opt"><div class="t">Sheet music</div>',
-    '    <div class="seg-ctl" data-opt="sheet"><button data-v="lock2">2 bars, page by page</button><button data-v="all">All, free scroll</button></div>',
-    '    <small>"Full" shows the whole groove on the whole screen. Hold a bar in the sheet to move it.</small></div>',
+    '    <div class="seg-ctl" data-opt="sheet"><button data-v="lock1">1 bar</button><button data-v="lock2">2 bars</button><button data-v="all">All</button></div>',
+    '    <small>"1 bar" and "2 bars" go page by page, "All" scrolls freely. The sheet grows into any room the editor leaves. "Full" shows the whole groove on the whole screen. Hold a bar in the sheet to move it.</small></div>',
+    '  <div class="opt"><div class="t">Phone on its side</div>',
+    '    <div class="seg-ctl" data-opt="land"><button data-v="both">Sheet + editor</button><button data-v="editor">Editor only</button></div>',
+    '    <small>Sheet + editor: the sheet always shows; on a short screen the rows get smaller and the bottom buttons move into the menu. The &#x26F6; button (Android) hides the browser bars for more room.</small></div>',
     '  <div class="opt"><div class="t">Drag to reorder bars in the editor (up / down view)</div>',
     '    <div class="seg-ctl" data-opt="reorder"><button data-v="off">Off</button><button data-v="on">On</button></div>',
     '    <small>On: hold the &#8801; handle of a bar and drag it up or down.</small></div>',
@@ -117,15 +124,17 @@
     // rows top to bottom, like the real editor; 'grp' rows show with their button (or when they hold notes)
     var ROWS = [
       { k: 'sk', name: 'Sticking', grp: 'stick' },
-      { k: 'cr', name: 'Crash', grp: 'cym' },
-      { k: 'rd', name: 'Ride', grp: 'cym' },
+      { k: 'cr', name: 'Crash', grp: 'crash' },
+      { k: 'rd', name: 'Ride', grp: 'ride' },
       { k: 'hh', name: 'Hi-hat' },
-      { k: 't1', name: 'Tom 1', grp: 'toms' },
-      { k: 't2', name: 'Tom 2', grp: 'toms' },
+      { k: 't1', name: 'Tom 1', grp: 't1' },
+      { k: 't2', name: 'Tom 2', grp: 't2' },
       { k: 'sn', name: 'Snare' },
-      { k: 't3', name: 'Tom 3', grp: 'toms' },
-      { k: 't4', name: 'Tom 4', grp: 'toms' },
+      { k: 't3', name: 'Tom 3', grp: 't3' },
+      { k: 't4', name: 'Tom 4', grp: 't4' },
       { k: 'kk', name: 'Kick' },
+      { k: 'k2', name: 'Kick L', grp: 'kick2' },
+      { k: 'hf', name: 'HH foot', grp: 'foot' },
     ];
     var KEYS = ROWS.map(function (r) { return r.k; });
     // every note state of the real editor: [name, letter in the link, mark on the pad]
@@ -134,12 +143,16 @@
       cr: [null, ['Crash', 'c', ''], ['Crash 2', 'C', '2'], ['Stacker / china', 's', 'st']],
       rd: [null, ['Ride', 'r', ''], ['Ride bell', 'b', 'bell']],
       sn: [null, ['Snare', 'o', ''], ['Snare accent', 'O', '>'], ['Ghost note', 'g', '( )'], ['Cross stick', 'x', 'x'], ['Buzz stroke', 'b', 'z'], ['Flam', 'f', 'fl'], ['Drag', 'd', 'dr'], ['Rim click', 'r', 'rim']],
-      kk: [null, ['Kick', 'o', ''], ['Hi-hat foot', 'x', 'hh'], ['Kick & hi-hat foot', 'X', '+hh']],
+      kk: [null, ['Kick', 'o', '']],
+      // the left kick (K2= in a link) and the hi-hat foot have rows of their own; in a link the hi-hat foot is still
+      // part of K= (x, or X with a kick)
+      k2: [null, ['Kick L', 'o', '']],
+      hf: [null, ['Hi-hat foot', 'x', '']],
       t1: [null, ['Tom 1', 'o', '']], t2: [null, ['Tom 2', 'o', '']], t3: [null, ['Tom 3', 'o', '']], t4: [null, ['Tom 4', 'o', '']],
       sk: [null, ['Right', 'R', 'R'], ['Left', 'L', 'L'], ['R/L (both)', 'B', 'R/L'], ['Count', 'c', 'c']],
     };
     function mark(k, v) { return v && STATES[k][v] ? STATES[k][v][2] : ''; }
-    function stateClass(k, v) { return k === 'sn' && v === 3 ? ' gnote' : k === 'kk' && v === 2 ? ' foot' : k === 'sk' && v === 2 ? ' left' : ''; }
+    function stateClass(k, v) { return k === 'sn' && v === 3 ? ' gnote' : k === 'hf' && v ? ' foot' : k === 'sk' && v === 2 ? ' left' : ''; }
     // Grid levels, named like the real editor ('4' quarters ... '32' 32nds, '8t' triplets, '16t' sextuplets)
     var LEVELS = ['4', '8', '16', '32', '8t', '16t'];
     var LEVEL_NAME = { 4: 'Quarters', 8: '8ths', 16: '16ths', 32: '32nds', '8t': 'Triplets', '16t': 'Sextuplets' };
@@ -181,39 +194,52 @@
       mk('x-x-x-x-x-x-----', '----x-------x---', 'x-------x-------'),
     ];
     // extra rows start closed: simple editing first, open them when you want them
-    var showGrp = { toms: false, cym: false, stick: false };
+    // every row opens on its own (each tom, the crash, the ride); the Instruments menu groups toms and cymbals
+    var showGrp = { t1: false, t2: false, t3: false, t4: false, crash: false, ride: false, stick: false, kick2: false, foot: false };
     var GRP = {
-      toms: { name: 'Toms', icon: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>' },
-      cym: { name: 'Cymbals', icon: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></svg>' },
-      stick: { name: 'Sticking', icon: '<svg viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11m0-6.5a1.5 1.5 0 0 1 3 0V11m0-5a1.5 1.5 0 0 1 3 0v6m0-3.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L4.5 14a1.6 1.6 0 0 1 2.6-1.8L8 13"/></svg>' },
+      toms: { name: 'Toms', hint: 'all four, or only the ones you use', icon: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>' },
+      cym: { name: 'Cymbals', hint: 'crash and ride, or one of them', icon: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></svg>' },
+      kick2: { name: 'Kick L', hint: 'second bass drum, left foot' },
+      foot: { name: 'HH foot', hint: 'hi-hat played with the foot' },
+      stick: { name: 'Stickings', hint: 'R / L under the notes', icon: '<svg viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11m0-6.5a1.5 1.5 0 0 1 3 0V11m0-5a1.5 1.5 0 0 1 3 0v6m0-3.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L4.5 14a1.6 1.6 0 0 1 2.6-1.8L8 13"/></svg>' },
     };
 
     // ----- options (default: the view you liked: one long strip, free glide, whole sheet) -----
-    var opts = { beats: 'free', bars: 'horizontal', sheet: 'all', reorder: 'off' };
+    var opts = { beats: 'free', bars: 'horizontal', sheet: 'all', reorder: 'off', land: 'both' };
     try { Object.assign(opts, JSON.parse(localStorage.getItem('benLabPhone2') || '{}')); } catch (e) { /* ignore */ }
     function saveOpts() { try { localStorage.setItem('benLabPhone2', JSON.stringify(opts)); } catch (e) { /* ignore */ } }
 
     var $ = function (id) { return document.getElementById('pv-' + id); };
+    var landMQ = window.matchMedia('(orientation: landscape) and (max-height: 520px)');
     var editor = $('editor'), sheet = $('sheet');
     var cur = { bar: 0, step: -1 };
     var selBar = 0;
     var follow = true, followPaused = false;
 
+    var GRP_ORDER = ['toms', 'cym', 'stick', 'kick2', 'foot'];
+    var GRP_MEMBERS = { toms: ['t1', 't2', 't3', 't4'], cym: ['crash', 'ride'] };
+    var ROW_SHORT = { t1: 'Tom 1', t2: 'Tom 2', t3: 'Tom 3', t4: 'Tom 4', crash: 'Crash', ride: 'Ride' };
+    function members(g) { return GRP_MEMBERS[g] || [g]; }
     function hasGrp(g) { return bars.some(function (b) { return ROWS.some(function (r) { return r.grp === g && b[r.k].some(Boolean); }); }); }
     function visibleRows() { return ROWS.filter(function (r) { return !r.grp || showGrp[r.grp]; }); }
 
-    // ----- sizes: two beats fill most of the width, so the next beat peeks in at the edge -----
+    // ----- sizes: upright, two beats fill most of the width, so the next beat peeks in at the edge;
+    // on its side, a whole bar of four beats fits across -----
     function layoutVars() {
       var w = editor.clientWidth - 16 - 54;
-      var beatW = (w * 0.86) / 2;
+      var beatW = landMQ.matches ? (w - 4 * 10) / 4 : (w * 0.86) / 2;
       beatPx = beatW;
       visPx = w - 6;
       root.style.setProperty('--cell', cellFor(4) + 'px');
-      // the strip's rows share the height that is left (editor minus map, bar title, counts, hint)
-      var n = visibleRows().length;
-      var avail = editor.clientHeight - 16 - 34 - 8 - 24 - 20 - 26 - 46;
-      var rowH = Math.max(24, Math.min(40, Math.floor(avail / n)));
-      root.style.setProperty('--row-h', rowH + 'px');
+    }
+    // row heights: what the editor gets at least (so it never shrinks for the sheet), at most and at the very least
+    // upright, a row is at most its (square) pad plus a small gap, so the notes are never pulled apart vertically
+    function rowSizes() {
+      if (landMQ.matches) return { nat: 32, max: 36, min: 17 };
+      layoutVars();
+      var pad = Math.min(40, (parseFloat(root.style.getPropertyValue('--cell')) || 52) - 6);
+      var max = Math.min(52, pad + 14);
+      return { nat: Math.min(40, max), max: max, min: 21 };
     }
 
     var beatPx = 140, visPx = 320;
@@ -256,8 +282,7 @@
         rows.map(function (r) { return '<div class="l-' + r.k + (muted[r.k] ? ' muted' : '') + '"><button type="button" class="rowname" data-r="' + r.k + '" title="Fill, convert, clear or mute this row">' + r.name + '</button></div>'; }).join('') + '</div>';
     }
     function edgesHTML() {
-      return '<div class="edge l hide"><button type="button" aria-label="Back">&#8249;</button></div>' +
-        '<div class="edge r"><button type="button" aria-label="More this way">&#8250;</button></div>';
+      return '<div class="edge l hide"></div><div class="edge r"></div>';
     }
     function mapHTML(list) {
       var h = '';
@@ -276,16 +301,15 @@
       LEVELS.forEach(function (l) { g += '<option value="' + l + '"' + (l === lvl && !mixed ? ' selected' : '') + '>' + LEVEL_NAME[l] + '</option>'; });
       if (mixed) g += '<option value="mixed" selected disabled>Mixed</option>';
       g += '</select>';
-      var t = function (grp) {
-        var on = showGrp[grp], has = hasGrp(grp);
-        return '<button type="button" class="rowbtn' + (on ? ' on' : '') + (has ? ' has' : '') + '" data-grp="' + grp + '" aria-pressed="' + on + '" title="' + GRP[grp].name +
-          ' rows' + (has && !on ? ' (closed, but they hold notes)' : '') + '">' + GRP[grp].icon + '<span>' + GRP[grp].name + '</span></button>';
-      };
-      return '<div class="tools">' + g + '<span class="rowbtns">' + t('toms') + t('cym') + t('stick') + '</span></div>';
+      var n = Object.keys(showGrp).filter(function (k) { return showGrp[k]; }).length;
+      return '<div class="tools">' + g + '<span class="rowbtns"><button type="button" class="rowbtn instbtn' + (n ? ' on' : '') + '" aria-haspopup="true" title="Toms, cymbals, stickings, left kick and hi-hat foot">' +
+        '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Instruments</span>' + (n ? '<b class="instcnt">' + n + '</b>' : '') + '</button></span></div>';
     }
 
-    function renderEditor() {
+    function renderEditor(noFit) {
       layoutVars();
+      var sb = root.querySelector('.sheet-bar');
+      if (sb && editor.contains(sb)) $('sheetWrap').insertBefore(sb, sheet); // keep it out of the rebuild
       var rows = visibleRows();
       var h = opts.bars === 'vertical' ? '<div class="strip-card tools-card">' + toolsHTML() + '</div>' : '';
       editor.classList.toggle('reorder', opts.reorder === 'on' && opts.bars === 'vertical');
@@ -316,27 +340,87 @@
         updateScrollCues(sc);
       });
       editor.querySelectorAll('.map').forEach(updateMapNotes);
-      fitRows();
+      placeSheetBarInTools();
+      if (!noFit) fitRows();
       $('gridSel').onchange = function () { if (this.value !== 'mixed') setGrid(this.value); };
       lastMarked = '';
       markPlaying();
     }
-    // shrink (or grow) the rows until the whole strip, kick row included, is on screen
+    // the height the editor's content takes at the current row height
+    function editorNeed() {
+      editor.style.flex = 'none';
+      editor.style.height = 'auto';
+      var h = editor.offsetHeight;
+      editor.style.flex = '';
+      editor.style.height = '';
+      return h;
+    }
+    function rowH() { return parseFloat(root.style.getPropertyValue('--row-h')) || 36; }
+    // grow or shrink the rows so the strip, kick row, hint and Add bar included, fills the editor exactly
     function fitRows() {
-      var lab = editor.querySelector('.labels');
-      if (!lab || opts.bars === 'vertical') return;
-      var n = visibleRows().length, de = root;
-      for (var i = 0; i < 2; i++) {
-        var hint = editor.querySelector('.hint');
-        // in the editor's own coordinates, so it works when the editor is scrolled too
-        var edTop = editor.getBoundingClientRect().top;
-        var room = editor.clientHeight - 6 - (hint ? hint.offsetHeight : 0);
-        var cur = parseFloat(getComputedStyle(de).getPropertyValue('--row-h')) || 36;
-        var over = lab.getBoundingClientRect().bottom - edTop + editor.scrollTop - room;
-        var h = Math.max(22, Math.min(40, Math.floor(cur - over / n)));
-        if (h === cur) break;
-        de.style.setProperty('--row-h', h + 'px');
+      if (opts.bars === 'vertical') return;
+      var n = visibleRows().length, R = rowSizes();
+      for (var i = 0; i < 3; i++) {
+        var cur = rowH(), over = editorNeed() - editor.clientHeight;
+        var h = Math.max(R.min, Math.min(R.max, Math.floor(cur - over / n)));
+        if (h === cur) { if (over > 0 && h > R.min) h--; else break; }
+        root.style.setProperty('--row-h', h + 'px');
       }
+    }
+    // the height the sheet and the editor share: the view minus its other parts
+    function sharedHeight() {
+      var h = root.clientHeight - ($('sheetWrap').offsetHeight - sheet.offsetHeight);
+      Array.prototype.forEach.call(root.children, function (c) {
+        if (c === editor || c.id === 'pv-sheetWrap') return;
+        var cs = getComputedStyle(c);
+        if (cs.display === 'none' || cs.position === 'fixed' || cs.position === 'absolute') return;
+        h -= c.offsetHeight;
+      });
+      return h;
+    }
+    // the whole view: the editor first gets the room it needs (rows at their natural height), the sheet gets the
+    // rest (it draws bigger to fill it), and what the sheet cannot use goes back to the editor's rows
+    function layout() {
+      var R = rowSizes(), land = landMQ.matches;
+      if (HOST && HOST.dock) HOST.dock(true);
+      placeSheetBar();
+      root.style.setProperty('--row-h', R.nat + 'px');
+      root.classList.remove('pv-tight');
+      $('sheetWrap').style.display = '';
+      renderEditor(true);
+      var total = sharedHeight(), minSheet = land ? Math.ceil(S_MIN * LINE_H) : 70; // the smallest sheet still shows a whole line
+      var need = editorNeed();
+      // a small screen: the swipe hint goes before the rows would get smaller
+      if (total - need < minSheet && opts.bars !== 'vertical') { root.classList.add('pv-tight'); need = editorNeed(); }
+      if (opts.bars === 'vertical') sheetRoom = land ? minSheet : LINE_H;
+      else sheetRoom = Math.max(minSheet, total - need);
+      // on its side: "Editor only" gives the editor everything ("Full" still shows the sheet). "Sheet + editor"
+      // keeps the sheet; when even the smallest rows leave it no room, the main page's bottom buttons step aside
+      if (land && opts.bars !== 'vertical' && !root.querySelector('#pv-sheetWrap .sheet-bar')) {
+        if (opts.land === 'editor') sheetRoom = 0;
+        else if (HOST && HOST.dock) {
+          root.style.setProperty('--row-h', '24px'); // the buttons step aside before the pads get smaller than this
+          if (total - editorNeed() < minSheet && HOST.dock(false)) {
+            placeSheetBar();
+            root.classList.add('pv-tight');
+            total = sharedHeight();
+            if (total - editorNeed() < minSheet) fsTip();
+            root.style.setProperty('--row-h', R.nat + 'px');
+            sheetRoom = Math.max(minSheet, total - editorNeed());
+          }
+          root.style.setProperty('--row-h', R.nat + 'px');
+        }
+      }
+      renderSheet();
+      fitRows();
+      markPlaying();
+    }
+    // a phone on its side (main page): the sheet's title and buttons sit in the editor's tool row
+    function placeSheetBarInTools() {
+      if (!HOST) return;
+      var sb = root.querySelector('.sheet-bar'), tools = editor.querySelector('.tools');
+      if (landMQ.matches && tools) tools.insertBefore(sb, tools.querySelector('.rowbtns'));
+      else if (sb.parentNode !== $('sheetWrap')) $('sheetWrap').insertBefore(sb, sheet);
     }
     function hintText() {
       var how = opts.beats === 'free' ? 'glide' : opts.beats === 'snap1' ? 'one beat at a time' : 'two beats at a time';
@@ -527,10 +611,11 @@
         setMeter(every ? bars.map(function (x, i) { return i; }) : [bi], ts);
       });
     }
-    function outside(e) { var m = $('beatMenu'); if (m && !m.contains(e.target) && !e.target.closest('.bnum, .tsbtn, .barmenu, .rowname')) closeBeatMenu(); }
+    // the buttons that open a menu are left out: their own click closes it (closed here first, that click would open it again)
+    function outside(e) { var m = $('beatMenu'); if (m && !m.contains(e.target) && !e.target.closest('.bnum, .tsbtn, .barmenu, .rowname, .instbtn, #pv-addBar')) closeBeatMenu(); }
     function closeBeatMenu() { var m = $('beatMenu'); if (m) m.remove(); document.removeEventListener('pointerdown', outside, true); }
 
-    // ----- tapping, swiping, edge buttons, mini-map -----
+    // ----- tapping, swiping, mini-map -----
     editor.addEventListener('click', function (e) {
       var bn = e.target.closest('.bnum');
       if (bn) { if ($('beatMenu')) closeBeatMenu(); else beatMenu(bn); return; }
@@ -547,28 +632,22 @@
       if (rn) { if ($('beatMenu')) closeBeatMenu(); else rowMenu(rn); return; }
       var bm = e.target.closest('.barmenu');
       if (bm) { if ($('beatMenu')) closeBeatMenu(); else barMenu(bm); return; }
-      var gb = e.target.closest('.tools .rowbtn[data-grp]');
-      if (gb) {
-        var g = gb.dataset.grp;
-        showGrp[g] = !showGrp[g];
-        if (!showGrp[g] && hasGrp(g)) toast(GRP[g].name + ' closed: their notes still play and stay on the sheet', '', null);
-        renderSheet();
-        renderEditor();
-        return;
-      }
-      var eb = e.target.closest('.edge button');
-      if (eb) {
-        var sc = eb.closest('.hwrap').querySelector('.hscroll');
-        sc.scrollBy({ left: (eb.parentNode.classList.contains('r') ? 1 : -1) * pageWidth(sc), behavior: 'smooth' });
-        return;
-      }
+      var ib = e.target.closest('.tools .instbtn');
+      if (ib) { if ($('beatMenu')) closeBeatMenu(); else instMenu(ib); return; }
       if (e.target.id === 'pv-addBar') {
-        var last = bars[bars.length - 1], nb = { ts: last.ts.slice(), dv: last.dv.slice() };
-        KEYS.forEach(function (k) { nb[k] = last[k].slice(); });
-        bars.push(nb);
-        renderAll();
-        commit(true);
-        setSel(bars.length - 1, true);
+        if ($('beatMenu')) { closeBeatMenu(); return; }
+        // a new bar at the end: empty (same meter and grid as the last bar) or a copy of the last bar
+        var n = bars.length;
+        popMenu(e.target, '<div class="bm-t">Add a bar</div><div class="bm-list">' +
+          '<button type="button" data-a="empty">Empty bar</button><button type="button" data-a="copy">Copy of bar ' + n + '</button></div>', function (o) {
+          var last = bars[bars.length - 1], nb;
+          if (o.dataset.a === 'copy') nb = JSON.parse(JSON.stringify(last));
+          else { nb = emptyBar(last.ts); nb.dv = last.dv.slice(); }
+          bars.push(nb);
+          renderAll();
+          commit(true);
+          setSel(bars.length - 1, true);
+        });
       }
     });
     // put a state on a pad, redraw what depends on it
@@ -579,10 +658,40 @@
       p.querySelector('i').textContent = mark(r, v);
       if (v && r !== 'sk') preview(r, v);
       editor.querySelectorAll('.map').forEach(updateMapNotes);
-      editor.querySelectorAll('.tools .rowbtn[data-grp]').forEach(function (bt) { bt.classList.toggle('has', hasGrp(bt.dataset.grp)); });
       renderSheet();
       setSel(bi, false);
       commit();
+    }
+    // the Instruments menu: which extra rows the editor shows (a row that holds notes can be closed: its notes
+    // still play and stay on the sheet)
+    function instMenu(btn) {
+      var html = function (note) {
+        return '<div class="bm-t">Rows in the editor</div><div class="bm-list bm-inst">' + GRP_ORDER.map(function (k) {
+          var ms = members(k), on = ms.filter(function (x) { return showGrp[x]; }).length;
+          var has = ms.some(hasGrp), all = on === ms.length;
+          var h = '<button type="button" data-keep="1" data-grp="' + k + '" class="' + (all ? 'on' : on ? 'some' : '') + '" role="menuitemcheckbox" aria-checked="' + (all ? 'true' : on ? 'mixed' : 'false') + '">' +
+            '<span class="ck"></span><span class="tx"><b>' + GRP[k].name + (has ? ' <i class="dot"></i>' : '') + '</b><small>' + GRP[k].hint + '</small></span></button>';
+          // each tom, the crash and the ride on their own
+          if (ms.length > 1) h += '<div class="chips">' + ms.map(function (x) {
+            return '<button type="button" data-keep="1" data-row="' + x + '" class="chip' + (showGrp[x] ? ' on' : '') + (hasGrp(x) ? ' has' : '') + '" aria-pressed="' + showGrp[x] + '">' + ROW_SHORT[x] + '</button>';
+          }).join('') + '</div>';
+          return h;
+        }).join('') + '</div>' + (note ? '<div class="bm-note">' + note + '</div>' : '');
+      };
+      popMenu(btn, html(), function (o, m) {
+        var g = o.dataset.grp, x = o.dataset.row, list;
+        if (g) {
+          list = members(g);
+          var open = !list.every(function (k) { return showGrp[k]; });
+          list.forEach(function (k) { showGrp[k] = open; });
+        } else if (x) {
+          list = [x];
+          showGrp[x] = !showGrp[x];
+        } else return;
+        layout();
+        var closedWithNotes = list.filter(function (k) { return !showGrp[k] && hasGrp(k); });
+        m.innerHTML = html(closedWithNotes.length ? closedWithNotes.map(function (k) { return ROW_SHORT[k] || GRP[k].name; }).join(', ') + ' closed: the notes still play and stay on the sheet.' : '');
+      });
     }
     var WORD_AT = function (b, s) { var u = U(b), bt = Math.floor(s / u), k = Math.round((s % u) / (u / b.dv[bt])); return k ? WORDS[b.dv[bt]][k - 1] : String(bt + 1); };
     function noteMenu(p) {
@@ -642,11 +751,11 @@
       } else if (r === 'sn') {
         add('All accented', allOn(2)); add('All normal', allOn(1)); add('All ghosts', allOn(3));
         [[1, 'Normal'], [2, 'Accent'], [3, 'Ghost'], [6, 'Flam'], [7, 'Drag'], [4, 'Cross stick'], [8, 'Rim'], [5, 'Buzz']].forEach(function (c, i) { add('→ convert to ' + c[1], conv(c[0]), i === 0); });
-      } else if (r === 'kk') {
+      } else if (r === 'kk' || r === 'k2') {
         add('All kicks on', allOn(1));
-        [[1, 'Kick'], [2, 'Hi-hat foot'], [3, 'Kick + hi-hat foot']].forEach(function (c, i) { add('→ convert to ' + c[1], conv(c[0]), i === 0); });
-        var foot = function (want) { return function (b, count) { for (var p = 0; p < barLen(b); p += 12) { if ((p % 24 === 0) !== want) continue; ensurePlace(b, p, count); b.kk[p] = b.kk[p] === 1 || b.kk[p] === 3 ? 3 : 2; } }; };
-        add('Hi-hat foot on the numbers', foot(true), true); add('Hi-hat foot on the &s', foot(false));
+      } else if (r === 'hf') {
+        var foot = function (want) { return function (b, count) { for (var p = 0; p < barLen(b); p += 12) { if ((p % 24 === 0) !== want) continue; ensurePlace(b, p, count); b.hf[p] = 1; } }; };
+        add('Hi-hat foot on the numbers', foot(true)); add('Hi-hat foot on the &s', foot(false)); add('All hi-hat foot on', allOn(1));
       } else if (r === 'hh') {
         add('Quarter notes (on the beat)', function (b, c) { fillRow(b, 'hh', 24, null, c); });
         add('8th notes', function (b, c) { fillRow(b, 'hh', 12, null, c); });
@@ -659,7 +768,7 @@
         clear();
         add('All hi-hats on', allOn(1));
         [[1, 'Normal'], [3, 'Accent'], [2, 'Open']].forEach(function (c, i) { add('→ convert to ' + c[1], conv(c[0]), i === 0); });
-        var move = function (to, v) { return function (b) { b.hh.forEach(function (x, p) { if (x) { b[to][p] = v; b.hh[p] = 0; } }); showGrp.cym = true; }; };
+        var move = function (to, v) { return function (b) { b.hh.forEach(function (x, p) { if (x) { b[to][p] = v; b.hh[p] = 0; } }); showGrp[to === 'rd' ? 'ride' : 'crash'] = true; }; };
         add('→ convert to Ride', move('rd', 1)); add('→ convert to Ride bell', move('rd', 2)); add('→ convert to Crash', move('cr', 1));
       } else {
         add('All ' + name + ' on', allOn(1));
@@ -710,13 +819,6 @@
         toast(msg, 'Undo', function () { restore(snap); });
       });
     }
-    function pageWidth(sc) {
-      var beat = sc.querySelector('.beat');
-      var bw = beat ? beat.offsetWidth : 140;
-      if (opts.beats === 'snap1') return bw;
-      if (opts.beats === 'snap2') return 2 * bw;
-      return sc.clientWidth - 54 - 20;
-    }
     editor.addEventListener('pointerdown', function (e) {
       var map = e.target.closest('.map');
       if (!map) return;
@@ -743,6 +845,40 @@
       map.addEventListener('pointerup', up);
       map.addEventListener('pointercancel', up);
     });
+    // a mouse: dragging the strip moves it like a finger does; a click without dragging still sets a note
+    var drag = null, dragClick = false;
+    editor.addEventListener('pointerdown', function (e) {
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      var sc = e.target.closest('.hscroll');
+      if (!sc || e.target.closest('button, select, input, .rowname, .labels')) return;
+      drag = { sc: sc, x: e.clientX, left: sc.scrollLeft, id: e.pointerId, moved: false };
+    });
+    window.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.x;
+      if (!drag.moved) {
+        if (Math.abs(dx) < 6) return;
+        drag.moved = true;
+        clearTimeout(holdT);
+        drag.sc.style.scrollSnapType = 'none';
+        drag.sc.classList.add('dragging');
+        pauseFollow();
+      }
+      drag.sc.scrollLeft = drag.left - dx;
+    });
+    ['pointerup', 'pointercancel'].forEach(function (ev) {
+      window.addEventListener(ev, function (e) {
+        if (!drag || e.pointerId !== drag.id) return;
+        var d = drag;
+        drag = null;
+        if (!d.moved) return;
+        dragClick = true;   // the click that follows the drag is not a note
+        setTimeout(function () { dragClick = false; }, 0);
+        d.sc.classList.remove('dragging');
+        var l = d.sc.scrollLeft; d.sc.style.scrollSnapType = ''; d.sc.scrollLeft = l;
+      });
+    });
+    editor.addEventListener('click', function (e) { if (dragClick) { e.stopPropagation(); e.preventDefault(); dragClick = false; } }, true);
     ['touchstart', 'wheel'].forEach(function (ev) {
       editor.addEventListener(ev, function (e) { if (!e.target.closest('.edge, .tools')) pauseFollow(); }, { passive: true });
       sheet.addEventListener(ev, pauseFollow, { passive: true });
@@ -912,8 +1048,37 @@
     }
 
     // ----- sheet music (a simple drawing, enough to try the layout) -----
-    var LINE_H = 100;
+    var LINE_H = 88; // one line of the drawing, at scale 1 (its lowest mark, a sticking letter, ends at 82)
+    var MIN_BAR_VB = 220, S_MAX = 1.8, S_MIN = 0.42; // a bar is drawn at least this wide (drawing units) when scaled up
     function perLine(w) { return w > 700 ? 4 : 2; }
+    function locked() { return opts.sheet === 'lock1' || opts.sheet === 'lock2'; }
+    // how big a scale p bars side by side in W pixels allow (never below 1 for that reason)
+    function capFor(W, p) { return Math.min(S_MAX, Math.max(1, W / (p * MIN_BAR_VB + 16))); }
+    // bars per line, scale and how many lines show, so the sheet fills its room without leaving the width empty
+    function sheetPlan(W, room) {
+      var n = bars.length, maxP = Math.min(perLine(W), n);
+      if (locked()) {
+        // a page of 1 or 2 bars; 2 bars go side by side, or one above the other when that draws them bigger
+        var per = Math.min(opts.sheet === 'lock1' ? 1 : 2, n), pick = null;
+        [[per, 1], [1, per]].forEach(function (o) {
+          var sl = Math.max(S_MIN, Math.min(room / (o[1] * LINE_H), capFor(W, o[0])));
+          if (!pick || sl > pick.s + 0.05) pick = { p: o[0], k: o[1], s: sl, h: Math.round(o[1] * LINE_H * sl) };
+        });
+        return pick;
+      }
+      var best = null;
+      for (var p = 1; p <= maxP; p++) {
+        var lines = Math.ceil(n / p), fit = room / (lines * LINE_H);
+        if (fit < 1) continue; // with p bars a line, the groove does not fit at full size
+        var sc = Math.min(fit, capFor(W, p));
+        if (!best || sc > best.s + 0.01) best = { p: p, s: sc, h: Math.round(lines * LINE_H * sc) };
+      }
+      if (best) return best;
+      // too long for the room: the widest lines, as many whole lines as fit, scrolled
+      var lns = Math.ceil(n / maxP), k = Math.max(1, Math.min(lns, Math.floor(room / LINE_H)));
+      var s2 = Math.max(S_MIN, Math.min(room / (k * LINE_H), capFor(W, maxP)));
+      return { p: maxP, s: s2, h: Math.round(k * LINE_H * s2) }; // whole lines only, the rest scrolls
+    }
     function barSVG(b, bi, x0, w, first) {
       var g = '';
       var top = 38, sp = 7;
@@ -926,8 +1091,8 @@
       // a place in the bar -> x: each beat's own cells spread over the beat
       var sx = function (s) { var bt = Math.floor(s / u), d = b.dv[bt], j = Math.round((s % u) / (u / d)); return x0 + pad + bt * bw + ((j + 0.5) / d) * bw; };
       // where each instrument sits on the staff (drum notation)
-      var Y = { cr: top - sp, hh: top - 0.5 * sp, rd: top, t1: top + 0.5 * sp, t2: top + sp, sn: top + 1.5 * sp, t3: top + 2 * sp, t4: top + 2.5 * sp, kk: top + 3.5 * sp };
-      var X = { hh: 1, rd: 1, cr: 1 };
+      var Y = { cr: top - sp, hh: top - 0.5 * sp, rd: top, t1: top + 0.5 * sp, t2: top + sp, sn: top + 1.5 * sp, t3: top + 2 * sp, t4: top + 2.5 * sp, kk: top + 3.5 * sp, k2: top + 4 * sp, hf: top + 4.5 * sp };
+      var X = { hh: 1, rd: 1, cr: 1, hf: 1 };
       var yStem = top - 20;
       // how many beams a beat needs
       var beams = function (bt) {
@@ -954,10 +1119,7 @@
               var xh = function (yy) { return '<path class="svg-x" d="M' + (x - 3) + ' ' + (yy - 3) + 'l6 6m0 -6l-6 6"/>'; };
               var head = function (yy) { return '<ellipse class="svg-note" cx="' + x + '" cy="' + yy + '" rx="4" ry="3" transform="rotate(-20 ' + x + ' ' + yy + ')"/>'; };
               var above = function (t) { return '<text class="svg-tup" text-anchor="middle" x="' + x + '" y="' + (yStem - 4 - (key === 'sn' ? 0 : 8)) + '">' + t + '</text>'; };
-              if (key === 'kk') {
-                if (v !== 2) g += head(y);
-                if (v >= 2) { g += xh(top + 4.5 * sp); y = Math.max(v === 3 ? y : 0, top + 4.5 * sp); }
-              } else if (key === 'rd' && v === 2) g += '<path class="svg-note" d="M' + x + ' ' + (y - 4) + 'l4 4l-4 4l-4 -4z"/>'; // ride bell: a diamond
+              if (key === 'rd' && v === 2) g += '<path class="svg-note" d="M' + x + ' ' + (y - 4) + 'l4 4l-4 4l-4 -4z"/>'; // ride bell: a diamond
               else if (key === 'hh' && v === 4) g += '<path class="svg-x" d="M' + (x - 4) + ' ' + (y + 3) + 'l4 -7l4 7z"/>'; // cowbell: a triangle
               else if (key === 'hh' && v >= 5) g += '<circle class="svg-note" cx="' + x + '" cy="' + y + '" r="3"/>'; // click
               else if (key === 'cr' && v === 3) g += xh(y) + '<circle class="svg-x" cx="' + x + '" cy="' + y + '" r="5"/>'; // stacker
@@ -997,39 +1159,46 @@
       g += '<line class="svg-play" data-bar="' + bi + '" x1="0" x2="0" y1="' + (top - 28) + '" y2="' + (top + 4 * sp + 8) + '" style="display:none" data-x0="' + (x0 + pad) + '" data-w="' + inner + '"/>';
       return g;
     }
-    function sheetLines(W) {
-      var n = perLine(W), out = [];
-      var bw = (W - 16) / n;
+    // the sheet as lines of n bars; scale > 1 draws bigger (the drawing is W / scale units wide)
+    function sheetLines(W, n, scale, k) {
+      n = n || perLine(W);
+      scale = scale || 1;
+      k = k || 1; // lines per page: only a page's first line is a snap point
+      var out = [], VW = W / scale, H = LINE_H * scale;
+      var bw = (VW - 16) / n;
       for (var i = 0; i < bars.length; i += n) {
         var g = '';
         for (var j = 0; j < n && i + j < bars.length; j++) g += barSVG(bars[i + j], i + j, 8 + j * bw, bw, i + j === 0);
-        out.push('<svg class="line" data-line="' + i / n + '" viewBox="0 0 ' + W + ' ' + LINE_H + '" height="' + LINE_H + '" xmlns="http://www.w3.org/2000/svg">' + g + '</svg>');
+        out.push('<svg class="line' + ((i / n) % k ? ' nosnap' : '') + '" data-line="' + i / n + '" viewBox="0 0 ' + VW.toFixed(1) + ' ' + LINE_H + '" height="' + H.toFixed(1) + '" xmlns="http://www.w3.org/2000/svg">' + g + '</svg>');
       }
-      return { html: out, n: n };
+      return { html: out, n: n, h: H };
     }
-    function renderSheetInto(el) {
+    function renderSheetInto(el, plan) {
       var W = Math.max(280, el.clientWidth || el.parentNode.clientWidth);
-      var s = sheetLines(W);
+      var s = plan ? sheetLines(W, plan.p, plan.s, plan.k) : sheetLines(W, Math.min(perLine(W), bars.length), 1);
       var mark = el.querySelector('.drop-mark');
       el.innerHTML = s.html.join('');
       if (mark) el.appendChild(mark);
       el._perLine = s.n;
+      el._lineH = s.h;
+      el._k = (plan && plan.k) || 1;
     }
+    var SHEET_LABEL = { lock1: '1 bar', lock2: '2 bars', all: 'All' };
+    var sheetRoom = LINE_H;
+    // draws the sheet in sheetRoom pixels of height (layout() works that out); returns the height it uses
     function renderSheet() {
-      sheet.classList.toggle('locked', opts.sheet === 'lock2');
-      $('sheetMode').textContent = opts.sheet === 'lock2' ? '2 bars' : 'All';
-      renderSheetInto(sheet);
-      var lines = sheet.querySelectorAll('.line').length;
-      // the editor needs room for its rows (at least 26px each); the sheet gets what is left, at least one line
-      var fixed = HOST ? HOST.chromeHeight() + root.querySelector('.sheet-bar').offsetHeight
-        : root.querySelector('.top').offsetHeight + root.querySelector('.transport').offsetHeight + (landMQ.matches ? 0 : root.querySelector('.sheet-bar').offsetHeight) + $('actions').offsetHeight;
-      var need = 16 + 34 + 8 + 48 + 20 + 26 + visibleRows().length * 26 + 8;
-      var minH = window.innerHeight < 500 ? 64 : LINE_H; // a phone on its side: the editor needs the room more
-      var room = Math.max(minH, Math.min(window.innerHeight * 0.34, window.innerHeight - fixed - need));
-      sheet.style.height = opts.sheet === 'lock2' ? Math.min(LINE_H, room) + 'px' : Math.round(Math.min(lines * LINE_H, room)) + 'px';
+      if (!SHEET_LABEL[opts.sheet]) opts.sheet = 'all';
+      sheet.classList.toggle('locked', locked());
+      $('sheetMode').textContent = SHEET_LABEL[opts.sheet];
+      var W = Math.max(280, sheet.clientWidth || sheet.parentNode.clientWidth);
+      var plan = sheetPlan(W, sheetRoom || LINE_H);
+      renderSheetInto(sheet, plan);
+      sheet.style.height = (sheetRoom ? plan.h : 0) + 'px';
+      $('sheetWrap').style.display = sheetRoom ? '' : 'none';
       if ($('full').classList.contains('on')) renderSheetInto($('fullSheet'));
       renderSheetHighlight();
       renderPages();
+      return plan.h;
     }
     // scroll the sheet to a bar's line when that line is (partly) out of view
     // where a line sits inside its sheet (SVG elements have no offsetTop)
@@ -1037,18 +1206,22 @@
     function sheetShowBar(bi) {
       [sheet, $('fullSheet')].forEach(function (el) {
         if (el !== sheet && !$('full').classList.contains('on')) return;
-        var ln = el.querySelector('.line[data-line="' + Math.floor(bi / (el._perLine || 2)) + '"]');
+        var li = Math.floor(bi / (el._perLine || 2));
+        if (el === sheet && locked()) li -= li % (el._k || 1); // page by page: the page's first line
+        var ln = el.querySelector('.line[data-line="' + li + '"]');
         if (!ln) return;
-        var top = lineTop(el, ln), bottom = top + LINE_H;
+        var lh = el._lineH || LINE_H, top = lineTop(el, ln), bottom = top + lh;
         if (top >= el.scrollTop - 1 && bottom <= el.scrollTop + el.clientHeight + 1) return;
-        el.scrollTo({ top: el === sheet && opts.sheet === 'lock2' ? top : Math.max(0, top - (bottom > el.scrollTop + el.clientHeight ? el.clientHeight - LINE_H : 0)), behavior: 'smooth' });
+        el.scrollTo({ top: el === sheet && locked() ? top : Math.max(0, top - (bottom > el.scrollTop + el.clientHeight ? el.clientHeight - lh : 0)), behavior: 'smooth' });
       });
     }
     function renderPages() {
       var lines = sheet.querySelectorAll('.line').length;
-      var page = Math.round(sheet.scrollTop / LINE_H);
+      var k = sheet._k || 1;
+      lines = Math.ceil(lines / k);
+      var page = Math.round(sheet.scrollTop / ((sheet._lineH || LINE_H) * k));
       var h = '';
-      if (opts.sheet === 'lock2' && lines > 1) for (var i = 0; i < lines; i++) h += '<i class="' + (i === page ? 'on' : '') + '"></i>';
+      if (locked() && lines > 1) for (var i = 0; i < lines; i++) h += '<i class="' + (i === page ? 'on' : '') + '"></i>';
       $('pages').innerHTML = h;
     }
     sheet.addEventListener('scroll', renderPages, { passive: true });
@@ -1064,7 +1237,7 @@
     $('fullSheet').addEventListener('click', sheetClick);
     sheetDrag(sheet);
     sheetDrag($('fullSheet'));
-    $('sheetMode').onclick = function () { opts.sheet = opts.sheet === 'lock2' ? 'all' : 'lock2'; saveOpts(); renderSheet(); syncPanel(); };
+    $('sheetMode').onclick = function () { opts.sheet = { all: 'lock1', lock1: 'lock2', lock2: 'all' }[opts.sheet] || 'all'; saveOpts(); layout(); syncPanel(); };
     $('fullBtn').onclick = function () { $('full').classList.add('on'); renderSheetInto($('fullSheet')); renderSheetHighlight(); };
     $('fullClose').onclick = function () { $('full').classList.remove('on'); };
 
@@ -1101,7 +1274,10 @@
       var ch = function (key, v) { return v ? STATES[key][v][1] : '-'; };
       var row = function (key) { return '|' + bars.map(function (b) { return places(b, function (b, p) { return ch(key, b[key][p]); }); }).join('|') + '|'; };
       var H = '|' + bars.map(function (b) { return places(b, function (b, s) { return b.cr[s] ? ch('cr', b.cr[s]) : b.rd[s] ? ch('rd', b.rd[s]) : ch('hh', b.hh[s]); }); }).join('|') + '|';
-      var q = 'TimeSig=' + base.join('/') + '&Div=' + 4 * L + '&Measures=' + bars.length + '&H=' + H + '&S=' + row('sn') + '&K=' + row('kk');
+      // the kick and the hi-hat foot share K= in a link: o kick, x hi-hat foot, X both
+      var K = '|' + bars.map(function (b) { return places(b, function (b, p) { return b.kk[p] && b.hf[p] ? 'X' : b.hf[p] ? 'x' : b.kk[p] ? 'o' : '-'; }); }).join('|') + '|';
+      var q = 'TimeSig=' + base.join('/') + '&Div=' + 4 * L + '&Measures=' + bars.length + '&H=' + H + '&S=' + row('sn') + '&K=' + K;
+      if (bars.some(function (b) { return b.k2.some(Boolean); })) q += '&K2=' + row('k2');
       ['t1', 't2', 't3', 't4'].forEach(function (k, i) { if (bars.some(function (b) { return b[k].some(Boolean); })) q += '&T' + (i + 1) + '=' + row(k); });
       if (bars.some(function (b) { return b.sk.some(Boolean); }))
         q += '&Stickings=' + row('sk');
@@ -1192,7 +1368,7 @@
       cr: [0, 'Db3', 'A3', 'E3'],
       rd: [0, 'Eb3', 'F3'],
       sn: [0, 'D2', 'Bb0', 'A0', 'Db2', 'Ab7', 'B7', 'G7', 'Bb7'],
-      kk: [0, 'B1', 'Ab2', 'B1'],
+      kk: [0, 'B1'], k2: [0, 'B1'], hf: [0, 'Ab2'],
       t1: [0, 'C3'], t2: [0, 'B2'], t3: [0, 'A2'], t4: [0, 'G2'],
     };
     var KIT_VEL = { hh: [0, 85, 85, 120, 85, 85, 120, 85], sn: [0, 85, 120, 50, 85, 85, 85, 85, 85] };
@@ -1226,7 +1402,6 @@
       if (!k || !kit[k]) return false;
       var vel = (KIT_VEL[r] && KIT_VEL[r][v]) || 85;
       sample(k, t, vel);
-      if (r === 'kk' && v === 3) sample('Ab2', t, 85);
       return true;
     }
     var TOM_HZ = { t1: 220, t2: 170, t3: 130, t4: 95 };
@@ -1262,7 +1437,8 @@
       if (r === 'sn' && v === 5) return noise(t, 'bandpass', 2200, 0.4, 0.35);
       if (r === 'sn' && v === 7) { [0.05, 0.025].forEach(function (d) { if (t - d > ac.currentTime) noise(t - d, 'bandpass', 1800, 0.05, 0.25); }); return noise(t, 'bandpass', 1800, 0.16, 0.7); }
       if (r === 'sn' && v === 6) { noise(t - 0.025 > ac.currentTime ? t - 0.025 : t, 'bandpass', 1800, 0.08, 0.3); return noise(t, 'bandpass', 1800, 0.16, 0.7); }
-      if (r === 'kk' && v >= 2) { noise(t, 'highpass', 6000, 0.04, 0.3); if (v === 2) return; }
+      if (r === 'hf') return noise(t, 'highpass', 6000, 0.04, 0.3);
+      if (r === 'k2') r = 'kk';
       var g = ac.createGain();
       g.connect(ac.destination);
       if (r === 'kk' || TOM_HZ[r]) {
@@ -1396,11 +1572,13 @@
         if (opts.bars === 'vertical') showBar(cur.bar, true);
         [sheet, $('fullSheet')].forEach(function (el) {
           if (el === $('fullSheet') && !$('full').classList.contains('on')) return;
-          var ln = el.querySelector('.line[data-line="' + Math.floor(cur.bar / (el._perLine || 2)) + '"]');
+          var li = Math.floor(cur.bar / (el._perLine || 2));
+          if (el === sheet && locked()) li -= li % (el._k || 1);
+          var ln = el.querySelector('.line[data-line="' + li + '"]');
           if (!ln) return;
           var lt = lineTop(el, ln);
-          if (el === sheet && opts.sheet === 'lock2') { el.scrollTo({ top: lt, behavior: 'smooth' }); return; }
-          if (lt < el.scrollTop || lt + LINE_H > el.scrollTop + el.clientHeight) el.scrollTo({ top: Math.max(0, lt - 10), behavior: 'smooth' });
+          if (el === sheet && locked()) { el.scrollTo({ top: lt, behavior: 'smooth' }); return; }
+          if (lt < el.scrollTop || lt + (el._lineH || LINE_H) > el.scrollTop + el.clientHeight) el.scrollTo({ top: Math.max(0, lt - 10), behavior: 'smooth' });
         });
       }
       var sc = opts.bars === 'vertical' ? editor.querySelector('.hscroll[data-bar="' + cur.bar + '"]') : editor.querySelector('.hscroll');
@@ -1459,16 +1637,22 @@
     });
     $('panelClose').onclick = $('panelBg').onclick = function () { openPanel(false); };
 
-    var landMQ = window.matchMedia('(orientation: landscape) and (max-height: 520px)');
     function placeSheetBar() {
-      if (HOST) { root.style.height = Math.max(200, window.innerHeight - HOST.chromeHeight()) + 'px'; return; }
+      if (HOST) { root.style.height = Math.max(160, window.innerHeight - HOST.chromeHeight()) + 'px'; return; }
       var bar = root.querySelector('.sheet-bar'), mid = $('transportMid');
       if (landMQ.matches) { if (bar.parentNode !== mid) mid.appendChild(bar); }
       else if (bar.parentNode !== $('sheetWrap')) $('sheetWrap').insertBefore(bar, sheet);
     }
-    function renderAll() { placeSheetBar(); renderSheet(); renderEditor(); }
+    function renderAll() { layout(); }
     var rt = 0;
     window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(renderAll, 150); });
+    // a short screen on its side: once, point at full screen (where the browser offers it)
+    var fsTipped = false;
+    function fsTip() {
+      if (fsTipped || document.fullscreenElement || !root.querySelector('.fsbtn')) return;
+      fsTipped = true;
+      setTimeout(function () { toast('Short on room: the full-screen button next to Full gives the sheet and the editor more space', '', null); }, 600);
+    }
     // ----- the main page: its groove in, every change out -----
     function preview(r, v) {
       if (HOST) return HOST.preview(r, v);
@@ -1493,7 +1677,7 @@
       if (!(ts0[0] > 0 && (ts0[1] === 4 || ts0[1] === 8 || ts0[1] === 2 || ts0[1] === 16))) ts0 = [4, 4];
       var div = +P.Div || 16, L = div / 4; // cells per quarter note
       var lines = {}, nBars = 0;
-      ['H', 'S', 'K', 'T1', 'T2', 'T3', 'T4', 'Stickings'].forEach(function (k) {
+      ['H', 'S', 'K', 'K2', 'T1', 'T2', 'T3', 'T4', 'Stickings'].forEach(function (k) {
         if (!P[k]) return;
         var parts = P[k].split('|').filter(function (x, i, a) { return !(x === '' && (i === 0 || i === a.length - 1)); });
         lines[k] = parts;
@@ -1520,7 +1704,12 @@
           else put('hh', j, LET.hh[c] || 1);
         });
         row('S').split('').forEach(function (c, j) { if (c !== '-') put('sn', j, LET.sn[c] || 1); });
-        row('K').split('').forEach(function (c, j) { if (c !== '-') put('kk', j, LET.kk[c] || 1); });
+        row('K').split('').forEach(function (c, j) {
+          if (c === '-') return;
+          if (c === 'x' || c === 'X') put('hf', j, 1);
+          if (c !== 'x') put('kk', j, 1);
+        });
+        row('K2').split('').forEach(function (c, j) { if (c !== '-') put('k2', j, 1); });
         ['T1', 'T2', 'T3', 'T4'].forEach(function (T, i) { row(T).split('').forEach(function (c, j) { if (c !== '-') put('t' + (i + 1), j, 1); }); });
         row('Stickings').split('').forEach(function (c, j) { if (c !== '-') put('sk', j, LET.sk[c] || LET.sk[c.toUpperCase()] || LET.sk[c.toLowerCase()] || 0); });
         // every beat: its grid from &Grid=, else the coarsest one that holds its notes

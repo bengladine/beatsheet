@@ -283,6 +283,9 @@ html.ben-dark .pv-embed {
   display: block;
   scroll-snap-align: start;
 }
+.pv .sheet .line.nosnap {
+  scroll-snap-align: none;
+}
 .pv .sheet svg {
   display: block;
   width: 100%;
@@ -410,6 +413,12 @@ html.ben-dark .pv-embed {
   overflow-x: hidden;
   overscroll-behavior: contain;
   padding: 8px 8px 16px;
+}
+/* inside another page (Practime's homework panel, js/hostBridge.js): once the editor or the sheet is at its top or
+   bottom, the wheel or a swipe goes on to scroll that page, instead of stopping at the frame */
+html.ben-framed .pv .editor,
+html.ben-framed .pv .sheet {
+  overscroll-behavior-y: auto;
 }
 .pv .editor.vsnap {
   scroll-snap-type: y proximity;
@@ -633,6 +642,13 @@ html.ben-dark .pv-embed {
 }
 .pv .hscroll.snap {
   scroll-snap-type: x mandatory;
+}
+.pv .hscroll.dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+.pv .hscroll.dragging .p {
+  cursor: grabbing;
 }
 .pv .track {
   display: inline-flex;
@@ -912,8 +928,9 @@ html.ben-dark .pv-embed {
   place-items: center;
 }
 .pv .step .p i {
-  width: min(26px, calc(var(--cell) - 4px));
-  height: min(26px, calc(var(--row-h) - 6px));
+  /* the pads fill their cell, with a small gap between them */
+  width: min(40px, calc(var(--cell) - 6px));
+  height: min(40px, calc(var(--row-h) - 6px), calc(var(--cell) - 6px)); /* never taller than wide */
   border-radius: 7px;
   background: var(--pad-off);
   display: block;
@@ -980,7 +997,10 @@ html.ben-dark .pv-embed {
   background: color-mix(in srgb, var(--pad-sn) 40%, var(--pad-off));
   color: var(--ink);
 }
-.pv .step .p.kk.foot i {
+.pv .step .p.k2.on i {
+  background: var(--pad-kick);
+}
+.pv .step .p.hf.on i {
   background: var(--pad-hh);
 }
 .pv .step .p.t1.on i,
@@ -990,7 +1010,7 @@ html.ben-dark .pv-embed {
   background: var(--pad-tom);
 }
 
-/* the "there is more this way" cues: next beat peeking in, a fade and a big chevron at the edge */
+/* the "there is more this way" cues: next beat peeking in and a fade at the edge */
 .pv .edge {
   position: absolute;
   top: 0;
@@ -1017,41 +1037,8 @@ html.ben-dark .pv-embed {
   );
   width: 30px;
 }
-.pv .edge button {
-  pointer-events: auto;
-  width: 30px;
-  height: 54px;
-  border-radius: 10px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--brand);
-  font-size: 20px;
-  font-weight: 800;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
-}
-.pv .edge.r button {
-  margin-right: 4px;
-  animation: nudge 1.6s ease-in-out 3;
-}
-.pv .edge.l button {
-  margin-left: 2px;
-  width: 26px;
-  font-size: 16px;
-}
 .pv .edge.hide {
   opacity: 0;
-}
-.pv .edge.hide button {
-  pointer-events: none;
-}
-@keyframes nudge {
-  0%,
-  100% {
-    transform: translateX(0);
-  }
-  50% {
-    transform: translateX(5px);
-  }
 }
 .pv .hint {
   font-size: 11px;
@@ -1060,6 +1047,9 @@ html.ben-dark .pv-embed {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+.pv.pv-tight .hint {
+  display: none;
 }
 .pv .hint b {
   color: var(--brand);
@@ -1292,6 +1282,15 @@ html.ben-dark .pv-embed {
   .pv .strip-card {
     padding-top: 4px;
   }
+  .pv .bargroup .hdr,
+  .pv .labels .hdr {
+    height: 20px;
+  }
+  .pv .step .c,
+  .pv .labels .cnt {
+    height: 16px;
+    line-height: 16px;
+  }
   .pv .strip-card .tools {
     padding-bottom: 2px;
   }
@@ -1386,16 +1385,225 @@ html:not(.ben-pv) #benPV {
     order: 1;
   } /* phones order this column (groove_ben_modern.css) */
 }
-/* a phone on its side: the top bar scrolls away, the bottom buttons get thinner */
+/* a phone on its side: nothing scrolls. The top bar's buttons (undo, redo, menu) sit at the right end of the
+   player row, the bottom buttons are a thin dock on the bottom edge, and the sheet's title and buttons sit in the
+   editor's tool row (js/phone_view.js) */
 @media screen and (orientation: landscape) and (max-height: 520px) {
+  html.ben-pv #TopNav {
+    position: fixed !important;
+    top: 0 !important;
+    right: env(safe-area-inset-right, 0px) !important;
+    left: auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    height: 40px !important;
+    padding: 0 6px !important;
+    margin: 0 !important;
+    z-index: 40;
+    display: flex !important;
+    align-items: center;
+    gap: 2px;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+  html.ben-pv #logoTextUpperLeft {
+    display: none !important;
+  }
+  html.ben-pv #midiPlayer {
+    box-sizing: border-box;
+    padding-right: 140px;
+  }
+  html.ben-pv #MIDIPlayTime1 {
+    width: auto !important;
+    min-width: 0 !important;
+    padding: 0 6px !important;
+  }
   html.ben-pv #bottomButtonRow {
-    bottom: 4px;
-    padding: 3px !important;
+    position: fixed !important;
+    bottom: 2px;
+    left: 50%;
+    transform: translateX(-50%);
+    margin: 0 !important;
+    padding: 2px !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    width: max-content !important;
+    max-width: calc(100% - 8px) !important;
   }
   html.ben-pv #bottomButtonRow > .pageBottomButton {
-    height: 32px !important;
+    height: 30px !important;
     flex-direction: row;
     gap: 6px;
     padding: 2px 10px !important;
   }
+  .pv-embed .tools .sheet-bar {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    gap: 4px;
+  }
+  .pv-embed .tools .sheet-bar .title {
+    font-size: 14px;
+    height: 28px;
+  }
+  .pv-embed .tools .sheet-bar .btn {
+    height: 28px;
+  }
+  .pv-embed .sheet-wrap {
+    border-top: 1px solid var(--line);
+  }
+}
+@media screen and (orientation: landscape) and (max-height: 520px) {
+  html.ben-pv.ben-pv-nodock #bottomButtonRow {
+    display: none !important;
+  }
+  .pv-embed .land-only {
+    display: inline-flex !important;
+  }
+  .pv-embed .tools .sheet-bar .fsbtn {
+    padding: 0 6px;
+  }
+  .pv.pv-tight .editor {
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+  .pv.pv-tight .strip-card {
+    padding-top: 2px;
+  }
+  .pv.pv-tight .strip-card .tools {
+    padding-bottom: 0;
+  }
+  .pv-embed .fsbtn.on {
+    background: var(--brand-soft);
+    color: var(--brand);
+  }
+}
+@media screen and (orientation: landscape) and (max-height: 520px) and (max-width: 720px) {
+  .pv-embed .rowbtn span {
+    display: none;
+  }
+}
+
+/* the Instruments button and its checklist (which extra rows the editor shows) */
+.pv .rowbtn.instbtn span,
+.pv-embed .rowbtn.instbtn span {
+  display: inline;
+}
+.pv .rowbtn.instbtn {
+  color: var(--ink);
+  white-space: nowrap;
+}
+.pv .rowbtn.instbtn .instcnt {
+  background: var(--brand);
+  color: #fff;
+  border-radius: 999px;
+  font-size: 10.5px;
+  line-height: 16px;
+  padding: 0 6px;
+}
+.pv #pv-beatMenu .bm-inst {
+  min-width: 240px;
+}
+.pv #pv-beatMenu .bm-inst button {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  border: none;
+  white-space: normal;
+}
+.pv #pv-beatMenu .bm-inst .ck {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border-radius: 5px;
+  border: 1.5px solid var(--muted);
+}
+.pv #pv-beatMenu .bm-inst button,
+.pv #pv-beatMenu .bm-inst button.on {
+  background: transparent;
+  color: var(--ink);
+}
+.pv #pv-beatMenu .bm-inst .ck {
+  display: grid;
+  place-items: center;
+}
+.pv #pv-beatMenu .bm-inst button.on .ck {
+  background: var(--brand);
+  border-color: var(--brand);
+}
+.pv #pv-beatMenu .bm-inst button.on .ck::after {
+  content: '';
+  width: 5px;
+  height: 9px;
+  margin-top: -2px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.pv #pv-beatMenu .bm-inst .tx {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+.pv #pv-beatMenu .bm-inst b {
+  font-size: 14px;
+  color: var(--ink);
+}
+.pv #pv-beatMenu .bm-inst small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.pv #pv-beatMenu .bm-inst .dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--brand);
+  vertical-align: middle;
+  margin-left: 4px;
+}
+
+.pv #pv-beatMenu .bm-inst button.some .ck {
+  background: var(--brand);
+  border-color: var(--brand);
+}
+.pv #pv-beatMenu .bm-inst button.some .ck::after {
+  content: '';
+  width: 9px;
+  height: 2px;
+  background: #fff;
+}
+.pv #pv-beatMenu .bm-inst .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 0 4px 6px 38px;
+}
+.pv #pv-beatMenu .bm-inst button.chip {
+  position: relative;
+  display: inline-block;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.pv #pv-beatMenu .bm-inst button.chip.on {
+  border-color: var(--brand);
+  color: var(--brand);
+  background: var(--brand-soft);
+}
+.pv #pv-beatMenu .bm-inst button.chip.has::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--brand);
 }

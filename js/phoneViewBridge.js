@@ -1,7 +1,7 @@
 // Phones: the phone editor (js/phone_view.js, the "new view") in place of the classic bar-by-bar editor and sheet.
 //
 // The main app stays the owner of the groove. Every edit in the phone editor is applied to it, so Undo/Redo,
-// My grooves, the Library, Share, Download, Print, Homework, Clear all, the player, metronome, swing, tempo and
+// My grooves, the Library, Share, Download, Print, Practise, Clear all, the player, metronome, swing, tempo and
 // the saved link all keep working as before. Every change made elsewhere (Undo, a groove from the Library or
 // My grooves, Clear all, the grid menu) is loaded back into the phone editor.
 //
@@ -20,6 +20,7 @@ const NOTE_KEYS = [
   'H',
   'S',
   'K',
+  'K2',
   'T1',
   'T2',
   'T3',
@@ -31,8 +32,10 @@ const MIDI = {
   hh: [0, 42, 46, 108, 105, 77, 76, 42],
   cr: [0, 49, 57, 52],
   rd: [0, 51, 53],
-  sn: [0, 38, 22, 21, 37, 104, 107, 103],
-  kk: [0, 35, 44, [35, 44]],
+  sn: [0, 38, 22, 21, 37, 104, 107, 103, 106],
+  kk: [0, 35],
+  k2: [0, 35],
+  hf: [0, 44],
   t1: [0, 48],
   t2: [0, 47],
   t3: [0, 45],
@@ -45,6 +48,8 @@ const MUTE = {
   rd: 'hh',
   sn: 'snare',
   kk: 'kick',
+  k2: 'kick',
+  hf: 'kick',
   t1: 'tom1',
   t2: 'tom2',
   t3: 'tom3',
@@ -194,7 +199,15 @@ export function setupPhoneView(gw) {
     // (on its side the top bar scrolls away, so the editor gets the whole screen under the player)
     chromeHeight: () => {
       const side = window.innerHeight <= 520 && window.innerWidth > window.innerHeight;
-      return (side ? 0 : h('TopNav')) + h('midiPlayer') + h('bottomButtonRow') + (side ? 6 : 14);
+      // on its side the top bar's buttons sit on the player row and the bottom buttons are a fixed dock (phone_view.css)
+      return (side ? 0 : h('TopNav')) + h('midiPlayer') + h('bottomButtonRow') + (side ? 4 : 14);
+    },
+    // on its side with little room: hide the bottom buttons (their actions are in the menu); true when it changed
+    dock(on) {
+      const cl = document.documentElement.classList;
+      if (cl.contains('ben-pv-nodock') !== on) return false;
+      cl.toggle('ben-pv-nodock', !on);
+      return true;
     },
     setEditor(v) {
       try {
@@ -266,7 +279,7 @@ export function setupPhoneView(gw) {
   function deactivate() {
     flush();
     active = false;
-    html.classList.remove('ben-pv');
+    html.classList.remove('ben-pv', 'ben-pv-nodock');
     gw.benRefit(); // the classic grid was not measured while it was hidden
     if (view) view.playStop();
   }
