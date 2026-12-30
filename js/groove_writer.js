@@ -93,6 +93,7 @@ import {
 import * as _perm from './permutations.js';
 import * as _view from './viewHtml.js';
 import * as _grid from './gridState.js';
+import { clampSheetZoom, fitSheetWidth, windowBarsPerLine } from './sheetFit.js';
 
 // GrooveWriter class.   The only one in this file.
 
@@ -2710,15 +2711,19 @@ function GrooveWriter() {
     var tgt = document.getElementById('svgTarget');
     var sheetW = (tgt || {}).offsetWidth || 1000;
     var pop = benPopupOpen();
+    if (pop && class_permutation_type == 'none') {
+      var room = popupRoom();
+      return windowBarsPerLine(room.w, room.h, class_number_of_measures, class_notes_per_measure >= 32 ? 560 : 330, class_line_units);
+    }
     if (pop) sheetW = benPop.innerWidth - 40;
-    // beside the editor or in its own window, the sheet has a whole column / window to itself: as few
-    // bars per line (= notes as big) as still fit its height. Too many bars for that: it scrolls.
+    // beside the editor, the sheet has a whole column to itself: as few bars per line (= notes as big)
+    // as still fit its height. Too many bars for that: it scrolls.
     var split = document.documentElement.classList.contains('ben-split');
-    if ((pop || split) && class_permutation_type == 'none') {
+    if (split && !pop && class_permutation_type == 'none') {
       var div = document.getElementById('sheetMusicDiv');
-      var H = pop ? benPop.innerHeight - 90 : div ? div.clientHeight - 80 : 0;
+      var H = div ? div.clientHeight - 80 : 0;
       // the width the lines are really drawn at (margins and padding left out), from the last drawing
-      var drawn = pop ? benPop.document.querySelector('#mc svg') : tgt && tgt.querySelector(':scope > svg');
+      var drawn = tgt && tgt.querySelector(':scope > svg');
       var W = drawn && drawn.getBoundingClientRect().width > 100 ? drawn.getBoundingClientRect().width : sheetW * 0.8;
       var fit = fillBarsPerLine(W, H, class_number_of_measures, class_notes_per_measure >= 32 ? 560 : 330);
       if (fit) return fit;
@@ -6926,17 +6931,22 @@ function GrooveWriter() {
         '#bar select{padding:6px 8px}' +
         '#bar button:hover,#bar select:hover{border-color:#64748b}#bar button.on{background:#7c3aed;border-color:#7c3aed;color:#fff}' +
         '#play{min-width:84px}#hint{font-size:12px;color:#94a3b8;white-space:nowrap}' +
+        '#zoom{display:flex}#zoom button{border-radius:0;margin-left:-1px}#zoom button:first-child{border-radius:8px 0 0 8px;margin:0}' +
+        '#zoom button:last-child{border-radius:0 8px 8px 0}#zoomval{min-width:58px}' +
         '#s{position:relative;padding:16px 20px}' +
-        '#m{position:relative}' +
+        '#m{position:relative;margin:0 auto}' +
         '#mc svg{display:block;width:100%;height:auto;margin:0 0 6px}' +
         '.abcr{fill:transparent}.abcr.highlighted{fill:rgba(124,58,237,.25)}' +
         '#o{position:absolute;inset:0;pointer-events:none;z-index:10}' +
         '#o div{position:absolute}' +
         '#o .ph{left:0;top:0;width:2px;border-radius:1px;background:rgba(50,126,173,.85);box-shadow:0 0 0 2px rgba(50,126,173,.18);will-change:transform}' +
-        '@media (max-width:900px){#hint{display:none}}' +
+        '@media (max-width:1300px){#hint{display:none}}' +
         '</style><style id="layercss"></style></head><body>' +
         '<div id="bar"><b id="t">Drumsheet</b><span id="hint">Click a bar to play from there · Shift+click = loop · Drag a bar to move it · Space = play/stop</span>' +
         '<select id="bpl" title="Bars per line" aria-label="Bars per line"></select>' +
+        '<span id="zoom" role="group" aria-label="Zoom"><button id="zoomout" type="button" title="Smaller (Ctrl + scroll, or Ctrl and -)" aria-label="Zoom out">−</button>' +
+        '<button id="zoomval" type="button" title="Back to 100%"></button>' +
+        '<button id="zoomin" type="button" title="Bigger (Ctrl + scroll, or Ctrl and +)" aria-label="Zoom in">+</button></span>' +
         '<button id="follow" type="button"></button>' +
         '<button id="loop" type="button">Loop</button><button id="play" type="button">▶ Play</button>' +
         '<button id="back" type="button" title="Put the sheet back in the editor page and close this window">Back in the page</button></div>' +
@@ -6962,6 +6972,33 @@ function GrooveWriter() {
     bpl.onchange = function () {
       setBarsPerLine(bpl.value);
     };
+    d.getElementById('zoomout').onclick = function () {
+      stepSheetZoom(-1);
+    };
+    d.getElementById('zoomin').onclick = function () {
+      stepSheetZoom(1);
+    };
+    d.getElementById('zoomval').onclick = function () {
+      setSheetZoom(1);
+    };
+    // the browser's own zoom can't make the sheet smaller (it always fills the window): its gestures zoom the sheet
+    d.addEventListener(
+      'wheel',
+      function (e) {
+        if (!e.ctrlKey && !e.metaKey) return;
+        e.preventDefault();
+        setSheetZoom(class_sheet_zoom * Math.exp(-Math.max(-100, Math.min(100, e.deltaY)) / 1000));
+      },
+      { passive: false }
+    );
+    d.addEventListener('keydown', function (e) {
+      if ((!e.ctrlKey && !e.metaKey) || e.altKey) return;
+      if (e.key === '0') setSheetZoom(1); // and the browser resets its own zoom too
+      else if (e.key === '+' || e.key === '=' || e.key === '-') {
+        e.preventDefault();
+        stepSheetZoom(e.key === '-' ? -1 : 1);
+      }
+    });
     // the same gestures as on the sheet in the page: click, shift+click, drag a bar, drag the loop's edges
     var layer = d.createElement('div');
     wireSheetLayer(layer);
@@ -6974,6 +7011,7 @@ function GrooveWriter() {
       }
     });
     w.addEventListener('resize', function () {
+      if (benPopupOpen()) sizePopupSheet(); // right away; the bars per line follow when the resizing stops
       clearTimeout(w._t);
       w._t = setTimeout(root.refresh_ABC, 200);
     });
@@ -7059,6 +7097,56 @@ function GrooveWriter() {
       '<button type="button" data-act="open">' + (open ? 'Show the window' : '<i class="fa fa-external-link"></i> Open the sheet window') + '</button>' +
       '<button type="button" data-act="here">Show it here</button>';
   }
+  // ---- size of the sheet in its own window: auto fits the whole groove, zoom makes that smaller or bigger
+  var POP_LINE_GAP = 6; // px under every line (#mc svg)
+  var class_sheet_zoom = 1;
+  try {
+    class_sheet_zoom = clampSheetZoom(parseFloat(localStorage.getItem('benSheetZoom')));
+  } catch (e) {
+    /* ignore */
+  }
+  // the room for the music in the window, without the bar on top and the padding (#s)
+  function popupRoom() {
+    var bar = benPop.document.getElementById('bar');
+    return { w: benPop.innerWidth - 40, h: benPop.innerHeight - (bar ? bar.offsetHeight : 56) - 34 };
+  }
+  function sizePopupSheet() {
+    var d = benPop.document;
+    var m = d.getElementById('m');
+    if (!m) return;
+    var fit = 0;
+    var room = popupRoom();
+    if (!getBarsPerLineSetting() && class_permutation_type == 'none') {
+      var lines = Array.prototype.map.call(d.querySelectorAll('#mc svg'), function (svg) {
+        var vb = (svg.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+        return [vb[2] || 0, vb[3] || 0];
+      });
+      fit = fitSheetWidth(room.w, room.h, lines, POP_LINE_GAP);
+    }
+    m.style.width = fit ? Math.round(fit * class_sheet_zoom) + 'px' : class_sheet_zoom * 100 + '%';
+    // sideways scrolling only when zoomed in past the window (the loop's edges stick out a little)
+    d.getElementById('s').style.overflowX = (fit || room.w) * class_sheet_zoom > room.w + 1 ? 'auto' : '';
+  }
+  function setSheetZoom(z) {
+    z = clampSheetZoom(z);
+    if (Math.abs(z - 1) < 0.02) z = 1;
+    var ratio = z / class_sheet_zoom;
+    class_sheet_zoom = z;
+    try {
+      localStorage.setItem('benSheetZoom', String(z));
+    } catch (e) {
+      /* ignore */
+    }
+    if (!benPopupOpen()) return;
+    var top = benPop.scrollY;
+    sizePopupSheet();
+    benPop.scrollTo(0, top * ratio); // the same bars stay in view
+    renderPopupOverlay();
+  }
+  function stepSheetZoom(dir) {
+    var tenths = class_sheet_zoom * 10;
+    setSheetZoom((dir > 0 ? Math.floor(tenths + 0.01) + 1 : Math.ceil(tenths - 0.01) - 1) / 10);
+  }
   // copy the sheet into the pop-out window after every redraw (and the playback highlight)
   function mirrorSheetToPopup() {
     if (!benPopupOpen()) return;
@@ -7069,6 +7157,7 @@ function GrooveWriter() {
         return el.outerHTML;
       })
       .join('');
+    sizePopupSheet();
     var t = benPop.document.getElementById('t');
     var title = document.getElementById('tuneTitle');
     if (t) t.textContent = (title && title.value) || 'Drumsheet';
@@ -7166,7 +7255,7 @@ function GrooveWriter() {
     d.getElementById('s')._rects = rects;
     layer._rects = rects;
     layer._anchors = {};
-    layer.style.height = m.scrollHeight + 'px';
+    layer.style.height = d.getElementById('mc').offsetHeight + 'px'; // not m.scrollHeight: that counts the layer too
     layer.style.display = class_permutation_type == 'none' ? '' : 'none';
     fillSheetLayer(layer, rects);
     updatePopupBar();
@@ -7194,6 +7283,8 @@ function GrooveWriter() {
       f.title = FOLLOW_TITLE[class_follow_on ? 1 : 0];
       f.setAttribute('aria-pressed', String(class_follow_on));
     }
+    var z = d.getElementById('zoomval');
+    if (z) z.textContent = Math.round(class_sheet_zoom * 100) + '%';
     var b = d.getElementById('bpl');
     if (b && b.value !== String(getBarsPerLineSetting())) b.value = String(getBarsPerLineSetting());
   }
@@ -7268,7 +7359,7 @@ function GrooveWriter() {
     }
     ph.style.display = 'block';
     ph.style.height = r.bottom - r.top + 'px';
-    ph.style.transform = 'translate(' + (x + 19).toFixed(1) + 'px,' + (r.top + 16) + 'px)';
+    ph.style.transform = 'translate(' + (x + m.offsetLeft - 1).toFixed(1) + 'px,' + (r.top + m.offsetTop) + 'px)';
     // keep the playing line in view
     if (s._lastLine !== r.top) {
       s._lastLine = r.top;
@@ -7289,6 +7380,7 @@ function GrooveWriter() {
     }
     var sel = document.getElementById('benBarsPerLine');
     if (sel) sel.value = String(v);
+    setSheetZoom(1); // a zoom chosen for another layout says nothing about this one
     root.refresh_ABC();
   }
 

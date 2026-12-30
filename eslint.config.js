@@ -120,6 +120,7 @@ export default [
       'js/main.js',
       'js/hostMessages.js',
       'js/hostBridge.js',
+      'js/sheetFit.js',
       'js/barSelect.js',
       'js/phoneViewBridge.js',
       'js/phoneMenu.js',
